@@ -1,0 +1,28 @@
+<RelativeLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/setting_back"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/back_button"
+        android:layout_width="@dimen/mode_list_settings_icon_size"
+        android:layout_height="@dimen/mode_list_settings_icon_size"
+        android:scaleType="center"
+        android:layout_marginTop="20dp"
+        android:layout_marginStart="20dp"
+        android:src="@drawable/ic_back" />
+
+    <ImageView
+        android:id="@+id/settings_button_new"
+        android:layout_width="@dimen/mode_list_settings_icon_size"
+        android:layout_height="@dimen/mode_list_settings_icon_size"
+        android:scaleType="center"
+        android:layout_alignParentEnd="true"
+        android:layout_marginTop="20dp"
+        android:layout_marginEnd="20dp"
+        android:contentDescription="@string/mode_settings"
+        android:background="@drawable/settings_gear_background"
+        android:src="@drawable/ic_settings_normal" />
+
+</RelativeLayout>

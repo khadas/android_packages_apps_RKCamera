@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    android:key="pref_camera_settings">
+
+    <!-- Camera Sound -->
+    <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="true"
+        android:layout="@layout/settings_switch_layout"
+        android:key="pref_camera_sound_enable_key"
+        android:title="@string/pref_camera_sound_title" />
+
+    <ListPreference
+        android:entries="@array/pref_capture_quality_entries"
+        android:entryValues="@array/pref_capture_quality_entryvalues"
+        android:layout="@layout/settings_list_layout"
+        android:key="pref_capture_quality_key"
+        android:title="@string/pref_camera_captrue_quality_title"
+        android:summary="@string/pref_capture_quality_large"/>
+
+    <ListPreference
+        android:entries="@array/pref_camera_countdown_labels"
+        android:entryValues="@array/pref_camera_countdown_entryvalues"
+        android:layout="@layout/settings_list_layout"
+        android:key="pref_camera_countdown_duration_key"
+        android:title="@string/pref_camera_timer_title" />
+
+    <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_switch_layout"
+        android:key="pref_camera_grid_lines"
+        android:title="@string/pref_camera_grid_lines_title" />
+
+    <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="true"
+        android:layout="@layout/settings_switch_layout"
+        android:key="pref_keycode_volume_take_picture"
+        android:title="@string/pref_volume_take_picture_title" />
+
+    <!--<com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_switch_layout"
+        android:key="pref_camera_capture_mirror"
+        android:title="@string/pref_camera_captrue_mirror_title" />-->
+
+    <ListPreference
+          android:layout="@layout/settings_list_layout"
+          android:key="pref_new_camera_picturesize_back_key"
+          android:title="@string/setting_back_camera_photo_resolution_title" />
+
+    <ListPreference
+          android:layout="@layout/settings_list_layout"
+          android:key="pref_new_camera_picturesize_front_key"
+          android:title="@string/setting_front_camera_photo_resolution_title" />
+
+    <ListPreference
+          android:layout="@layout/settings_list_layout"
+          android:key="pref_new_video_quality_back_key"
+          android:entryValues="@array/pref_video_quality_entryvalues"
+          android:title="@string/setting_back_camera_video_resolution_title" />
+
+    <ListPreference
+          android:layout="@layout/settings_list_layout"
+          android:key="pref_new_video_quality_front_key"
+          android:entryValues="@array/pref_video_quality_entryvalues"
+          android:title="@string/setting_front_camera_video_resolution_title" />
+</PreferenceScreen>
