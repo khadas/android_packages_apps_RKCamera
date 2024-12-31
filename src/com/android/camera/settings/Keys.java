@@ -125,7 +125,7 @@ public class Keys {
     public static final String KEY_NEW_PICTURE_SIZE_FRONT = "pref_new_camera_picturesize_front_key";
     public static final String KEY_NEW_VIDEO_QUALITY_BACK = "pref_new_video_quality_back_key";
     public static final String KEY_NEW_VIDEO_QUALITY_FRONT = "pref_new_video_quality_front_key";
-
+    public static final String KEY_TOUCH_TAKE_PICTURE = "pref_touch_take_picture";
     /**
      * Set some number of defaults for the defined keys.
      * It's not necessary to set all defaults.

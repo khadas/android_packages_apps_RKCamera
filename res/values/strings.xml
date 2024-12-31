@@ -1078,4 +1078,5 @@
     <string name="setting_front_camera_photo_resolution_title">Front camera picture resolution</string>
     <string name="setting_back_camera_video_resolution_title">Back camera video resolution</string>
     <string name="setting_front_camera_video_resolution_title">Front camera video resolution</string>
+    <string name="pref_touch_take_picture_title">Touch to take picture</string>
  </resources>

@@ -249,6 +249,12 @@ public class CaptureModule extends CameraModule implements
                         return false;
                     }
                     startActiveFocusAt(tapPoint.x, tapPoint.y);
+                    boolean keyCodeTouchTakePictureEnable = mSettingsManager
+                      .getBoolean(SettingsManager.SCOPE_GLOBAL, Keys.KEY_TOUCH_TAKE_PICTURE);
+                    if (keyCodeTouchTakePictureEnable) {
+                        Log.d(TAG, "keyCodeTouchTakePictureEnable=" + keyCodeTouchTakePictureEnable);
+                        onShutterButtonClick();
+                    }
                     return true;
                 }
             };
