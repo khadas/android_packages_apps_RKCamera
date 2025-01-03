@@ -16,6 +16,7 @@
 
 package com.android.camera.one.v2;
 
+import android.app.Activity;
 import android.annotation.TargetApi;
 import android.content.Context;
 import android.hardware.camera2.CameraAccessException;
@@ -111,7 +112,8 @@ public class Camera2OneCameraOpenerImpl implements OneCameraOpener {
             final BurstFacade burstController,
             final SoundPlayer soundPlayer,
             final OpenCallback openCallback,
-            final FatalErrorHandler fatalErrorHandler) {
+            final FatalErrorHandler fatalErrorHandler,
+            final Activity activity) {
         try {
             boolean ActiveCameraEnable = false;
             for(int i = 0 ; i<mCameraManager.getCameraIdList().length ; i++){
@@ -195,7 +197,8 @@ public class Camera2OneCameraOpenerImpl implements OneCameraOpener {
                                     imageRotationCalculator,
                                     imageQuality,
                                     burstController,
-                                    soundPlayer, fatalErrorHandler);
+                                    soundPlayer, fatalErrorHandler,
+                                    activity);
 
                             if (oneCamera != null) {
                                 openCallback.onCameraOpened(oneCamera);

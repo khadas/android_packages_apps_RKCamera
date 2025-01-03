@@ -16,6 +16,7 @@
 
 package com.android.camera.one.v1;
 
+import android.app.Activity;
 import android.os.Handler;
 
 import com.android.camera.FatalErrorHandler;
@@ -54,7 +55,8 @@ public class LegacyOneCameraOpenerImpl implements OneCameraOpener {
             ImageQuality imageQuality,
             BurstFacade burstController,
             SoundPlayer soundPlayer,
-            OpenCallback openCallback, FatalErrorHandler fatalErrorHandler) {
+            OpenCallback openCallback, FatalErrorHandler fatalErrorHandler,
+            Activity activity) {
         throw new RuntimeException("Not implemented yet.");
     }
 }

@@ -16,11 +16,15 @@
 
 package com.android.camera.one.v2;
 
+import android.app.Activity;
 import android.annotation.TargetApi;
 import android.graphics.ImageFormat;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CaptureRequest;
+import android.media.Image;
+import android.media.ImageReader;
 import android.os.Build;
+import android.os.Handler;
 import android.view.Surface;
 
 import com.android.camera.FatalErrorHandler;
@@ -31,6 +35,7 @@ import com.android.camera.async.Observable;
 import com.android.camera.async.Observables;
 import com.android.camera.async.Updatable;
 import com.android.camera.burst.BurstFacade;
+import com.android.camera.CaptureModuleUtil;
 import com.android.camera.debug.Log;
 import com.android.camera.debug.Loggers;
 import com.android.camera.one.OneCamera;
@@ -116,7 +121,8 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
             final Observable<OneCamera.PhotoCaptureParameters.FaceDetectMode> faceDetectSetting,
             final Observable<OneCamera.PhotoCaptureParameters.FaceFocusMode> faceFocusSetting,
             final BurstFacade burstFacade,
-            final FatalErrorHandler fatalErrorHandler) {
+            final FatalErrorHandler fatalErrorHandler,
+            final Activity activity) {
         final Lifetime lifetime = new Lifetime();
 
         final ImageReaderProxy imageReader = new CloseWhenDoneImageReader(new LoggingImageReader(
@@ -124,6 +130,16 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
                         pictureSize.getWidth(), pictureSize.getHeight(),
                         mImageFormat, mMaxImageCount),
                 Loggers.tagFactory()));
+        List<Size> supportedPreviewSizes = characteristics.getSupportedPreviewSizes();
+        float pictureAspectRatio = pictureSize.getWidth() / (float) pictureSize.getHeight();
+        Size previewSize = CaptureModuleUtil.getOptimalPreviewSize(
+                (Size[]) supportedPreviewSizes.toArray(new Size[supportedPreviewSizes.size()]),
+                pictureAspectRatio, activity);
+        Handler backgroundHandler = new HandlerFactory().create(lifetime, "CameraPreviewHandler",
+              Thread.MAX_PRIORITY);
+        ImageReader previewReader = ImageReader.newInstance(previewSize.getWidth(), previewSize.getHeight(),
+                ImageFormat.YUV_420_888, 5);
+        previewReader.setOnImageAvailableListener(onPreviewAvailableListener, backgroundHandler);
 
         lifetime.add(imageReader);
         lifetime.add(device);
@@ -146,7 +162,7 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
                 Log.d(TAG, "CameraStarter.CameraControls startCamera");
                 // Create the FrameServer from the CaptureSession.
                 FrameServerFactory frameServerComponent = new FrameServerFactory(
-                        new Lifetime(cameraLifetime), cameraCaptureSession, new HandlerFactory());
+                        new Lifetime(cameraLifetime), cameraCaptureSession, new HandlerFactory(), previewReader);
 
                 CameraCommandExecutor cameraCommandExecutor = new CameraCommandExecutor(
                         Loggers.tagFactory(),
@@ -261,12 +277,23 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
         };
 
         float maxZoom = characteristics.getAvailableMaxDigitalZoom();
-        List<Size> supportedPreviewSizes = characteristics.getSupportedPreviewSizes();
         OneCamera.Facing direction = characteristics.getCameraDirection();
 
         return new InitializedOneCameraFactory(lifetime, cameraStarter, device, outputSurfaces,
                 mainExecutor, new HandlerFactory(), maxZoom, supportedPreviewSizes,
-                characteristics.getLensFocusRange(), direction)
+                characteristics.getLensFocusRange(), direction, previewReader)
                 .provideOneCamera();
     }
+
+    private final ImageReader.OnImageAvailableListener onPreviewAvailableListener = new ImageReader.OnImageAvailableListener() {
+        @Override
+        public void onImageAvailable(ImageReader reader) {
+            try (Image image = reader.acquireLatestImage()) {
+                if (image != null) {
+                    //Log.d(TAG, "Processing image: " + image.getWidth() + ":" + image.getHeight());
+                    image.close();
+                }
+            }
+        }
+    };
 }

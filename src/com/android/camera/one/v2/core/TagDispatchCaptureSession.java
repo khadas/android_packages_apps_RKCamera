@@ -22,6 +22,7 @@ import android.hardware.camera2.CaptureFailure;
 import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.CaptureResult;
 import android.hardware.camera2.TotalCaptureResult;
+import android.media.ImageReader;
 import android.os.Handler;
 
 import com.android.camera.debug.Log;
@@ -102,12 +103,14 @@ public class TagDispatchCaptureSession implements FrameServer.Session {
     private final CameraCaptureSessionProxy mCaptureSession;
     private final Handler mCameraHandler;
     private long mTagCounter;
+    private final ImageReader mPreviewReader;
 
     public TagDispatchCaptureSession(CameraCaptureSessionProxy captureSession, Handler
-            cameraHandler) {
+            cameraHandler, ImageReader previewReader) {
         mCaptureSession = captureSession;
         mCameraHandler = cameraHandler;
         mTagCounter = 0;
+        mPreviewReader = previewReader;
     }
 
     private Object generateTag() {
@@ -147,6 +150,7 @@ public class TagDispatchCaptureSession implements FrameServer.Session {
 
                 CaptureRequestBuilderProxy builder = request.allocateCaptureRequest();
                 builder.setTag(tag);
+                builder.addTarget(mPreviewReader.getSurface());
                 captureRequests.add(builder.build());
             }
 

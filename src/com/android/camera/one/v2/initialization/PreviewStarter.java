@@ -16,6 +16,7 @@
 
 package com.android.camera.one.v2.initialization;
 
+import android.media.ImageReader;
 import android.view.Surface;
 
 import com.android.camera.one.OneCamera;
@@ -42,6 +43,7 @@ class PreviewStarter {
     private final List<Surface> mOutputSurfaces;
     private final CaptureSessionCreator mCaptureSessionCreator;
     private final CameraCaptureSessionCreatedListener mSessionListener;
+    private final ImageReader mPreviewReader;
 
     /**
      * @param outputSurfaces The set of output surfaces (except for the preview
@@ -52,10 +54,12 @@ class PreviewStarter {
      */
     public PreviewStarter(List<Surface> outputSurfaces,
             CaptureSessionCreator captureSessionCreator,
-            CameraCaptureSessionCreatedListener sessionListener) {
+            CameraCaptureSessionCreatedListener sessionListener,
+            ImageReader previewReader) {
         mOutputSurfaces = outputSurfaces;
         mCaptureSessionCreator = captureSessionCreator;
         mSessionListener = sessionListener;
+        mPreviewReader = previewReader;
     }
 
     /**
@@ -79,6 +83,7 @@ class PreviewStarter {
             surfaceList.addAll(mOutputSurfaces);
             surfaceList.add(surface);
         }
+        surfaceList.add(mPreviewReader.getSurface());
 
         final ListenableFuture<CameraCaptureSessionProxy> sessionFuture =
                 mCaptureSessionCreator.createCaptureSession(surfaceList);

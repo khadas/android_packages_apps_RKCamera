@@ -1733,7 +1733,7 @@ public class CaptureModule extends CameraModule implements
                                 }
                             });
                   }
-              }, mAppController.getFatalErrorHandler());
+              }, mAppController.getFatalErrorHandler(), mUI.getActivity());
         guard.stop("mOneCameraOpener.open()");
     }
 

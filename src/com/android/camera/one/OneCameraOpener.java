@@ -16,6 +16,7 @@
 
 package com.android.camera.one;
 
+import android.app.Activity;
 import android.os.Handler;
 
 import com.android.camera.FatalErrorHandler;
@@ -63,6 +64,7 @@ public interface OneCameraOpener {
             BurstFacade burstController,
             SoundPlayer soundPlayer,
             OpenCallback openCallback,
-            FatalErrorHandler fatalErrorHandler);
+            FatalErrorHandler fatalErrorHandler,
+            Activity activity);
 
 }

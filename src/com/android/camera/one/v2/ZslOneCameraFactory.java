@@ -16,6 +16,7 @@
 
 package com.android.camera.one.v2;
 
+import android.app.Activity;
 import android.annotation.TargetApi;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CaptureRequest;
@@ -143,7 +144,8 @@ public class ZslOneCameraFactory implements OneCameraFactory {
             final Observable<OneCamera.PhotoCaptureParameters.FaceDetectMode> faceDetectSetting,
             final Observable<OneCamera.PhotoCaptureParameters.FaceFocusMode> faceFocusSetting,
             final BurstFacade burstFacade,
-            final FatalErrorHandler fatalErrorHandler) {
+            final FatalErrorHandler fatalErrorHandler,
+            final Activity activity) {
         final Lifetime lifetime = new Lifetime();
 
         final ImageReaderProxy imageReader = new CloseWhenDoneImageReader(
@@ -174,7 +176,7 @@ public class ZslOneCameraFactory implements OneCameraFactory {
                     Updatable<Boolean> readyStateCallback) {
                 // Create the FrameServer from the CaptureSession.
                 FrameServerFactory frameServerComponent = new FrameServerFactory(new Lifetime
-                        (cameraLifetime), cameraCaptureSession, new HandlerFactory());
+                        (cameraLifetime), cameraCaptureSession, new HandlerFactory(), null);
 
                 FrameServer frameServer = frameServerComponent.provideFrameServer();
                 FrameServer ephemeralFrameServer = frameServerComponent
@@ -330,6 +332,6 @@ public class ZslOneCameraFactory implements OneCameraFactory {
         return new InitializedOneCameraFactory(lifetime, cameraStarter, device,
                 outputSurfaces, mainThread, new HandlerFactory(), maxZoom,
                 supportedPreviewSizes, characteristics.getLensFocusRange(),
-                direction).provideOneCamera();
+                direction, null).provideOneCamera();
     }
 }

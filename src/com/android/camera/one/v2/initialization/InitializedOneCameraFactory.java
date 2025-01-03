@@ -18,6 +18,7 @@ package com.android.camera.one.v2.initialization;
 
 import android.annotation.TargetApi;
 import android.hardware.camera2.CaptureResult;
+import android.media.ImageReader;
 import android.os.Build;
 import android.os.Handler;
 import android.view.Surface;
@@ -72,7 +73,7 @@ public class InitializedOneCameraFactory {
             final Lifetime lifetime, final CameraStarter cameraStarter, CameraDeviceProxy device,
             List<Surface> outputSurfaces, MainThread mainThreadExecutor,
             HandlerFactory handlerFactory, float maxZoom, List<Size> supportedPreviewSizes,
-            LinearScale lensRange, OneCamera.Facing direction) {
+            LinearScale lensRange, OneCamera.Facing direction, ImageReader previewReader) {
         // Assembles and returns a OneCamera based on the CameraStarter.
 
         // Create/wrap required threads.
@@ -144,7 +145,7 @@ public class InitializedOneCameraFactory {
                         mPictureTaker.set(controls.getPictureTaker());
                         mManualAutoFocus.set(controls.getManualAutoFocus());
                     }
-                });
+                }, previewReader);
 
         PreviewSizeSelector previewSizeSelector =
               new Camera2PreviewSizeSelector(supportedPreviewSizes);

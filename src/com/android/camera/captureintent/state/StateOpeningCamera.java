@@ -224,7 +224,7 @@ public final class StateOpeningCamera extends StateImpl {
                 mResourceConstructed.get().getBurstFacade(),
                 mResourceConstructed.get().getSoundPlayer(),
                 mCameraOpenCallback,
-                mResourceConstructed.get().getFatalErrorHandler());
+                mResourceConstructed.get().getFatalErrorHandler(), null);
         return Optional.absent();
     }
 

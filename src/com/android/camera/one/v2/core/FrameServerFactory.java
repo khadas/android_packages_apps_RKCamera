@@ -16,6 +16,7 @@
 
 package com.android.camera.one.v2.core;
 
+import android.media.ImageReader;
 import android.os.Handler;
 
 import com.android.camera.async.HandlerFactory;
@@ -29,7 +30,7 @@ public class FrameServerFactory {
     private Observable<Boolean> mReadyState;
 
     public FrameServerFactory(Lifetime lifetime, CameraCaptureSessionProxy cameraCaptureSession,
-            HandlerFactory handlerFactory) {
+            HandlerFactory handlerFactory, ImageReader previewReader) {
         // The camera handler will be created with a very very high thread
         // priority because missing any input event potentially stalls the
         // camera preview and HAL.
@@ -40,7 +41,7 @@ public class FrameServerFactory {
         // It would allow clean reuse of the cameraCaptureSession with
         // non-frameserver interaction.
         mEphemeralFrameServer = new FrameServerImpl(new TagDispatchCaptureSession
-                (cameraCaptureSession, cameraHandler));
+                (cameraCaptureSession, cameraHandler, previewReader));
 
         ObservableFrameServer ofs = new ObservableFrameServer(mEphemeralFrameServer);
         mFrameServer = ofs;
