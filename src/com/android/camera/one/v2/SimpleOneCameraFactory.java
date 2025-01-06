@@ -25,6 +25,7 @@ import android.media.Image;
 import android.media.ImageReader;
 import android.os.Build;
 import android.os.Handler;
+import android.os.Message;
 import android.view.Surface;
 
 import com.android.camera.FatalErrorHandler;
@@ -35,6 +36,7 @@ import com.android.camera.async.Observable;
 import com.android.camera.async.Observables;
 import com.android.camera.async.Updatable;
 import com.android.camera.burst.BurstFacade;
+import com.android.camera.CaptureModule;
 import com.android.camera.CaptureModuleUtil;
 import com.android.camera.debug.Log;
 import com.android.camera.debug.Loggers;
@@ -90,6 +92,7 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
     private final int mMaxImageCount;
     private final ImageRotationCalculator mImageRotationCalculator;
     private final ImageQuality mImageQuality;
+    private Handler mPreviewOverlayHandler;
 
     private final Log.Tag TAG = new Log.Tag("SimpleOneCameraFactory");
 
@@ -122,8 +125,11 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
             final Observable<OneCamera.PhotoCaptureParameters.FaceFocusMode> faceFocusSetting,
             final BurstFacade burstFacade,
             final FatalErrorHandler fatalErrorHandler,
-            final Activity activity) {
+            final Activity activity,
+            final Handler previewOverlayHander) {
         final Lifetime lifetime = new Lifetime();
+
+        mPreviewOverlayHandler = previewOverlayHander;
 
         final ImageReaderProxy imageReader = new CloseWhenDoneImageReader(new LoggingImageReader(
                 AndroidImageReaderProxy.newInstance(
@@ -291,6 +297,10 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
             try (Image image = reader.acquireLatestImage()) {
                 if (image != null) {
                     //Log.d(TAG, "Processing image: " + image.getWidth() + ":" + image.getHeight());
+                    Message message = new Message();
+                    message.what = CaptureModule.MSG_UPDATE_OVERLAY_PREVIEW;
+                    message.obj = image;
+                    mPreviewOverlayHandler.sendMessage(message);
                     image.close();
                 }
             }

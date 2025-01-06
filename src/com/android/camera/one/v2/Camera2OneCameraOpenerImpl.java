@@ -113,7 +113,8 @@ public class Camera2OneCameraOpenerImpl implements OneCameraOpener {
             final SoundPlayer soundPlayer,
             final OpenCallback openCallback,
             final FatalErrorHandler fatalErrorHandler,
-            final Activity activity) {
+            final Activity activity,
+            final Handler previewOverlayHander) {
         try {
             boolean ActiveCameraEnable = false;
             for(int i = 0 ; i<mCameraManager.getCameraIdList().length ; i++){
@@ -198,7 +199,8 @@ public class Camera2OneCameraOpenerImpl implements OneCameraOpener {
                                     imageQuality,
                                     burstController,
                                     soundPlayer, fatalErrorHandler,
-                                    activity);
+                                    activity,
+                                    previewOverlayHander);
 
                             if (oneCamera != null) {
                                 openCallback.onCameraOpened(oneCamera);

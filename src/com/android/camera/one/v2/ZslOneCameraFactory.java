@@ -17,6 +17,7 @@
 package com.android.camera.one.v2;
 
 import android.app.Activity;
+import android.os.Handler;
 import android.annotation.TargetApi;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CaptureRequest;
@@ -145,7 +146,8 @@ public class ZslOneCameraFactory implements OneCameraFactory {
             final Observable<OneCamera.PhotoCaptureParameters.FaceFocusMode> faceFocusSetting,
             final BurstFacade burstFacade,
             final FatalErrorHandler fatalErrorHandler,
-            final Activity activity) {
+            final Activity activity,
+            final Handler previewOverlayHander) {
         final Lifetime lifetime = new Lifetime();
 
         final ImageReaderProxy imageReader = new CloseWhenDoneImageReader(

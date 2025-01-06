@@ -20,10 +20,16 @@ import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Point;
+import android.graphics.PorterDuff;
 import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
+import android.media.Image;
+import android.view.TextureView;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CameraAccessException;
@@ -33,6 +39,7 @@ import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Message;
 import android.os.SystemClock;
 import android.view.GestureDetector;
 import android.view.KeyEvent;
@@ -376,6 +383,28 @@ public class CaptureModule extends CameraModule implements
     private static final String BURST_SESSIONS_DIR = "burst_sessions";
 
     private final Profiler mProfiler = Profilers.instance().guard();
+
+    private TextureView mTextureView;
+    private TextureView mOverlayTextureView;
+    public static final int MSG_UPDATE_OVERLAY_PREVIEW = 0;
+    private Handler mPreviewOverlayHandler = new Handler() {
+        @Override
+        public void handleMessage(Message msg) {
+            switch (msg.what) {
+                case MSG_UPDATE_OVERLAY_PREVIEW:
+                    if (mTextureView == null) {
+                        mTextureView = mAppController.getCameraAppUI().getTextureView();
+                    }
+                    if (mOverlayTextureView == null) {
+                        mOverlayTextureView = mAppController.getCameraAppUI().getOverlayTextureView();
+                    }
+                    Image image = (Image) msg.obj;
+                    break;
+                default:
+                    break;
+            }
+        }
+    };
 
     public CaptureModule(AppController appController) {
         this(appController, false);
@@ -1733,7 +1762,7 @@ public class CaptureModule extends CameraModule implements
                                 }
                             });
                   }
-              }, mAppController.getFatalErrorHandler(), mUI.getActivity());
+              }, mAppController.getFatalErrorHandler(), mUI.getActivity(), mPreviewOverlayHandler);
         guard.stop("mOneCameraOpener.open()");
     }
 

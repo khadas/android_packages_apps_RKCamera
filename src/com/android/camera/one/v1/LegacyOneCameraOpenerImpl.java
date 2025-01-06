@@ -56,7 +56,8 @@ public class LegacyOneCameraOpenerImpl implements OneCameraOpener {
             BurstFacade burstController,
             SoundPlayer soundPlayer,
             OpenCallback openCallback, FatalErrorHandler fatalErrorHandler,
-            Activity activity) {
+            Activity activity,
+            Handler previewOverlayHander) {
         throw new RuntimeException("Not implemented yet.");
     }
 }

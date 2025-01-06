@@ -17,6 +17,7 @@
 package com.android.camera.one.v2;
 
 import android.app.Activity;
+import android.os.Handler;
 import com.android.camera.FatalErrorHandler;
 import com.android.camera.async.MainThread;
 import com.android.camera.async.Observable;
@@ -43,5 +44,6 @@ public interface OneCameraFactory {
             Observable<OneCamera.PhotoCaptureParameters.FaceFocusMode> faceFocusSetting,
             BurstFacade burstController,
             FatalErrorHandler fatalErrorHandler,
-            Activity activity);
+            Activity activity,
+            Handler previewOverlayHander);
 }

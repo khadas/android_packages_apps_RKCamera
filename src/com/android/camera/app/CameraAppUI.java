@@ -621,6 +621,7 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
     private final ModeListView mModeListView;
     private final FilmstripLayout mFilmstripLayout;
     private TextureView mTextureView;
+    private TextureView mOverlayTextureView;
     private FrameLayout mModuleUI;
     private ShutterButton mShutterButton;
     private ImageView mShutterButtonIcon;
@@ -1544,6 +1545,7 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         mController.getSettingsManager().addListener(this);
         mModuleUI = (FrameLayout) mCameraRootView.findViewById(R.id.module_layout);
         mTextureView = (TextureView) mCameraRootView.findViewById(R.id.preview_content);
+        mOverlayTextureView = (TextureView) mCameraRootView.findViewById(R.id.preview_content_overlay);
         mTextureViewHelper = new TextureViewHelper(mTextureView, mCaptureLayoutHelper,
                 mController.getCameraProvider(), mController);
         mTextureViewHelper.setSurfaceTextureListener(this);
@@ -3130,4 +3132,11 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
             mColorModeOptions.checkOrientation(res.getConfiguration().orientation);
     }
 
+    public TextureView getTextureView() {
+        return mTextureView;
+    }
+
+    public TextureView getOverlayTextureView() {
+        return mOverlayTextureView;
+    }
 }

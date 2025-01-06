@@ -65,6 +65,7 @@ public interface OneCameraOpener {
             SoundPlayer soundPlayer,
             OpenCallback openCallback,
             FatalErrorHandler fatalErrorHandler,
-            Activity activity);
+            Activity activity,
+            Handler previewOverlayHander);
 
 }

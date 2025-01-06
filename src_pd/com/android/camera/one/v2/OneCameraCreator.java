@@ -21,6 +21,7 @@ import android.content.Context;
 import android.graphics.ImageFormat;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraDevice;
+import android.os.Handler;
 import android.util.DisplayMetrics;
 
 import com.android.camera.FatalErrorHandler;
@@ -60,7 +61,8 @@ public class OneCameraCreator {
             BurstFacade burstController,
             SoundPlayer soundPlayer,
             FatalErrorHandler fatalErrorHandler,
-            Activity activity) throws OneCameraAccessException {
+            Activity activity,
+            Handler previewOverlayHander) throws OneCameraAccessException {
         // TODO: Might want to switch current camera to vendor HDR.
 
         CaptureSupportLevel captureSupportLevel = featureConfig
@@ -135,6 +137,7 @@ public class OneCameraCreator {
                 captureSetting.getFaceFocusSetting(),
                 burstController,
                 fatalErrorHandler,
-                activity);
+                activity,
+                previewOverlayHander);
     }
 }
