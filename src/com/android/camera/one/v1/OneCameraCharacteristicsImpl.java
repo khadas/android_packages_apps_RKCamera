@@ -199,4 +199,10 @@ public class OneCameraCharacteristicsImpl implements OneCameraCharacteristics {
         // TODO Auto-generated method stub
         return null;
     }
+
+    @Override
+    public boolean isFaceDetectSupported() {
+        // TODO Auto-generated method stub
+        return false;
+    }
 }

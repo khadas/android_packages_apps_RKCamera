@@ -148,5 +148,7 @@ public interface OneCameraCharacteristics {
 
     public boolean isWhiteBalanceSupported();
 
+    public boolean isFaceDetectSupported();
+
     public Set<CameraCapabilities.WhiteBalance> getSupportedWhiteBalances();
 }

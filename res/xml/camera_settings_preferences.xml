@@ -35,11 +35,19 @@
         android:layout="@layout/settings_switch_layout"
         android:key="pref_keycode_volume_take_picture"
         android:title="@string/pref_volume_take_picture_title" />
+
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_switch_layout"
         android:key="pref_touch_take_picture"
         android:title="@string/pref_touch_take_picture_title" />
+
+   <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_switch_layout"
+        android:key="pref_face_detection_enabled_key"
+        android:title="@string/pref_face_detection_enabled_title" />
+
     <!--<com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_switch_layout"
