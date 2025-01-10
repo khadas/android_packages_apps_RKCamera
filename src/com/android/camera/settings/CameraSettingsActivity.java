@@ -386,14 +386,27 @@ public class CameraSettingsActivity extends FragmentActivity {
                     mCountDownListPreference.setSummary(mCountDownListPreference.getEntry());
                 }
             }
+            int backCameraId = SettingsUtil.getCameraId(mInfos, SettingsUtil.CAMERA_FACING_BACK);
+            int frontCameraId = SettingsUtil.getCameraId(mInfos, SettingsUtil.CAMERA_FACING_FRONT);
             mNewCameraBackPictureSizeListPreference = (ListPreference) findPreference(Keys.KEY_NEW_PICTURE_SIZE_BACK);
-            setPictureSizeListPreference(mNewCameraBackPictureSizeListPreference, mBackCameraSizes);
             mNewCameraFrontPictureSizeListPreference = (ListPreference) findPreference(Keys.KEY_NEW_PICTURE_SIZE_FRONT);
-            setPictureSizeListPreference(mNewCameraFrontPictureSizeListPreference, mFrontCameraSizes);
             mNewCameraBackVideoSizeListPreference =  (ListPreference) findPreference(Keys.KEY_NEW_VIDEO_QUALITY_BACK);
-            setVideoQualitiesListPreference(mNewCameraBackVideoSizeListPreference, mVideoQualitiesBack);
             mNewCameraFrontVideoSizeListPreference = (ListPreference) findPreference(Keys.KEY_NEW_VIDEO_QUALITY_FRONT);
-            setVideoQualitiesListPreference(mNewCameraFrontVideoSizeListPreference, mVideoQualitiesFront);
+            PreferenceGroup parent = mNewCameraBackPictureSizeListPreference.getParent();
+            if ( backCameraId != -1){
+                setPictureSizeListPreference(mNewCameraBackPictureSizeListPreference, mBackCameraSizes);
+                setVideoQualitiesListPreference(mNewCameraBackVideoSizeListPreference, mVideoQualitiesBack);
+            }else{
+                parent.removePreference((Preference)mNewCameraBackPictureSizeListPreference);
+                parent.removePreference((Preference)mNewCameraBackVideoSizeListPreference);
+            }
+            if (frontCameraId !=  -1){
+                setPictureSizeListPreference(mNewCameraFrontPictureSizeListPreference, mFrontCameraSizes);
+                setVideoQualitiesListPreference(mNewCameraFrontVideoSizeListPreference, mVideoQualitiesFront);
+            }else{
+                parent.removePreference((Preference)mNewCameraFrontPictureSizeListPreference);
+                parent.removePreference((Preference)mNewCameraFrontVideoSizeListPreference);
+            }
             // Send loaded sizes to additional preferences.
            /* CameraSettingsActivityHelper.onSizesLoaded(this, mPictureSizes.backCameraSizes,
                     new ListPreferenceFiller() {
@@ -825,28 +838,28 @@ public class CameraSettingsActivity extends FragmentActivity {
             }
             PictureSizeLoader loader = new PictureSizeLoader(getActivity().getApplicationContext());
             mPictureSizes = loader.computePictureSizes();
+            int backCameraId = SettingsUtil.getCameraId(mInfos, SettingsUtil.CAMERA_FACING_BACK);
+            int frontCameraId = SettingsUtil.getCameraId(mInfos, SettingsUtil.CAMERA_FACING_FRONT);
 
-            mBackCameraSizes = CameraPictureSizesCacher.getSizesForCamera(
-                    SettingsUtil.getCameraId(mInfos, SettingsUtil.CAMERA_FACING_BACK),
-                    this.getActivity().getApplicationContext());
-            mFrontCameraSizes = CameraPictureSizesCacher.getSizesForCamera(
-                    SettingsUtil.getCameraId(mInfos, SettingsUtil.CAMERA_FACING_FRONT),
-                    this.getActivity().getApplicationContext());
-            mVideoQualitiesBack = mPictureSizes.videoQualitiesBack.get();
-            mVideoQualitiesFront = mPictureSizes.videoQualitiesFront.get();
             loader.release();
 
             // Back camera.
             boolean backCameraSupportFaceDetection = false;
-            int backCameraId = SettingsUtil.getCameraId(mInfos, SettingsUtil.CAMERA_FACING_BACK);
             if (backCameraId >= 0) {
+                mBackCameraSizes = CameraPictureSizesCacher.getSizesForCamera(
+                        backCameraId, this.getActivity().getApplicationContext());
+                mVideoQualitiesBack = mPictureSizes.videoQualitiesBack.get();
                 backCameraSupportFaceDetection = CameraPictureSizesCacher.isFaceDetectionSupported(backCameraId,
                         this.getActivity().getApplicationContext());
             }
             // Front camera.
             boolean frontCameraSupportFaceDetection = false;
-            int frontCameraId = SettingsUtil.getCameraId(mInfos, SettingsUtil.CAMERA_FACING_FRONT);
             if (frontCameraId >= 0) {
+                mFrontCameraSizes = CameraPictureSizesCacher.getSizesForCamera(
+                        SettingsUtil.getCameraId(mInfos, SettingsUtil.CAMERA_FACING_FRONT),
+                        this.getActivity().getApplicationContext());
+
+                mVideoQualitiesFront = mPictureSizes.videoQualitiesFront.get();
                 frontCameraSupportFaceDetection = CameraPictureSizesCacher.isFaceDetectionSupported(frontCameraId,
                         this.getActivity().getApplicationContext());
             }
