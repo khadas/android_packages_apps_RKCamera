@@ -465,4 +465,12 @@
     <string name="setting_back_camera_video_resolution_title">后摄录像分辨率</string>
     <string name="setting_front_camera_video_resolution_title">前摄录像分辨率</string>
     <string name="pref_touch_take_picture_title">触摸拍照</string>
+
+    <string name="pref_watermark_title">拍照水印</string>
+    <string name="pref_watermark_enable_title">自动添加水印</string>
+    <string name="pref_watermark_enable_summary">使用摄像头拍照时，自动添加水印</string>
+    <string name="pref_watermark_time_enable_title">显示时间水印</string>
+    <string name="pref_watermark_device_name_enable_title">显示设备名称</string>
+    <string name="pref_watermark_custom_text_enable_title">显示自定义内容</string>
+    <string name="pref_watermark_custom_text_title">自定义内容</string>
 </resources>

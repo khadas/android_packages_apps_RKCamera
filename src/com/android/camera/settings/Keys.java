@@ -126,6 +126,13 @@ public class Keys {
     public static final String KEY_NEW_VIDEO_QUALITY_BACK = "pref_new_video_quality_back_key";
     public static final String KEY_NEW_VIDEO_QUALITY_FRONT = "pref_new_video_quality_front_key";
     public static final String KEY_TOUCH_TAKE_PICTURE = "pref_touch_take_picture";
+    public static final String KEY_WATERMARK_ENABLE = "pref_watermark_enable";
+    public static final String KEY_WATERMARK_TIME_ENABLE = "pref_watermark_time_enable";
+    public static final String KEY_WATERMARK_DEVICE_NAME_ENABLE = "pref_watermark_device_name_enable";
+    public static final String KEY_WATERMARK_DEVICE_CUSTOM_TEXT_ENABLE = "pref_watermark_custom_text_enable";
+    public static final String KEY_WATERMARK_DEVICE_CUSTOM_TEXT = "pref_watermark_custom_text";
+
+
     /**
      * Set some number of defaults for the defined keys.
      * It's not necessary to set all defaults.
@@ -464,6 +471,16 @@ public class Keys {
         if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_KEYCODE_VOLUME_TAKE_PICTURE))
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
                     KEY_KEYCODE_VOLUME_TAKE_PICTURE);
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_ENABLE))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_ENABLE);
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_TIME_ENABLE))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_TIME_ENABLE);
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_DEVICE_NAME_ENABLE))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_DEVICE_NAME_ENABLE);
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_DEVICE_CUSTOM_TEXT_ENABLE))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_DEVICE_CUSTOM_TEXT_ENABLE);
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_DEVICE_CUSTOM_TEXT))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_DEVICE_CUSTOM_TEXT);
     }
 
     /** Helper functions for some defined keys. */
@@ -506,6 +523,34 @@ public class Keys {
     public static boolean areGridLinesOn(SettingsManager settingsManager) {
         return settingsManager.getBoolean(SettingsManager.SCOPE_GLOBAL,
                                           KEY_CAMERA_GRID_LINES);
+    }
+    /**
+     * Returns whether watermark is set on.
+     */
+    public static boolean isWatermarkEnable(SettingsManager settingsManager) {
+        boolean watermarkTimeEnable = isWatermarkTimeEnable(settingsManager);
+        boolean watermarkCustomTextEnable = isWatermarkCustomTextEnable(settingsManager);
+        boolean watermarkDeviceNameEnable = isWatermarkDeviceNameEnable(settingsManager);
+        settingsManager.set(SettingsManager.SCOPE_GLOBAL,
+                KEY_WATERMARK_ENABLE,watermarkTimeEnable|watermarkCustomTextEnable|watermarkDeviceNameEnable);
+        return settingsManager.getBoolean(SettingsManager.SCOPE_GLOBAL,
+                KEY_WATERMARK_ENABLE);
+    }
+    public static boolean isWatermarkTimeEnable(SettingsManager settingsManager) {
+        return settingsManager.getBoolean(SettingsManager.SCOPE_GLOBAL,
+                KEY_WATERMARK_TIME_ENABLE);
+    }
+    public static boolean isWatermarkDeviceNameEnable(SettingsManager settingsManager) {
+        return settingsManager.getBoolean(SettingsManager.SCOPE_GLOBAL,
+                KEY_WATERMARK_DEVICE_NAME_ENABLE);
+    }
+    public static boolean isWatermarkCustomTextEnable(SettingsManager settingsManager) {
+        return settingsManager.getBoolean(SettingsManager.SCOPE_GLOBAL,
+                KEY_WATERMARK_DEVICE_CUSTOM_TEXT_ENABLE);
+    }
+    public static String getWatermarkCustomText(SettingsManager settingsManager) {
+        return settingsManager.getString(SettingsManager.SCOPE_GLOBAL,
+                KEY_WATERMARK_DEVICE_CUSTOM_TEXT);
     }
 }
 

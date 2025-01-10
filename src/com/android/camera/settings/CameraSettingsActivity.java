@@ -31,6 +31,7 @@ import android.graphics.ImageFormat;
 import android.hardware.Camera;
 import android.os.Bundle;
 import android.os.Environment;
+import android.preference.EditTextPreference;
 import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.Preference.OnPreferenceClickListener;
@@ -258,7 +259,7 @@ public class CameraSettingsActivity extends FragmentActivity {
         private ListPreference mNewCameraBackVideoSizeListPreference;
         private ListPreference mNewCameraFrontVideoSizeListPreference;
         private Preference mSettingExitButtonPreference;
-
+        private EditTextPreference mCustomTextEditTextPreference;
         private String[] mAntiBandingNames;
         private boolean mFaceDetectionSupported;
 
@@ -305,6 +306,7 @@ public class CameraSettingsActivity extends FragmentActivity {
                     .getString(R.string.pref_media_save_path_flash);
             
             addPreferencesFromResource(R.xml.camera_settings_preferences);
+            mSettingsManager = CameraServicesImpl.instance().getSettingsManager();
 
             // Put in the summaries for the currently set values.
             /*final PreferenceScreen resolutionScreen =
@@ -336,7 +338,6 @@ public class CameraSettingsActivity extends FragmentActivity {
                 // and handle if null by showing error dialog or other treatment.
                 fatalErrorHandler.onGenericCameraAccessFailure();
             }
-            mSettingsManager = CameraServicesImpl.instance().getSettingsManager();
 
             // Allow the Helper to edit the full preference hierarchy, not the
             // sub tree we may show as root. See {@link #getPreferenceScreen()}.
@@ -407,6 +408,15 @@ public class CameraSettingsActivity extends FragmentActivity {
                 parent.removePreference((Preference)mNewCameraFrontPictureSizeListPreference);
                 parent.removePreference((Preference)mNewCameraFrontVideoSizeListPreference);
             }
+            mCustomTextEditTextPreference = (EditTextPreference) findPreference(Keys.KEY_WATERMARK_DEVICE_CUSTOM_TEXT);
+            mCustomTextEditTextPreference.setSummary(Keys.getWatermarkCustomText(mSettingsManager));
+            mCustomTextEditTextPreference.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+                @Override
+                public boolean onPreferenceChange(Preference preference, Object newValue) {
+                    mCustomTextEditTextPreference.setSummary(newValue.toString());
+                    return true;
+                }
+            });
             // Send loaded sizes to additional preferences.
            /* CameraSettingsActivityHelper.onSizesLoaded(this, mPictureSizes.backCameraSizes,
                     new ListPreferenceFiller() {

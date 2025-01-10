@@ -28,10 +28,17 @@ import android.os.Environment;
 import android.os.StatFs;
 import android.provider.MediaStore.Images.Media;
 import android.util.LruCache;
+import android.graphics.Canvas;
+import android.view.View;
+import android.os.Build;
 
+import com.android.camera.app.CameraServices;
+import com.android.camera.app.CameraServicesImpl;
 import com.android.camera.data.FilmstripItemData;
 import com.android.camera.debug.Log;
 import com.android.camera.exif.ExifInterface;
+import com.android.camera.settings.Keys;
+import com.android.camera.settings.SettingsManager;
 import com.android.camera.util.AndroidContext;
 import com.android.camera.util.Size;
 import com.google.common.base.Optional;
@@ -43,7 +50,8 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.UUID;
-
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import javax.annotation.Nonnull;
 
 public class Storage {
@@ -78,7 +86,10 @@ public class Storage {
     public static Storage instance() {
         return Singleton.INSTANCE;
     }
-
+    public void  setSettingsManager(SettingsManager settingsManager){
+        mSettingsManager = settingsManager;
+    }
+    SettingsManager mSettingsManager;
     private Storage(Context context) {
         DIRECTORY = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES).getPath();
     }
@@ -206,11 +217,19 @@ public class Storage {
         String path = generateFilepath(Environment.getExternalStoragePublicDirectory(
                 Environment.DIRECTORY_PICTURES).getPath(), title, mimeType);
         Log.i(TAG, "path:" + path);
-
         Uri uri = null;
         try {
             uri = resolver.insert(Media.EXTERNAL_CONTENT_URI, values);
-            writeFile(path, uri, exif, jpeg, resolver);
+            boolean watermarkEnable = mSettingsManager == null ?
+                    false :Keys.isWatermarkEnable(mSettingsManager);
+            if (watermarkEnable){
+                Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
+                Bitmap copy = bitmap.copy(Bitmap.Config.ARGB_8888, true);
+                addWatermark(copy);
+                writeBitmap(uri, exif, copy, resolver);
+            }else{
+                writeFile(path, uri, exif, jpeg, resolver);
+            }
         } catch (Throwable th)  {
             // This can happen when the external volume is already mounted, but
             // MediaScanner has not notify MediaProvider to add that volume.
@@ -224,7 +243,41 @@ public class Storage {
         }
         return uri;
     }
+    private void addWatermark(Bitmap bitmap) {
+        Log.d(TAG, "addWatermark");
+        Canvas canvas = new Canvas(bitmap);
+        WatermarkTemplateLayout watermarkTemplateLayout = new WatermarkTemplateLayout(AndroidContext.instance().get());
+        boolean isWatermarkTimeEnable = mSettingsManager == null ?
+                false :Keys.isWatermarkTimeEnable(mSettingsManager);
+        boolean isWatermarkDeviceNameEnable = mSettingsManager == null ?
+                false :Keys.isWatermarkDeviceNameEnable(mSettingsManager);
+        boolean isWatermarkCustomTextEnable = mSettingsManager == null ?
+                false :Keys.isWatermarkCustomTextEnable(mSettingsManager);
+        String customText = mSettingsManager == null ?
+                "" :Keys.getWatermarkCustomText(mSettingsManager);
+        if (isWatermarkTimeEnable){
+            SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd HH:mm:ss");
+            watermarkTemplateLayout.setDateText(dateFormat.format(new Date()));
+        }else{
+            watermarkTemplateLayout.setDateText("");
+        }
+        if (isWatermarkDeviceNameEnable){
+            watermarkTemplateLayout.setDeviceText(Build.DEVICE);
+        }else{
+            watermarkTemplateLayout.setDeviceText("");
+        }
+        if (isWatermarkCustomTextEnable){
+            watermarkTemplateLayout.setCustomText(customText);
+        }else {
+            watermarkTemplateLayout.setCustomText("");
+        }
 
+        watermarkTemplateLayout.setTextSizeWith(bitmap.getWidth());
+        watermarkTemplateLayout.measure(View.MeasureSpec.makeMeasureSpec(bitmap.getWidth(), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(bitmap.getHeight(), View.MeasureSpec.EXACTLY));
+        watermarkTemplateLayout.layout(0,0,watermarkTemplateLayout.getMeasuredWidth(),watermarkTemplateLayout.getMeasuredHeight());
+        watermarkTemplateLayout.draw(canvas);
+    }
     private void writeBitmap(Uri uri, ExifInterface exif, Bitmap bitmap, ContentResolver resolver)
             throws FileNotFoundException, IOException {
         OutputStream os = resolver.openOutputStream(uri);

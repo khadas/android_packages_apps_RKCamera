@@ -74,7 +74,7 @@ public class CameraServicesImpl implements CameraServices {
         mMemoryManager = MemoryManagerImpl.create(context, mMediaSaver);
         mRemoteShutterListener = RemoteShutterHelper.create(context);
         mSettingsManager = new SettingsManager(context);
-
+        Storage.instance().setSettingsManager(mSettingsManager);
         mMotionManager = new MotionManager(context);
     }
 

@@ -67,4 +67,37 @@
           android:key="pref_new_video_quality_front_key"
           android:entryValues="@array/pref_video_quality_entryvalues"
           android:title="@string/setting_front_camera_video_resolution_title" />
+    <PreferenceCategory
+        android:key="pref_watermark_key"
+        android:title="@string/pref_watermark_title">
+<!--        <com.android.camera.settings.ManagedSwitchPreference-->
+<!--            android:defaultValue="false"-->
+<!--            android:layout="@layout/settings_switch_layout"-->
+<!--            android:key="pref_watermark_enable"-->
+<!--            android:title="@string/pref_watermark_enable_title"-->
+<!--            android:summary="@string/pref_watermark_enable_summary"/>-->
+        <com.android.camera.settings.ManagedSwitchPreference
+            android:defaultValue="false"
+            android:layout="@layout/settings_switch_layout"
+            android:key="pref_watermark_time_enable"
+            android:title="@string/pref_watermark_time_enable_title" />
+        <com.android.camera.settings.ManagedSwitchPreference
+            android:defaultValue="true"
+            android:layout="@layout/settings_switch_layout"
+            android:key="pref_watermark_device_name_enable"
+            android:title="@string/pref_watermark_device_name_enable_title" />
+        <com.android.camera.settings.ManagedSwitchPreference
+            android:defaultValue="false"
+            android:layout="@layout/settings_switch_layout"
+            android:key="pref_watermark_custom_text_enable"
+            android:title="@string/pref_watermark_custom_text_enable_title" />
+        <EditTextPreference
+            android:key="pref_watermark_custom_text"
+            android:layout="@layout/settings_edit_layout"
+            android:title="@string/pref_watermark_custom_text_title"
+            android:inputType="text"
+            android:defaultValue=""
+            android:dialogTitle="@string/pref_watermark_custom_text_title" />
+
+    </PreferenceCategory>
 </PreferenceScreen>
