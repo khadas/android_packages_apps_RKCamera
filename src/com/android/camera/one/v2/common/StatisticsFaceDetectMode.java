@@ -18,30 +18,38 @@ package com.android.camera.one.v2.common;
 
 import android.hardware.camera2.CameraMetadata;
 
-import com.android.camera.one.OneCameraCharacteristics.FaceDetectMode;
+//import com.android.camera.one.OneCameraCharacteristics.FaceDetectMode;
+import com.android.camera.one.OneCamera;
 import com.google.common.base.Supplier;
+import com.android.camera.debug.Log;
 
 /**
  * Supply the face detection mode based on the OneCamera face detect
  * mode.
  */
 public class StatisticsFaceDetectMode implements Supplier<Integer> {
-    private final Supplier<FaceDetectMode> mFaceDetectMode;
+    //private final Supplier<FaceDetectMode> mFaceDetectMode;
+    private final Supplier<OneCamera.PhotoCaptureParameters.FaceDetectMode> mFaceDetectMode;
 
-    public StatisticsFaceDetectMode(Supplier<FaceDetectMode> faceDetectMode) {
+    private static final Log.Tag TAG = new Log.Tag("StatisticsFaceDetectMode");
+
+    public StatisticsFaceDetectMode(Supplier<OneCamera.PhotoCaptureParameters.FaceDetectMode> faceDetectMode) {
         mFaceDetectMode = faceDetectMode;
     }
 
     @Override
     public Integer get() {
-        if (mFaceDetectMode.get() == FaceDetectMode.FULL) {
-            return CameraMetadata.STATISTICS_FACE_DETECT_MODE_FULL;
+        Log.d(TAG, "mFaceDetectMode.get():" + mFaceDetectMode.get());
+        switch (mFaceDetectMode.get()) {
+            case FULL:
+                return CameraMetadata.STATISTICS_FACE_DETECT_MODE_FULL;
+            case SIMPLE:
+                return CameraMetadata.STATISTICS_FACE_DETECT_MODE_SIMPLE;
+            case NONE:
+                return CameraMetadata.STATISTICS_FACE_DETECT_MODE_OFF;
+            default:
+                return CameraMetadata.STATISTICS_FACE_DETECT_MODE_OFF;
         }
-
-        if (mFaceDetectMode.get() == FaceDetectMode.SIMPLE) {
-            return CameraMetadata.STATISTICS_FACE_DETECT_MODE_SIMPLE;
-        }
-
-        return CameraMetadata.STATISTICS_FACE_DETECT_MODE_OFF;
     }
+
 }

@@ -79,6 +79,8 @@ public class RequestTemplate implements RequestBuilder.Factory, ResponseManager 
      */
     public <T> RequestTemplate setParam(CaptureRequest.Key<T> key,
                                         Supplier<T> value) {
+        //Log.d(TAG, "mParameters.add:" + key + "," + value.get());
+        //new Exception("").printStackTrace();
         mParameters.add(new Parameter<T>(key, value));
         return this;
     }

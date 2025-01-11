@@ -42,6 +42,7 @@ import com.android.camera.one.v2.face.FaceDetect;
 import com.google.common.base.Supplier;
 import com.google.common.base.Suppliers;
 import com.google.common.util.concurrent.MoreExecutors;
+import com.android.camera.debug.Log;
 
 import java.util.concurrent.Executors;
 
@@ -64,6 +65,7 @@ public class BasicCameraFactory {
     private final ManualAutoFocus mManualAutoFocus;
     private final RequestBuilder.Factory mMeteredZoomedRequestBuilder;
     private final Runnable mPreviewUpdater;
+    private static final Log.Tag TAG = new Log.Tag("BasicCameraFactory");
 
     /**
      * @param lifetime The lifetime of all created objects and their associated
@@ -86,7 +88,7 @@ public class BasicCameraFactory {
             Observable<Integer> exposure,
             Observable<Float> zoom,
             Observable<Boolean> hdrSceneSetting,
-            boolean faceDetectSetting,
+            Observable<OneCamera.PhotoCaptureParameters.FaceDetectMode> faceDetectSetting,
             int templateType) {
         RequestTemplate requestTemplate = new RequestTemplate(rootTemplate);
         if (cameraCharacteristics.isContinuousPictureAutoFocusSupported()) {
@@ -101,17 +103,14 @@ public class BasicCameraFactory {
                 CaptureRequest.CONTROL_AWB_MODE, new WhiteBalanceMode(wbSetting));
         requestTemplate.setParam(
               CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, exposure);
+        requestTemplate.setParam(
+              CaptureRequest.STATISTICS_FACE_DETECT_MODE, new StatisticsFaceDetectMode(faceDetectSetting));
 
-        //Supplier<FaceDetectMode> faceDetectMode = Suppliers.ofInstance(
-              //FaceDetect.getHighestFaceDetectMode(cameraCharacteristics));
-        Supplier<FaceDetectMode> faceDetectMode;
-        if (faceDetectSetting) {
-             faceDetectMode = Suppliers.ofInstance(
-                FaceDetect.getFaceDetectModeSimple(cameraCharacteristics));
-        } else {
-            faceDetectMode = Suppliers.ofInstance(
-                FaceDetect.getFaceDetectModeOff(cameraCharacteristics));
-        }
+        Supplier<FaceDetectMode> faceDetectMode = Suppliers.ofInstance(
+              FaceDetect.getHighestFaceDetectMode(cameraCharacteristics));
+        //Supplier<Boolean> isfaceDetectEnabled = faceDetectSetting;
+
+        Log.d(TAG, "faceDetectSetting:" + faceDetectSetting.get());
 
         requestTemplate.setParam(CaptureRequest.CONTROL_MODE,
               new ControlModeSelector(hdrSceneSetting,
@@ -122,9 +121,10 @@ public class BasicCameraFactory {
                     hdrSceneSetting,
                     faceDetectMode,
                     cameraCharacteristics.getSupportedHardwareLevel()));
+        /*
         requestTemplate.setParam(CaptureRequest.STATISTICS_FACE_DETECT_MODE,
               new StatisticsFaceDetectMode(faceDetectMode));
-
+        */
         Supplier<Rect> cropRegion = new ZoomedCropRegion(
                 cameraCharacteristics.getSensorInfoActiveArraySize(), zoom);
         requestTemplate.setParam(CaptureRequest.SCALER_CROP_REGION, cropRegion);
@@ -153,6 +153,9 @@ public class BasicCameraFactory {
         SafeCloseable hdrCallback = hdrSceneSetting.addCallback(mPreviewUpdater, MoreExecutors
                 .directExecutor());
         lifetime.add(hdrCallback);
+        SafeCloseable faceDetectCallback = faceDetectSetting.addCallback(mPreviewUpdater, MoreExecutors
+                .directExecutor());
+        lifetime.add(faceDetectCallback);
 
         int sensorOrientation = cameraCharacteristics.getSensorOrientation();
 

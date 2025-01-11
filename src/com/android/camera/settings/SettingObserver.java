@@ -98,6 +98,7 @@ public final class SettingObserver<T> implements Observable<T> {
     @Override
     @SuppressWarnings("unchecked")
     public T get() {
+        //Log.d(TAG, "get(): " + mKey);
         if (mTClass.equals(Integer.class)) {
             return (T) Integer.valueOf(mSettingsManager.getInteger(mScope, mKey));
         } else if (mTClass.equals(String.class)) {
@@ -108,6 +109,7 @@ public final class SettingObserver<T> implements Observable<T> {
                 return (T) string;
             }
         } else if (mTClass.equals(Boolean.class)) {
+            //new Exception("").printStackTrace();
             return (T) Boolean.valueOf(mSettingsManager.getBoolean(mScope, mKey));
         } else {
             // Impossible branch

@@ -113,7 +113,7 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
             final Observable<OneCamera.PhotoCaptureParameters.WhiteBalance> wbSetting,
             final Observable<Integer> exposureSetting,
             final Observable<Boolean> hdrSceneSetting,
-            final boolean faceDetectSetting,
+            final Observable<OneCamera.PhotoCaptureParameters.FaceDetectMode> faceDetectSetting,
             final BurstFacade burstFacade,
             final FatalErrorHandler fatalErrorHandler) {
         final Lifetime lifetime = new Lifetime();

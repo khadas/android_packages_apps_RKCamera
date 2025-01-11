@@ -25,6 +25,7 @@ import com.android.camera.session.CaptureSession;
 import com.android.camera.settings.SettingsManager;
 import com.android.camera.ui.motion.LinearScale;
 import com.android.camera.util.Size;
+import com.android.camera.debug.Log;
 
 import java.io.File;
 
@@ -325,6 +326,44 @@ public interface OneCamera {
                     return OFF;
                 } else if (ON.encodeSettingsString().equals(setting)) {
                     return ON;
+                }
+                throw new IllegalArgumentException("Not a valid setting");
+            }
+        }
+
+        /**
+         * Face Detect modes.
+         * <p>
+         */
+        public static enum FaceDetectMode {
+            FULL(true), SIMPLE(true), NONE(false);
+
+            /**
+             * The machine-readable (via {@link #encodeSettingsString} and
+             * {@link #decodeSettingsString} string used to represent this FaceDetect
+             * mode in {@link SettingsManager}.
+             * <p>
+             * This must be in sync with R.arrays.pref_camera_facedetectmode_entryvalues.
+             */
+            private final Boolean mSettingsString;
+
+            FaceDetectMode(@Nonnull Boolean settingsString) {
+                mSettingsString = settingsString;
+            }
+
+            @Nonnull
+            public Boolean encodeSettingsString() {
+                return mSettingsString;
+            }
+
+            @Nonnull
+            public static FaceDetectMode decodeSettingsString(@Nonnull Boolean setting) {
+                if (FULL.encodeSettingsString().equals(setting)) {
+                    return FULL;
+                } else if (SIMPLE.encodeSettingsString().equals(setting)) {
+                    return SIMPLE;
+                } else if (NONE.encodeSettingsString().equals(setting)) {
+                    return NONE;
                 }
                 throw new IllegalArgumentException("Not a valid setting");
             }
