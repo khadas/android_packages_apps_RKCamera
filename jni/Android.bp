@@ -75,3 +75,54 @@ cc_library_shared {
     // for including the jni.h file
     header_libs: ["jni_headers"],
 }
+
+cc_prebuilt_library_shared {
+    name: "librkxcam",
+    compile_multilib: "both",
+    sdk_version: "current",
+    arch: {
+        arm64: {
+            srcs: ["libs/arm64-v8a/librkxcam.so"],
+        },
+        arm: {
+            srcs: ["libs/armeabi-v7a/librkxcam.so"],
+        },
+    },
+    export_include_dirs: [
+        "include",
+    ],
+    strip: {
+        none: true,
+    },
+    check_elf_files: false
+}
+
+cc_library_shared {
+    name: "librkcamalgo",
+    srcs: ["RkCameraAlgoJNI.cpp"],
+    shared_libs: [
+        "libcutils",
+        "libutils",
+        "libgui",
+        "libui",
+        "liblog",
+        "libandroid",
+        "libandroidfw",
+        "libbinder",
+        "libnativewindow",
+        "libjnigraphics",
+        "librkxcam"
+    ],
+    cflags: [
+        "-O2",
+        "-g",
+        "-W",
+        "-Wall",
+        "-Wno-pointer-arith",
+        "-Wno-format",
+        "-Wno-unused-function",
+        "-Wno-unused-parameter",
+    ],
+    // for including the jni.h file
+    header_libs: ["jni_headers"],
+}

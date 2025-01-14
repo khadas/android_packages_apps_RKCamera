@@ -21,6 +21,7 @@ import android.annotation.TargetApi;
 import android.graphics.ImageFormat;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CaptureRequest;
+import android.hardware.HardwareBuffer;
 import android.media.Image;
 import android.media.ImageReader;
 import android.os.Build;
@@ -38,6 +39,7 @@ import com.android.camera.async.Updatable;
 import com.android.camera.burst.BurstFacade;
 import com.android.camera.CaptureModule;
 import com.android.camera.CaptureModuleUtil;
+import com.android.camera.data.CameraDataUtil;
 import com.android.camera.debug.Log;
 import com.android.camera.debug.Loggers;
 import com.android.camera.one.OneCamera;
@@ -93,6 +95,7 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
     private final ImageRotationCalculator mImageRotationCalculator;
     private final ImageQuality mImageQuality;
     private Handler mPreviewOverlayHandler;
+    private int mFrameIndex = 0;
 
     private final Log.Tag TAG = new Log.Tag("SimpleOneCameraFactory");
 
@@ -143,8 +146,10 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
                 pictureAspectRatio, activity);
         Handler backgroundHandler = new HandlerFactory().create(lifetime, "CameraPreviewHandler",
               Thread.MAX_PRIORITY);
+        long usageFlags = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE | HardwareBuffer.USAGE_CPU_READ_OFTEN |
+                HardwareBuffer.USAGE_CPU_WRITE_OFTEN;
         ImageReader previewReader = ImageReader.newInstance(previewSize.getWidth(), previewSize.getHeight(),
-                ImageFormat.YUV_420_888, 5);
+                ImageFormat.YUV_420_888, 5, usageFlags);
         previewReader.setOnImageAvailableListener(onPreviewAvailableListener, backgroundHandler);
 
         lifetime.add(imageReader);
@@ -297,10 +302,13 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
             try (Image image = reader.acquireLatestImage()) {
                 if (image != null) {
                     //Log.d(TAG, "Processing image: " + image.getWidth() + ":" + image.getHeight());
+                    HardwareBuffer hardwareBuffer = image.getHardwareBuffer();
                     Message message = new Message();
                     message.what = CaptureModule.MSG_UPDATE_OVERLAY_PREVIEW;
-                    message.obj = image;
+                    message.arg1 = mFrameIndex;
+                    message.obj = hardwareBuffer;
                     mPreviewOverlayHandler.sendMessage(message);
+                    mFrameIndex++;
                     image.close();
                 }
             }

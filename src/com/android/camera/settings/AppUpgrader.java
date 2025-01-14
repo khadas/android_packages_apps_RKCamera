@@ -286,6 +286,20 @@ public class AppUpgrader extends SettingsUpgrader {
                         true);
             }
         }
+
+        if (defaultPreferences.contains(Keys.KEY_BEAUTY_EFFECT_ENABLED)) {
+            boolean beautyEffectEnabled = removeBoolean(defaultPreferences,
+                    Keys.KEY_BEAUTY_EFFECT_ENABLED);
+            settingsManager.set(SettingsManager.SCOPE_GLOBAL,
+                    Keys.KEY_BEAUTY_EFFECT_ENABLED, beautyEffectEnabled);
+        }
+
+        if (defaultPreferences.contains(Keys.KEY_BEAUTY_FACE_ENABLED)) {
+            boolean beautyFaceEnabled = removeBoolean(defaultPreferences,
+                    Keys.KEY_BEAUTY_FACE_ENABLED);
+            settingsManager.set(SettingsManager.SCOPE_GLOBAL,
+                    Keys.KEY_BEAUTY_FACE_ENABLED, beautyFaceEnabled);
+        }
     }
 
     /**

@@ -132,6 +132,14 @@ public class Keys {
     public static final String KEY_WATERMARK_DEVICE_CUSTOM_TEXT_ENABLE = "pref_watermark_custom_text_enable";
     public static final String KEY_WATERMARK_DEVICE_CUSTOM_TEXT = "pref_watermark_custom_text";
 
+    public static final String KEY_BEAUTY_EFFECT_ENABLED = "pref_beauty_effect_enable_key";
+    public static final String KEY_BEAUTY_FACE_ENABLED = "pref_beauty_face_enable_key";
+    public static final String KEY_BEAUTY_FACE_SMOOTH = "pref_beauty_face_smooth_key";
+    public static final String KEY_BEAUTY_FACE_WHITENING = "pref_beauty_face_whitening_key";
+    public static final String KEY_BEAUTY_FACE_SLIM = "pref_beauty_face_slim_key";
+    public static final String KEY_BEAUTY_FACE_EYEZOOM = "pref_beauty_face_eyezoom_key";
+    public static final String KEY_BEAUTY_FACE_LIPSTICK = "pref_beauty_face_lipstick_key";
+    public static final String KEY_BEAUTY_FACE_BLUSHER = "pref_beauty_face_blusher_key";
 
     /**
      * Set some number of defaults for the defined keys.
@@ -310,6 +318,9 @@ public class Keys {
 
         settingsManager.setDefaults(KEY_3DNR_ON, false);
         settingsManager.setDefaults(KEY_KEYCODE_VOLUME_TAKE_PICTURE, true);
+
+        settingsManager.setDefaults(KEY_BEAUTY_EFFECT_ENABLED, false);
+        settingsManager.setDefaults(KEY_BEAUTY_FACE_ENABLED, false);
     }
 
     /**
@@ -481,6 +492,14 @@ public class Keys {
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_DEVICE_CUSTOM_TEXT_ENABLE);
         if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_DEVICE_CUSTOM_TEXT))
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_DEVICE_CUSTOM_TEXT);
+
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_BEAUTY_EFFECT_ENABLED))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
+                KEY_BEAUTY_EFFECT_ENABLED);
+
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_BEAUTY_FACE_ENABLED))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
+                KEY_BEAUTY_FACE_ENABLED);
     }
 
     /** Helper functions for some defined keys. */

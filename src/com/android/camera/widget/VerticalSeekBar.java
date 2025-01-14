@@ -55,6 +55,7 @@ public class VerticalSeekBar extends SeekBar {
     @Override
     public void setVisibility(int v) {
         // TODO Auto-generated method stub
+        super.setVisibility(v);
         if (v != View.VISIBLE) {
             if (mOnViewHideListener != null) {
                 mOnViewHideListener.onViewHide();

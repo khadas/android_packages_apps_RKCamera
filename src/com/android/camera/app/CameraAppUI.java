@@ -31,6 +31,7 @@ import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
+import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
 import android.view.View.MeasureSpec;
@@ -40,6 +41,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.SeekBar.OnSeekBarChangeListener;
 import com.android.camera.AccessibilityUtil;
 import com.android.camera.AnimationManager;
 import com.android.camera.ButtonManager;
@@ -77,6 +80,7 @@ import com.android.camera.widget.FilmstripLayout;
 import com.android.camera.widget.IndicatorIconController;
 import com.android.camera.widget.ModeOptionsOverlay;
 import com.android.camera.widget.RoundedThumbnailView;
+import com.android.camera.widget.VerticalSeekBar;
 import com.android.camera.widget.wheelview.NewWheelView;
 import com.android.camera2.R;
 import com.android.ex.camera2.portability.CameraCapabilities;
@@ -621,7 +625,7 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
     private final ModeListView mModeListView;
     private final FilmstripLayout mFilmstripLayout;
     private TextureView mTextureView;
-    private TextureView mOverlayTextureView;
+    private SurfaceView mOverlayView;
     private FrameLayout mModuleUI;
     private ShutterButton mShutterButton;
     private ImageView mShutterButtonIcon;
@@ -657,6 +661,13 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         }
     };
     private View mModeOptionsToggle;
+    private View mFaceBeautyToggle;
+    private VerticalSeekBar mFaceSmoothBar;
+    private VerticalSeekBar mFaceWhiteningBar;
+    private VerticalSeekBar mFaceSlimBar;
+    private VerticalSeekBar mFaceEyeZoomBar;
+    private VerticalSeekBar mFaceLipStickBar;
+    private VerticalSeekBar mFaceBlusherBar;
     private final RoundedThumbnailView mRoundedThumbnailView;
     private boolean mIsNullRoundedThumbnailView = true;
     private final View mSettingsButton;
@@ -1545,7 +1556,7 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         mController.getSettingsManager().addListener(this);
         mModuleUI = (FrameLayout) mCameraRootView.findViewById(R.id.module_layout);
         mTextureView = (TextureView) mCameraRootView.findViewById(R.id.preview_content);
-        mOverlayTextureView = (TextureView) mCameraRootView.findViewById(R.id.preview_content_overlay);
+        mOverlayView = (SurfaceView) mCameraRootView.findViewById(R.id.preview_content_overlay);
         mTextureViewHelper = new TextureViewHelper(mTextureView, mCaptureLayoutHelper,
                 mController.getCameraProvider(), mController);
         mTextureViewHelper.setSurfaceTextureListener(this);
@@ -1726,6 +1737,73 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
                     }
                 }
         );
+
+        mFaceBeautyToggle = mCameraRootView.findViewById(R.id.face_beauty_options_toggle);
+        boolean beautyEffectEnabled = mController.getSettingsManager().getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_EFFECT_ENABLED);
+        boolean beautyFaceEnabled = mController.getSettingsManager().getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
+        if (beautyEffectEnabled && beautyFaceEnabled) {
+            mFaceBeautyToggle.setVisibility(View.VISIBLE);
+        } else {
+            mFaceBeautyToggle.setVisibility(View.INVISIBLE);
+        }
+
+        mFaceSmoothBar = mCameraRootView.findViewById(R.id.face_smooth_seekbar);
+        mFaceSmoothBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
+        mFaceWhiteningBar = mCameraRootView.findViewById(R.id.face_whitening_seekbar);
+        mFaceWhiteningBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
+        mFaceSlimBar = mCameraRootView.findViewById(R.id.face_slim_seekbar);
+        mFaceSlimBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
+        mFaceEyeZoomBar = mCameraRootView.findViewById(R.id.face_eyezoom_seekbar);
+        mFaceEyeZoomBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
+        mFaceLipStickBar = mCameraRootView.findViewById(R.id.face_lipstick_seekbar);
+        mFaceLipStickBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
+        mFaceBlusherBar = mCameraRootView.findViewById(R.id.face_blusher_seekbar);
+        mFaceBlusherBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
+    }
+
+    private OnSeekBarChangeListener mFaceSeekbarChangeListener = new OnSeekBarChangeListener() {
+
+        @Override
+        public void onStopTrackingTouch(SeekBar seekBar) {
+            // TODO Auto-generated method stub
+        }
+
+        @Override
+        public void onStartTrackingTouch(SeekBar seekBar) {
+            // TODO Auto-generated method stub
+        }
+
+        @Override
+        public void onProgressChanged(SeekBar seekBar, int progress,
+                boolean fromUser) {
+            switch (seekBar.getId()) {
+                case R.id.face_smooth_seekbar:
+                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_SMOOTH, progress * 255 / 100);
+                    break;
+                case R.id.face_whitening_seekbar:
+                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_WHITENING, progress * 255 / 100);
+                    break;
+                case R.id.face_slim_seekbar:
+                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_SLIM, progress * 255 / 100);
+                    break;
+                case R.id.face_eyezoom_seekbar:
+                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_EYEZOOM, progress * 255 / 100);
+                    break;
+                case R.id.face_lipstick_seekbar:
+                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_LIPSTICK, progress * 255 / 100);
+                    break;
+                case R.id.face_blusher_seekbar:
+                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_BLUSHER, progress * 255 / 100);
+                    break;
+            }
+        }
+    };
+
+    private void setFaceBeautyParameter(String key, int value) {
+        mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL, 
+                key, value);
     }
 
     /**
@@ -2527,6 +2605,19 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
                 Log.e(TAG, "Could not retrieve launch intent for package: " + context.getPackageName());
             }
         }
+
+        if (key.equals(Keys.KEY_BEAUTY_EFFECT_ENABLED) || key.equals(Keys.KEY_BEAUTY_FACE_ENABLED)) {
+            boolean beautyEffectEnabled = mController.getSettingsManager().getBoolean(
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_EFFECT_ENABLED);
+            boolean beautyFaceEnabled = mController.getSettingsManager().getBoolean(
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
+            Log.v(TAG, "onSettingChanged beautyEffectEnabled:" + beautyEffectEnabled + ",beautyFaceEnabled:" + beautyFaceEnabled);
+            if (beautyEffectEnabled && beautyFaceEnabled) {
+                mFaceBeautyToggle.setVisibility(View.VISIBLE);
+            } else {
+                mFaceBeautyToggle.setVisibility(View.INVISIBLE);
+            }
+        }
     }
 
     /**
@@ -3136,7 +3227,7 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         return mTextureView;
     }
 
-    public TextureView getOverlayTextureView() {
-        return mOverlayTextureView;
+    public SurfaceView getOverlayView() {
+        return mOverlayView;
     }
 }

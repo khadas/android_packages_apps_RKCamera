@@ -37,6 +37,9 @@ import com.android.camera.ui.TouchCoordinate;
 import com.android.camera.util.CameraUtil;
 import com.android.camera2.R;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * ModeOptionsOverlay is a FrameLayout which positions mode options in
  * in the bottom of the preview that is visible above the bottom bar.
@@ -52,8 +55,11 @@ public class ModeOptionsOverlay extends FrameLayout
     private static final int TOP_RIGHT = Gravity.TOP | Gravity.RIGHT;
 
     private ModeOptions mModeOptions;
+    private FaceBeautyOptions mFaceBeautyOptions;
     // need a reference to set the onClickListener and fix the layout gravity on orientation change
     private LinearLayout mModeOptionsToggle;
+    private LinearLayout mFaceBeautyOptionsToggle;
+    private FrameLayout mFaceBeautySeekBarLayout;
     // need a reference to fix the rotation on orientation change
     private ImageView mThreeDots;
     private CaptureLayoutHelper mCaptureLayoutHelper = null;
@@ -61,6 +67,13 @@ public class ModeOptionsOverlay extends FrameLayout
     private ModeOptionsScreenEffects mModeOptionsScreenEffects;
 
     private SeekBar mManualFocusBar;
+    private SeekBar mSmoothSeekBar;
+    private SeekBar mWhiteningSeekBar;
+    private SeekBar mFaceSlimSeekBar;
+    private SeekBar mEyeZoomSeekBar;
+    private SeekBar mLipStickSeekBar;
+    private SeekBar mBlusherSeekBar;
+
 
     public ModeOptionsOverlay(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -115,7 +128,14 @@ public class ModeOptionsOverlay extends FrameLayout
                 closeModeOptions();
             }
         });
-
+        mFaceBeautyOptions = (FaceBeautyOptions) findViewById(R.id.face_beauty_options);
+        mFaceBeautyOptions.setClickable(true);
+        mFaceBeautyOptions.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                closeFaceBeautyOptions();
+            }
+        });
         mModeOptionsToggle = (LinearLayout) findViewById(R.id.mode_options_toggle);
         mModeOptionsToggle.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -123,7 +143,15 @@ public class ModeOptionsOverlay extends FrameLayout
                 mModeOptions.animateVisible();
             }
         });
+        mFaceBeautyOptionsToggle = (LinearLayout) findViewById(R.id.face_beauty_options_toggle);
+        mFaceBeautyOptionsToggle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                mFaceBeautyOptions.animateVisible();
+            }
+        });
         mModeOptions.setViewToShowHide(mModeOptionsToggle);
+        mFaceBeautyOptions.setViewToShowHide(mFaceBeautyOptionsToggle);
         mModeOptionsToggle.setVisibility(View.GONE);
 
         mModeOptionsScreenEffects = (ModeOptionsScreenEffects) findViewById(R.id.mode_options_screen);
@@ -133,17 +161,39 @@ public class ModeOptionsOverlay extends FrameLayout
 
         mManualFocusBar = (SeekBar) findViewById(R.id.manual_focus);
         mModeOptions.setViewToOverlay(mManualFocusBar);
+
+        mFaceBeautySeekBarLayout = (FrameLayout) findViewById(R.id.face_beauty_seekbar_layout);
+        mSmoothSeekBar = (SeekBar) findViewById(R.id.face_smooth_seekbar);
+        mWhiteningSeekBar = (SeekBar) findViewById(R.id.face_whitening_seekbar);
+        mFaceSlimSeekBar = (SeekBar) findViewById(R.id.face_slim_seekbar);
+        mEyeZoomSeekBar = (SeekBar) findViewById(R.id.face_eyezoom_seekbar);
+        mLipStickSeekBar = (SeekBar) findViewById(R.id.face_lipstick_seekbar);
+        mBlusherSeekBar = (SeekBar) findViewById(R.id.face_blusher_seekbar);
+        List<SeekBar> faceSeekBarList = new ArrayList<>();
+        faceSeekBarList.add(mSmoothSeekBar);
+        faceSeekBarList.add(mWhiteningSeekBar);
+        faceSeekBarList.add(mFaceSlimSeekBar);
+        faceSeekBarList.add(mEyeZoomSeekBar);
+        faceSeekBarList.add(mLipStickSeekBar);
+        faceSeekBarList.add(mBlusherSeekBar);
+        mFaceBeautyOptions.setFaceBeautySeekbarList(faceSeekBarList);
+        mFaceBeautyOptions.setFaceBeautySeekbarLayout(mFaceBeautySeekBarLayout);
+
         checkOrientation(getResources().getConfiguration().orientation);
     }
 
     @Override
     public void onPreviewTouched(MotionEvent ev) {
         closeModeOptions();
+        closeFaceBeautyOptions();
+        closeFaceBeautySeekBar();
     }
 
     @Override
     public void onShutterButtonClick() {
         closeModeOptions();
+        closeFaceBeautyOptions();
+        closeFaceBeautySeekBar();
     }
 
     @Override
@@ -160,6 +210,8 @@ public class ModeOptionsOverlay extends FrameLayout
     public void onShutterButtonLongPressed() {
         // TODO Auto-generated method stub
         closeModeOptions();
+        closeFaceBeautyOptions();
+        closeFaceBeautySeekBar();
     }
 
     @Override
@@ -169,8 +221,11 @@ public class ModeOptionsOverlay extends FrameLayout
 
     public boolean onBackPressed() {
         if (mModeOptions.getVisibility() == View.VISIBLE ||
-                mModeOptionsScreenEffects.getVisibility() == View.VISIBLE) {
+                mModeOptionsScreenEffects.getVisibility() == View.VISIBLE ||
+                mFaceBeautyOptions.getVisibility() == View.VISIBLE) {
             closeModeOptions();
+            closeFaceBeautyOptions();
+            closeFaceBeautySeekBar();
             return true;
         }
         return false;
@@ -189,6 +244,14 @@ public class ModeOptionsOverlay extends FrameLayout
     public void closeModeOptions(boolean showToggle) {
         mModeOptions.animateHidden(showToggle);
         mModeOptionsScreenEffects.animateHidden();
+    }
+
+    public void closeFaceBeautyOptions() {
+        mFaceBeautyOptions.animateHidden();
+    }
+
+    public void closeFaceBeautySeekBar() {
+        mFaceBeautySeekBarLayout.setVisibility(View.INVISIBLE);
     }
 
     public void closeManualFocusBar() {
@@ -241,7 +304,7 @@ public class ModeOptionsOverlay extends FrameLayout
         LinearLayout.LayoutParams manulFocusParams
             = (LinearLayout.LayoutParams) mManualFocusBar.getLayoutParams();
 
-        if (isPortrait) {
+        /*if (isPortrait) {
             modeOptionsParams.height = modeOptionsDimension;
             modeOptionsParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
             modeOptionsParams.gravity = Gravity.BOTTOM;
@@ -289,7 +352,7 @@ public class ModeOptionsOverlay extends FrameLayout
             manulFocusParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
 
             mManualFocusBar.setBackgroundResource(R.drawable.ic_manual_focus_progress_vertical);
-        }
+        }*/
 
         requestLayout();
     }

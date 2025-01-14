@@ -33,6 +33,7 @@ import android.view.TextureView;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CameraAccessException;
+import android.hardware.HardwareBuffer;
 import android.location.Location;
 import android.media.MediaActionSound;
 import android.net.Uri;
@@ -45,6 +46,8 @@ import android.view.GestureDetector;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
 import android.view.View;
 
 import com.android.camera.app.AppController;
@@ -58,12 +61,16 @@ import com.android.camera.burst.BurstFacadeFactory;
 import com.android.camera.burst.BurstReadyStateChangeListener;
 import com.android.camera.burst.OrientationLockController;
 import com.android.camera.captureintent.PreviewTransformCalculator;
+import com.android.camera.data.CameraDataUtil;
 import com.android.camera.debug.DebugPropertyHelper;
 import com.android.camera.debug.Log;
 import com.android.camera.debug.Log.Tag;
 import com.android.camera.device.CameraId;
 import com.android.camera.hardware.HardwareSpec;
 import com.android.camera.hardware.HeadingSensor;
+import com.android.camera.jni.RkCameraAlgoJNI;
+import com.android.camera.model.RkFaceData;
+import com.android.camera.model.RkStyleData;
 import com.android.camera.module.ModuleController;
 import com.android.camera.one.OneCamera;
 import com.android.camera.one.OneCamera.AutoFocusState;
@@ -105,6 +112,7 @@ import com.android.camera2.R;
 import com.android.ex.camera2.portability.CameraAgent.CameraProxy;
 import com.google.common.logging.eventprotos;
 
+import java.io.File;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -385,26 +393,126 @@ public class CaptureModule extends CameraModule implements
     private final Profiler mProfiler = Profilers.instance().guard();
 
     private TextureView mTextureView;
-    private TextureView mOverlayTextureView;
+    private SurfaceView mOverlayView;
+    private OverSurfaceView mOverSurfaceView;
+    private boolean mBeautyFaceInitDone = false;
+    private boolean mBeautyEffectEnabled;
+    private boolean mBeautyFaceEnabled;
+    private int mFaceSmooth;
+    private int mFaceWhitening;
+    private int mFaceSlim;
+    private int mFaceEyeZoom;
+    private int mFaceLipStick;
+    private int mFaceBlusher;
+    private HardwareBuffer mOutHardwareBuffer;
+    private SurfaceHolder mSurfaceHolderolder;
     public static final int MSG_UPDATE_OVERLAY_PREVIEW = 0;
+    private static final int RKXCAM_BFC_MODE_FACE_VIDEO = 0;
+    private static final int RKXCAM_BFC_MODE_FACE_PICTURE = 1;
+    private static final int RKXCAM_BFC_MODE_STYLE_FILTER = 2;
+    private RkCameraAlgoJNI mRkCameraAlgoJNI;
+    private int bfcNum = 0;
+    private Bitmap mBfcBitmap;
     private Handler mPreviewOverlayHandler = new Handler() {
         @Override
         public void handleMessage(Message msg) {
             switch (msg.what) {
-                case MSG_UPDATE_OVERLAY_PREVIEW:
-                    if (mTextureView == null) {
-                        mTextureView = mAppController.getCameraAppUI().getTextureView();
+                case MSG_UPDATE_OVERLAY_PREVIEW: {
+                    mBeautyEffectEnabled = mSettingsManager.getBoolean(
+                            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_EFFECT_ENABLED);
+                    mBeautyFaceEnabled = mSettingsManager.getBoolean(
+                            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
+                    mFaceSmooth = mSettingsManager.getInteger(
+                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_SMOOTH);
+                    mFaceWhitening = mSettingsManager.getInteger(
+                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_WHITENING);
+                    mFaceSlim = mSettingsManager.getInteger(
+                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_SLIM);
+                    mFaceEyeZoom = mSettingsManager.getInteger(
+                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_EYEZOOM);
+                    mFaceLipStick = mSettingsManager.getInteger(
+                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_LIPSTICK);
+                    mFaceBlusher = mSettingsManager.getInteger(
+                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_BLUSHER);
+                    if (mBeautyEffectEnabled) {
+                        HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
+                        mOutHardwareBuffer = inHardwareBuffer;
+                        if (mBeautyFaceEnabled && !mBeautyFaceInitDone) {
+                            mBeautyFaceInitDone = mRkCameraAlgoJNI.native_init_face(mContext.getFilesDir().getPath(),
+                                    inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                        }
+                        if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
+                            mTextureView.setVisibility(View.INVISIBLE);
+                            mOverlayView.setVisibility(View.VISIBLE);
+                            if (mBeautyFaceEnabled && mBeautyFaceInitDone) {
+                                RkFaceData rkFaceData = new RkFaceData(inHardwareBuffer,
+                                        inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
+                                        mFaceSmooth, mFaceWhitening, mFaceSlim, mFaceEyeZoom, mFaceLipStick, mFaceBlusher);
+                                //Log.d(TAG, "native_proc_face start");
+                                mOutHardwareBuffer = mRkCameraAlgoJNI.native_proc_face(rkFaceData);
+                                rkFaceData = null;
+                            }
+                            //Log.d(TAG, "native_proc_face done");
+                            mBfcBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
+                            if (mBfcBitmap != null && mSurfaceHolderolder != null) {
+                                Canvas canvas = mSurfaceHolderolder.lockHardwareCanvas();
+                                if (canvas != null) {
+                                    canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
+                                    Matrix matrix = new Matrix();
+                                    int viewWidth = mOverlayView.getWidth();
+                                    int viewHeight = mOverlayView.getHeight();
+                                    int bitmapWidth = mBfcBitmap.getWidth();
+                                    int bitmapHeight = mBfcBitmap.getHeight();
+                                    float viewAspectRatio = (float) viewWidth / viewHeight;
+                                    float bitmapAspectRatio = (float) bitmapWidth / bitmapHeight;
+                                    float scale;
+                                    if (bitmapAspectRatio > viewAspectRatio) {
+                                        scale = (float) viewWidth / bitmapWidth;
+                                    } else {
+                                        scale = (float) viewHeight / bitmapHeight;
+                                    }
+                                    matrix.postScale(scale, scale);
+                                    matrix.postTranslate((viewWidth - bitmapWidth * scale) / 2, (viewHeight - bitmapHeight * scale) / 2);
+                                    canvas.drawBitmap(mBfcBitmap, matrix, null);
+                                    //Log.d(TAG, "unlockCanvasAndPost");
+                                    mSurfaceHolderolder.unlockCanvasAndPost(canvas);
+                                }
+                            }
+                        }
                     }
-                    if (mOverlayTextureView == null) {
-                        mOverlayTextureView = mAppController.getCameraAppUI().getOverlayTextureView();
-                    }
-                    Image image = (Image) msg.obj;
                     break;
+                }
                 default:
                     break;
             }
         }
     };
+
+    public class OverSurfaceView extends SurfaceView implements SurfaceHolder.Callback {
+
+        private SurfaceHolder holder;
+
+        public OverSurfaceView(Context context) {
+            super(context);
+            holder = getHolder();
+            holder.addCallback(this);
+        }
+
+        @Override
+        public void surfaceCreated(SurfaceHolder holder) {
+            mSurfaceHolderolder = holder;
+        }
+
+        @Override
+        public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
+            mSurfaceHolderolder = holder;
+        }
+
+        @Override
+        public void surfaceDestroyed(SurfaceHolder holder) {
+            mSurfaceHolderolder = null;
+        }
+    }
 
     public CaptureModule(AppController appController) {
         this(appController, false);
@@ -511,6 +619,18 @@ public class CaptureModule extends CameraModule implements
         });
 
         //mMediaActionSound.load(MediaActionSound.SHUTTER_CLICK);
+        mRkCameraAlgoJNI = new RkCameraAlgoJNI();
+        if (mTextureView == null) {
+            mTextureView = mAppController.getCameraAppUI().getTextureView();
+        }
+        if (mOverlayView == null) {
+            mOverlayView = mAppController.getCameraAppUI().getOverlayView();
+            mOverSurfaceView = new OverSurfaceView(mContext);
+            mSurfaceHolderolder = mOverlayView.getHolder();
+            if (mSurfaceHolderolder != null) {
+                mSurfaceHolderolder.addCallback(mOverSurfaceView);
+            }
+        }
         guard.stop();
     }
 
@@ -901,6 +1021,7 @@ public class CaptureModule extends CameraModule implements
 
         mCameraHandler.removeCallbacksAndMessages(null);
         mCameraHandler.getLooper().quitSafely();
+        mRkCameraAlgoJNI.native_destroy_face();
     }
 
     @Override

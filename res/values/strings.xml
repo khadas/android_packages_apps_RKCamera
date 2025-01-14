@@ -1087,4 +1087,10 @@
     <string name="pref_watermark_device_name_enable_title">Device name enable</string>
     <string name="pref_watermark_custom_text_enable_title">Custom text enable</string>
     <string name="pref_watermark_custom_text_title">Custom text</string>
+    <!-- rkxcam -->
+    <string name="rkxcam_models_path">/sdcard/RKCamera/models</string>
+    <string name="pref_beauty_effect_title">Beauty Effect</string>
+    <string name="pref_beauty_face_title">Beauty Face</string>
+    <string name="pref_beauty_filter_title">Beauty Filter</string>
+    <!-- rkxcam -->
  </resources>

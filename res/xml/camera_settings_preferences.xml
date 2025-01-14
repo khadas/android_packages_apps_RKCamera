@@ -2,6 +2,18 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     android:key="pref_camera_settings">
 
+    <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_switch_layout"
+        android:key="pref_beauty_effect_enable_key"
+        android:title="@string/pref_beauty_effect_title" />
+    <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_child_switch_layout"
+        android:key="pref_beauty_face_enable_key"
+        android:title="@string/pref_beauty_face_title"
+        android:dependency="pref_beauty_effect_enable_key" />
+
     <!-- Camera Sound -->
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="true"

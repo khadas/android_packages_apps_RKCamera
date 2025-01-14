@@ -154,6 +154,7 @@ import com.android.camera.ui.ModeListView;
 import com.android.camera.ui.ModeListView.ModeListVisibilityChangedListener;
 import com.android.camera.ui.PreviewStatusListener;
 import com.android.camera.util.ApiHelper;
+import com.android.camera.util.AssetUtil;
 import com.android.camera.util.Callback;
 import com.android.camera.util.CameraUtil;
 import com.android.camera.util.AndroidContext;
@@ -1563,6 +1564,19 @@ public class CameraActivity extends QuickActivity
             glide.setMemoryCategory(MemoryCategory.HIGH);
         }
         profile.mark("Glide.setup");
+
+        mMainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                File modelsFile = mAppContext.getFilesDir();
+                boolean success = AssetUtil.copyAssetFolder(mAppContext, "models", modelsFile);
+                if (success) {
+                    Log.d(TAG, "models copy success, models path:" + modelsFile.getPath());
+                } else {
+                    Log.d(TAG, "models copy failed.");
+                }
+            }
+        });
 
         mActiveCameraDeviceTracker = ActiveCameraDeviceTracker.instance();
         try {

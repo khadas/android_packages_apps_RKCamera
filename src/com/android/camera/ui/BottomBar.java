@@ -598,8 +598,7 @@ public class BottomBar extends FrameLayout {
     public void checkOrientation(int orientation) {
         final boolean isHorizontal = LinearLayout.HORIZONTAL == mButtonsLayout.getOrientation();
         final boolean isPortrait = Configuration.ORIENTATION_PORTRAIT == orientation;
-        Log.i(TAG, "isHorizontal = " + isHorizontal + ", isPortrait = " + isPortrait);
-        if (isPortrait && !isHorizontal) {
+        /*if (isPortrait && !isHorizontal) {
             // Portrait orientation is out of sync, setting to horizontal
             // and reversing children
             mButtonsLayout.setOrientation(LinearLayout.HORIZONTAL);
@@ -609,7 +608,7 @@ public class BottomBar extends FrameLayout {
             // and reversing children
             mButtonsLayout.setOrientation(LinearLayout.VERTICAL);
             requestLayout();
-        }
+        }*/
     }
 
     private ImageButton mColorButton;
