@@ -26,6 +26,10 @@ import android.graphics.ColorSpace.Named;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.hardware.HardwareBuffer;
+import android.graphics.ColorSpace;
+import android.graphics.ColorSpace.Named;
+import android.graphics.Matrix;
+import android.graphics.Paint;
 import android.location.Location;
 import android.media.Image;
 import android.media.ImageReader;
@@ -38,6 +42,7 @@ import android.graphics.Canvas;
 import android.view.Surface;
 import android.view.View;
 import android.os.Build;
+import android.hardware.HardwareBuffer;
 
 import com.android.camera.app.CameraServices;
 import com.android.camera.app.CameraServicesImpl;
@@ -66,6 +71,7 @@ import java.util.UUID;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import javax.annotation.Nonnull;
+import java.nio.ByteBuffer;
 
 public class Storage {
     public final String DIRECTORY;
@@ -91,6 +97,7 @@ public class Storage {
             };
     private HashMap<Uri, Point> sSessionsToSizes = new HashMap<>();
     private HashMap<Uri, Integer> sSessionsToPlaceholderVersions = new HashMap<>();
+    HumanBlur mHumanBlur;
 
     private static class Singleton {
         private static final Storage INSTANCE = new Storage(AndroidContext.instance().get());
@@ -233,6 +240,9 @@ public class Storage {
         Uri uri = null;
         try {
             uri = resolver.insert(Media.EXTERNAL_CONTENT_URI, values);
+            boolean isHumanBgBlurEnable = mSettingsManager == null ?
+                    false : Keys.isHumanBgBlurEnable(mSettingsManager);
+
             boolean watermarkEnable = mSettingsManager == null ?
                     false : Keys.isWatermarkEnable(mSettingsManager);
             boolean portraitEnabled = mSettingsManager == null ?
@@ -244,7 +254,8 @@ public class Storage {
             boolean dmrEnabled = mSettingsManager == null ?
                     false : mSettingsManager.getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_DMR_TAKE_PICTURE);
-            if (watermarkEnable || portraitEnabled){
+
+            if (watermarkEnable || isHumanBgBlurEnable || portraitEnabled ){
                 BitmapFactory.Options options = new BitmapFactory.Options();
                 options.inPreferredConfig = Bitmap.Config.HARDWARE;
                 Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, options);
@@ -258,6 +269,25 @@ public class Storage {
                         copy = addDmr(copy, width, height);
                     }
                 }
+                if (isHumanBgBlurEnable){
+                    long usage = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE;
+                    usage |= HardwareBuffer.USAGE_CPU_WRITE_RARELY;
+                    HardwareBuffer hwBuffer = HardwareBuffer.create(width, height, HardwareBuffer.RGBA_8888,
+                            1, usage);
+                    Bitmap warp = Bitmap.wrapHardwareBuffer(hwBuffer, ColorSpace.get(Named.SRGB));
+
+                    final int pixSize = copy.getRowBytes() * copy.getHeight();
+                    ByteBuffer byteBuf = ByteBuffer.allocate(pixSize);
+                    copy.copyPixelsToBuffer(byteBuf);
+                    byte[] array = byteBuf.array();
+//                    warp.copyPixelsFromBuffer(byteBuf);
+                    HardwareBuffer hardwareBuffer = warp.getHardwareBuffer();
+                    mHumanBlur = new HumanBlur(AndroidContext.instance().get());
+                    mHumanBlur.init();
+                    mHumanBlur.process(hardwareBuffer,array);
+                    mHumanBlur.deinit();
+                    copy =  warp.copy(Bitmap.Config.ARGB_8888, true);
+                }
 
                 if (watermarkEnable) {
                     addWatermark(copy);
@@ -267,6 +297,7 @@ public class Storage {
             } else {
                 writeFile(path, uri, exif, jpeg, resolver);
             }
+
         } catch (Throwable th)  {
             // This can happen when the external volume is already mounted, but
             // MediaScanner has not notify MediaProvider to add that volume.

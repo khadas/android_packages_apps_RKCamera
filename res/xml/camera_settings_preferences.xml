@@ -143,4 +143,9 @@
             android:dialogTitle="@string/pref_watermark_custom_text_title" />
 
     </PreferenceCategory>
+    <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_switch_layout"
+        android:key="pref_human_bg_blur_enable"
+        android:title="@string/pref_human_bg_blur_enable_title" />
 </PreferenceScreen>

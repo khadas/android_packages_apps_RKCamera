@@ -31,6 +31,7 @@ import android.graphics.ImageFormat;
 import android.hardware.Camera;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.SystemProperties;
 import android.preference.EditTextPreference;
 import android.preference.ListPreference;
 import android.preference.Preference;
@@ -309,6 +310,18 @@ public class CameraSettingsActivity extends FragmentActivity {
             addPreferencesFromResource(R.xml.camera_settings_preferences);
             mSettingsManager = CameraServicesImpl.instance().getSettingsManager();
 
+            Preference humanBgBlurEnable = findPreference(Keys.KEY_HUMAN_BG_BLUR_ENABLE);
+            String socModel = SystemProperties.get("ro.board.platform");
+            Log.d(TAG, "socModel: " + socModel);
+            if ("rk3576".equals(socModel)) {
+                Log.d(TAG, "humanBgBlurEnable enable " );
+            }else if ("rk3588".equals(socModel)) {
+                Log.d(TAG, "humanBgBlurEnable enable " );
+            }else{
+                humanBgBlurEnable.getParent().removePreference(humanBgBlurEnable);
+                Log.d(TAG, "humanBgBlurEnable remove " );
+            }
+
             // Put in the summaries for the currently set values.
             /*final PreferenceScreen resolutionScreen =
                     (PreferenceScreen) findPreference(PREF_CATEGORY_RESOLUTION);
@@ -394,20 +407,31 @@ public class CameraSettingsActivity extends FragmentActivity {
             mNewCameraFrontPictureSizeListPreference = (ListPreference) findPreference(Keys.KEY_NEW_PICTURE_SIZE_FRONT);
             mNewCameraBackVideoSizeListPreference =  (ListPreference) findPreference(Keys.KEY_NEW_VIDEO_QUALITY_BACK);
             mNewCameraFrontVideoSizeListPreference = (ListPreference) findPreference(Keys.KEY_NEW_VIDEO_QUALITY_FRONT);
+
+            PreferenceScreen preferenceScreen = getPreferenceScreen();
             PreferenceGroup parent = mNewCameraBackPictureSizeListPreference.getParent();
+
             if (backCameraId != -1){
                 setPictureSizeListPreference(mNewCameraBackPictureSizeListPreference, mBackCameraSizes);
                 setVideoQualitiesListPreference(mNewCameraBackVideoSizeListPreference, mVideoQualitiesBack);
             }else{
-                parent.removePreference((Preference)mNewCameraBackPictureSizeListPreference);
-                parent.removePreference((Preference)mNewCameraBackVideoSizeListPreference);
+                if (mNewCameraBackPictureSizeListPreference != null){
+                    preferenceScreen.removePreference((Preference)mNewCameraBackPictureSizeListPreference);
+                }
+                if (mNewCameraBackVideoSizeListPreference != null){
+                    preferenceScreen.removePreference((Preference)mNewCameraBackVideoSizeListPreference);
+                }
             }
             if (frontCameraId !=  -1){
                 setPictureSizeListPreference(mNewCameraFrontPictureSizeListPreference, mFrontCameraSizes);
                 setVideoQualitiesListPreference(mNewCameraFrontVideoSizeListPreference, mVideoQualitiesFront);
             }else{
-                parent.removePreference((Preference)mNewCameraFrontPictureSizeListPreference);
-                parent.removePreference((Preference)mNewCameraFrontVideoSizeListPreference);
+                if (mNewCameraFrontPictureSizeListPreference != null) {
+                    preferenceScreen.removePreference((Preference) mNewCameraFrontPictureSizeListPreference);
+                }
+                if (mNewCameraFrontVideoSizeListPreference != null){
+                    preferenceScreen.removePreference((Preference) mNewCameraFrontVideoSizeListPreference);
+                }
             }
             mCustomTextEditTextPreference = (EditTextPreference) findPreference(Keys.KEY_WATERMARK_DEVICE_CUSTOM_TEXT);
             mCustomTextEditTextPreference.setSummary(Keys.getWatermarkCustomText(mSettingsManager));

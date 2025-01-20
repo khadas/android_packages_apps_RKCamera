@@ -493,4 +493,6 @@
     <string name="style_crystal">水晶球</string>
     <string name="pref_dmr_take_picture_title">拍照去除摩尔纹</string>
     <!-- rkxcam -->
+    <string name="pref_human_bg_blur_enable_title">拍照人像背景模糊</string>
+
 </resources>

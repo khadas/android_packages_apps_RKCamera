@@ -132,6 +132,7 @@ public class Keys {
     public static final String KEY_WATERMARK_DEVICE_NAME_ENABLE = "pref_watermark_device_name_enable";
     public static final String KEY_WATERMARK_DEVICE_CUSTOM_TEXT_ENABLE = "pref_watermark_custom_text_enable";
     public static final String KEY_WATERMARK_DEVICE_CUSTOM_TEXT = "pref_watermark_custom_text";
+    public static final String KEY_HUMAN_BG_BLUR_ENABLE = "pref_human_bg_blur_enable";
 
     public static final String KEY_PORTRAIT_ENABLED = "pref_portrait_key";
     public static final String KEY_BFC_ENABLED = "pref_bfc_enable_key";
@@ -521,6 +522,8 @@ public class Keys {
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
                     KEY_DMR_TAKE_PICTURE);
 
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_HUMAN_BG_BLUR_ENABLE))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_HUMAN_BG_BLUR_ENABLE);
     }
 
     /** Helper functions for some defined keys. */
@@ -596,6 +599,11 @@ public class Keys {
     public static boolean isOkTakePictureEnable(SettingsManager settingsManager) {
         return settingsManager.getBoolean(SettingsManager.SCOPE_GLOBAL,
                 KEY_OK_TAKE_PICTURE);
+    }
+
+    public static boolean isHumanBgBlurEnable(SettingsManager settingsManager) {
+        return settingsManager.getBoolean(SettingsManager.SCOPE_GLOBAL,
+                KEY_HUMAN_BG_BLUR_ENABLE);
     }
 
 }

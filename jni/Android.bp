@@ -96,6 +96,26 @@ cc_prebuilt_library_shared {
     },
     check_elf_files: false
 }
+cc_prebuilt_library_shared {
+    name: "libhumanblur",
+    compile_multilib: "both",
+    sdk_version: "current",
+    arch: {
+        arm64: {
+            srcs: ["libs/arm64-v8a/libhumanblur.so"],
+        },
+        arm: {
+            srcs: ["libs/armeabi-v7a/libhumanblur.so"],
+        },
+    },
+    export_include_dirs: [
+        "libs/include",
+    ],
+    strip: {
+        none: true,
+    },
+    check_elf_files: false
+}
 
 cc_library_shared {
     name: "librkcamalgo",
@@ -141,6 +161,31 @@ cc_library_shared {
         "-Wno-unused-function",
         "-Wno-unused-parameter",
     ],
+    header_libs: ["jni_headers"],
+}
+
+cc_library_shared {
+    name: "libhumanblur_jni",
+    sdk_version: "current",
+    stl: "c++_shared",
+    shared_libs: [
+        "liblog",
+        "libandroid",
+        "libhumanblur",
+    ],
+    srcs: [
+        "humanblurnative.cpp",
+    ],
+    cflags: [
+        "-ffast-math",
+        "-O3",
+        "-funroll-loops",
+    ] + [
+        "-Wall",
+        "-Wextra",
+        "-Wno-error",
+    ],
+
     // for including the jni.h file
     header_libs: ["jni_headers"],
 }

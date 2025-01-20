@@ -57,5 +57,8 @@ android_app {
     jni_libs: [
         "libjni_tinyplanet",
         "libjni_jpegutil",
+        "libhumanblur_jni",
+        "librknnrt",
+        "librkcamalgo",
     ],
 }
