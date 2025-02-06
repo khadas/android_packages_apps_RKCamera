@@ -431,6 +431,7 @@
     <string name="gallery_name">图库</string>
 
     <string name="pref_face_detection_enabled_title">人脸识别</string>
+    <string name="pref_face_focus_enabled_title">人脸对焦</string>
     <string name="smile_shutter_auto_tip">相机检测到笑脸后自动拍照</string>
 
     <string name="setting_media_save_path">照片和录像保存位置</string>

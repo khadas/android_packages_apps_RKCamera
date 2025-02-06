@@ -369,6 +369,42 @@ public interface OneCamera {
             }
         }
 
+        /**
+         * Face Focus modes.
+         * <p>
+         */
+        public static enum FaceFocusMode {
+            ON(true), OFF(false);
+
+            /**
+             * The machine-readable (via {@link #encodeSettingsString} and
+             * {@link #decodeSettingsString} string used to represent this FaceDetect
+             * mode in {@link SettingsManager}.
+             * <p>
+             * This must be in sync with R.arrays.pref_camera_facedetectmode_entryvalues.
+             */
+            private final Boolean mSettingsString;
+
+            FaceFocusMode(@Nonnull Boolean settingsString) {
+                mSettingsString = settingsString;
+            }
+
+            @Nonnull
+            public Boolean encodeSettingsString() {
+                return mSettingsString;
+            }
+
+            @Nonnull
+            public static FaceFocusMode decodeSettingsString(@Nonnull Boolean setting) {
+                if (ON.encodeSettingsString().equals(setting)) {
+                    return ON;
+                } else if (OFF.encodeSettingsString().equals(setting)) {
+                    return OFF;
+                }
+                throw new IllegalArgumentException("Not a valid setting");
+            }
+        }
+
         public static enum WhiteBalance {
             /**
              * @see {@link android.hardware.Camera.Parameters#WHITE_BALANCE_AUTO}.

@@ -97,8 +97,8 @@ public class Keys {
 
     public static final String KEY_3DNR_ON = "pref_3dnr_on_key";
 
-    public static final String KEY_FACE_DETECTION_ENABLED =
-            "pref_face_detection_enabled_key";
+    public static final String KEY_FACE_DETECTION_ENABLED = "pref_face_detection_enabled_key";
+    public static final String KEY_FACE_FOCUS_ENABLED = "pref_face_focus_enabled_key";
     public static final String KEY_SMILE_SHUTTER_ON = "pref_smile_shutter_on_key";
 
     public static final String KEY_PREVIEW_FULL_SIZE_ENABLE = "pref_preview_fullsize_enable_key";

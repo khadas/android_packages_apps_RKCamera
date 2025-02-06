@@ -130,6 +130,7 @@ public class OneCameraCreator {
                 captureSetting.getExposureSetting(),
                 captureSetting.getHdrSceneSetting(),
                 captureSetting.getFaceDetectSetting(),
+                captureSetting.getFaceFocusSetting(),
                 burstController,
                 fatalErrorHandler);
     }

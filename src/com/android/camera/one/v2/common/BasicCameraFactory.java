@@ -19,6 +19,7 @@ package com.android.camera.one.v2.common;
 import android.annotation.TargetApi;
 import android.graphics.Rect;
 import android.hardware.camera2.CaptureRequest;
+import android.hardware.camera2.CaptureRequest.Key;
 import android.hardware.camera2.params.MeteringRectangle;
 import android.os.Build.VERSION_CODES;
 
@@ -45,6 +46,7 @@ import com.google.common.util.concurrent.MoreExecutors;
 import com.android.camera.debug.Log;
 
 import java.util.concurrent.Executors;
+import com.android.camera.one.v2.rkface.RkFaceCameraMetaData;
 
 /**
  * Wires together functionality common to all cameras:
@@ -89,6 +91,7 @@ public class BasicCameraFactory {
             Observable<Float> zoom,
             Observable<Boolean> hdrSceneSetting,
             Observable<OneCamera.PhotoCaptureParameters.FaceDetectMode> faceDetectSetting,
+            Observable<OneCamera.PhotoCaptureParameters.FaceFocusMode> faceFocusSetting,
             int templateType) {
         RequestTemplate requestTemplate = new RequestTemplate(rootTemplate);
         if (cameraCharacteristics.isContinuousPictureAutoFocusSupported()) {
@@ -111,6 +114,10 @@ public class BasicCameraFactory {
         //Supplier<Boolean> isfaceDetectEnabled = faceDetectSetting;
 
         Log.d(TAG, "faceDetectSetting:" + faceDetectSetting.get());
+
+        requestTemplate.setParam(
+              RkFaceCameraMetaData.RKFACE_FOCUS_MODE, new StatisticsFaceFocusMode(faceFocusSetting));
+        Log.d(TAG, "RKFACE_FOCUS_MODE set:" + faceFocusSetting.get());
 
         requestTemplate.setParam(CaptureRequest.CONTROL_MODE,
               new ControlModeSelector(hdrSceneSetting,
@@ -156,7 +163,9 @@ public class BasicCameraFactory {
         SafeCloseable faceDetectCallback = faceDetectSetting.addCallback(mPreviewUpdater, MoreExecutors
                 .directExecutor());
         lifetime.add(faceDetectCallback);
-
+        SafeCloseable faceFocusCallback = faceFocusSetting.addCallback(mPreviewUpdater, MoreExecutors
+                .directExecutor());
+        lifetime.add(faceFocusCallback);
         int sensorOrientation = cameraCharacteristics.getSensorOrientation();
 
         ManualAutoFocusFactory manualAutoFocusFactory = ManualAutoFocusFactory.create(new

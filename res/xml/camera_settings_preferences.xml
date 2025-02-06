@@ -48,6 +48,12 @@
         android:key="pref_face_detection_enabled_key"
         android:title="@string/pref_face_detection_enabled_title" />
 
+   <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_switch_layout"
+        android:key="pref_face_focus_enabled_key"
+        android:title="@string/pref_face_focus_enabled_title" />
+
     <!--<com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_switch_layout"

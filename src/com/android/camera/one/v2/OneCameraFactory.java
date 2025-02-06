@@ -39,6 +39,7 @@ public interface OneCameraFactory {
             Observable<Integer> exposureSetting,
             Observable<Boolean> hdrSceneSetting,
             Observable<OneCamera.PhotoCaptureParameters.FaceDetectMode> faceDetectSetting,
+            Observable<OneCamera.PhotoCaptureParameters.FaceFocusMode> faceFocusSetting,
             BurstFacade burstController,
             FatalErrorHandler fatalErrorHandler);
 }

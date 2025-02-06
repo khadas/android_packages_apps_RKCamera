@@ -41,6 +41,7 @@ public class OneCameraCaptureSetting {
     private final Observable<Boolean> mHdrSceneSetting;
     private final boolean mIsHdrPlusEnabled;
     private final Observable<OneCamera.PhotoCaptureParameters.FaceDetectMode> mFaceDetectSetting;
+    private final Observable<OneCamera.PhotoCaptureParameters.FaceFocusMode> mFaceFocusSetting;
 
     private static final Log.Tag TAG = new Log.Tag("OneCameraCaptureSetting");
 
@@ -75,6 +76,11 @@ public class OneCameraCaptureSetting {
 
         Log.i(TAG, "faceDetectSettingEnabled: " + faceDetectSetting.get());
 
+        Observable<OneCamera.PhotoCaptureParameters.FaceFocusMode> faceFocusSetting = new FaceFocusSetting(SettingObserver.ofBoolean(
+                settingsManager, SettingsManager.SCOPE_GLOBAL, Keys.KEY_FACE_FOCUS_ENABLED));
+
+        Log.i(TAG, "faceFocusSettingEnabled: " + faceFocusSetting.get());
+
         return new OneCameraCaptureSetting(
                 pictureSize,
                 flashSetting,
@@ -82,6 +88,7 @@ public class OneCameraCaptureSetting {
                 exposureSetting,
                 hdrSceneSetting,
                 faceDetectSetting,
+                faceFocusSetting,
                 isHdrPlusEnabled);
     }
 
@@ -92,6 +99,7 @@ public class OneCameraCaptureSetting {
             Observable<Integer> exposureSetting,
             Observable<Boolean> hdrSceneSetting,
             Observable<OneCamera.PhotoCaptureParameters.FaceDetectMode> faceDetectSetting,
+            Observable<OneCamera.PhotoCaptureParameters.FaceFocusMode> faceFocusSetting,
             boolean isHdrPlusEnabled) {
         mCaptureSize = captureSize;
         mFlashSetting = flashSetting;
@@ -100,6 +108,7 @@ public class OneCameraCaptureSetting {
         mHdrSceneSetting = hdrSceneSetting;
         mIsHdrPlusEnabled = isHdrPlusEnabled;
         mFaceDetectSetting = faceDetectSetting;
+        mFaceFocusSetting = faceFocusSetting;
     }
 
     public Size getCaptureSize() {
@@ -129,4 +138,9 @@ public class OneCameraCaptureSetting {
     public Observable<OneCamera.PhotoCaptureParameters.FaceDetectMode> getFaceDetectSetting() {
         return mFaceDetectSetting;
     }
+
+    public Observable<OneCamera.PhotoCaptureParameters.FaceFocusMode> getFaceFocusSetting() {
+        return mFaceFocusSetting;
+    }
+
 }
