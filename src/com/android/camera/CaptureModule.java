@@ -489,6 +489,9 @@ public class CaptureModule extends CameraModule implements
                                 }
                             }
                         }
+                    } else {
+                        mTextureView.setVisibility(View.VISIBLE);
+                        mOverlayView.setVisibility(View.INVISIBLE);
                     }
                     break;
                 }
