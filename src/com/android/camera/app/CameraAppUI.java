@@ -3247,4 +3247,8 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
     public SurfaceView getOverlayView() {
         return mOverlayView;
     }
+
+    public RectF getPreviewRect() {
+        return mCaptureLayoutHelper.getPreviewRect();
+    }
 }

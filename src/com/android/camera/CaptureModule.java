@@ -471,8 +471,18 @@ public class CaptureModule extends CameraModule implements
                                     } else {
                                         scale = (float) viewHeight / bitmapHeight;
                                     }
+                                    float centerX = bitmapWidth / 2f;
+                                    float centerY = bitmapHeight / 2f;
+                                    if (mCameraFacing != Facing.BACK) {
+                                        matrix.setScale(-1, 1, centerX, centerY);
+                                    }
                                     matrix.postScale(scale, scale);
-                                    matrix.postTranslate((viewWidth - bitmapWidth * scale) / 2, (viewHeight - bitmapHeight * scale) / 2);
+                                    float scaledWidth = bitmapWidth * scale;
+                                    float scaledHeight = bitmapHeight * scale;
+                                    float translateX = (viewWidth - scaledWidth) / 2f;
+                                    float translateY = (viewHeight - scaledHeight) / 2f;
+                                    RectF previewRect = mAppController.getCameraAppUI().getPreviewRect();
+                                    matrix.postTranslate(previewRect.left, translateY);
                                     canvas.drawBitmap(mBfcBitmap, matrix, null);
                                     //Log.d(TAG, "unlockCanvasAndPost");
                                     mSurfaceHolderolder.unlockCanvasAndPost(canvas);
