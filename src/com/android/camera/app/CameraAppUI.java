@@ -1750,16 +1750,27 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         }
 
         mFaceSmoothBar = mCameraRootView.findViewById(R.id.face_smooth_seekbar);
+        setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_SMOOTH, mFaceSmoothBar);
         mFaceSmoothBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
+
         mFaceWhiteningBar = mCameraRootView.findViewById(R.id.face_whitening_seekbar);
+        setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_WHITENING, mFaceWhiteningBar);
         mFaceWhiteningBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
+
         mFaceSlimBar = mCameraRootView.findViewById(R.id.face_slim_seekbar);
+        setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_SLIM, mFaceSlimBar);
         mFaceSlimBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
+
         mFaceEyeZoomBar = mCameraRootView.findViewById(R.id.face_eyezoom_seekbar);
+        setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_EYEZOOM, mFaceEyeZoomBar);
         mFaceEyeZoomBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
+
         mFaceLipStickBar = mCameraRootView.findViewById(R.id.face_lipstick_seekbar);
+        setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_LIPSTICK, mFaceLipStickBar);
         mFaceLipStickBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
+
         mFaceBlusherBar = mCameraRootView.findViewById(R.id.face_blusher_seekbar);
+        setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_BLUSHER, mFaceBlusherBar);
         mFaceBlusherBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
     }
 
@@ -1780,30 +1791,36 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
                 boolean fromUser) {
             switch (seekBar.getId()) {
                 case R.id.face_smooth_seekbar:
-                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_SMOOTH, progress * 255 / 100);
+                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_SMOOTH, progress);
                     break;
                 case R.id.face_whitening_seekbar:
-                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_WHITENING, progress * 255 / 100);
+                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_WHITENING, progress);
                     break;
                 case R.id.face_slim_seekbar:
-                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_SLIM, progress * 255 / 100);
+                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_SLIM, progress);
                     break;
                 case R.id.face_eyezoom_seekbar:
-                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_EYEZOOM, progress * 255 / 100);
+                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_EYEZOOM, progress);
                     break;
                 case R.id.face_lipstick_seekbar:
-                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_LIPSTICK, progress * 255 / 100);
+                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_LIPSTICK, progress);
                     break;
                 case R.id.face_blusher_seekbar:
-                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_BLUSHER, progress * 255 / 100);
+                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_BLUSHER, progress);
                     break;
             }
         }
     };
 
     private void setFaceBeautyParameter(String key, int value) {
-        mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL, 
+        mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
                 key, value);
+    }
+
+    private void setSeekBarProgressFromKey(String key, SeekBar seekBar) {
+        int value = mController.getSettingsManager().getInteger(SettingsManager.SCOPE_GLOBAL,
+                key);
+        seekBar.setProgress(value);
     }
 
     /**
