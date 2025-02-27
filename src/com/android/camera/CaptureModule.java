@@ -493,6 +493,9 @@ public class CaptureModule extends CameraModule implements
                                     if (mCameraFacing != Facing.BACK) {
                                         matrix.setScale(-1, 1, centerX, centerY);
                                     }
+                                    int rotateDegree = mAppController.getOrientationManager().getDeviceOrientation()
+                                            .getDegrees();
+                                    matrix.postRotate(180, centerX, centerY);
                                     matrix.postScale(scale, scale);
                                     float scaledWidth = bitmapWidth * scale;
                                     float scaledHeight = bitmapHeight * scale;

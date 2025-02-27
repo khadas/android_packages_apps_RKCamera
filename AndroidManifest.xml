@@ -57,7 +57,7 @@
             android:configChanges="keyboard|keyboardHidden|navigation|layoutDirection|orientation|screenLayout|screenSize|smallestScreenSize"
             android:label="@string/app_name"
             android:launchMode="singleTask"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="reverseLandscape"
             android:taskAffinity="com.android.camera.CameraActivity"
             android:theme="@style/Theme.Camera"
             android:exported="true"
