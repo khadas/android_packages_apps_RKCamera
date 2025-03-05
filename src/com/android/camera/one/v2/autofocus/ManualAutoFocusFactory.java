@@ -35,6 +35,8 @@ import com.google.common.base.Supplier;
 
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import com.android.camera.debug.Log;
+import com.android.camera.debug.Log.Tag;
 
 /**
  * Wires together "tap-to-focus" functionality, providing a
@@ -45,6 +47,7 @@ public class ManualAutoFocusFactory {
     private final ManualAutoFocus mManualAutoFocus;
     private final Supplier<MeteringRectangle[]> mAEMeteringRegion;
     private final Supplier<MeteringRectangle[]> mAFMeteringRegion;
+    private static final Tag TAG = new Tag("ManualAutoFocusFactory");
 
     private ManualAutoFocusFactory(ManualAutoFocus manualAutoFocus,
             Supplier<MeteringRectangle[]> aeMeteringRegion,
@@ -86,6 +89,14 @@ public class ManualAutoFocusFactory {
         RequestTemplate afScanRequestBuilder = new RequestTemplate(rootBuilder);
         if (aeSupport) {
             afScanRequestBuilder.setParam(CaptureRequest.CONTROL_AE_REGIONS, aeMeteringRegion);
+            /*
+            String message  = String.format("aeMeteringRegion [%d,%d,%d,%d]",
+                    aeMeteringRegion.get()getX(), aeMeteringRegion.get().getY(),
+                    aeMeteringRegion.get().getWidth(), aeMeteringRegion.get().getHeight());
+            Log.i(TAG, message);
+            */
+            System.out.println(aeMeteringRegion.get());
+
         }
         if (afSupport) {
             afScanRequestBuilder.setParam(CaptureRequest.CONTROL_AF_REGIONS, afMeteringRegion);

@@ -20,6 +20,9 @@ import android.graphics.PointF;
 
 import com.android.camera.async.Updatable;
 import com.android.camera.one.Settings3A;
+import com.android.camera.debug.Log;
+import com.android.camera.debug.Log.Tag;
+import android.graphics.Rect;
 
 /**
  * A ManualAutoFocus implementation which updates metering parameters and runs
@@ -30,6 +33,7 @@ class ManualAutoFocusImpl implements ManualAutoFocus {
     private final Runnable mAFScanRunnable;
     private final int mSensorOrientation;
     private final Settings3A mSettings3A;
+    private static final Log.Tag TAG = new Log.Tag("MAutoFocus");
 
     public ManualAutoFocusImpl(Updatable<MeteringParameters> meteringParameters,
             Runnable afScanRunnable,
@@ -44,8 +48,18 @@ class ManualAutoFocusImpl implements ManualAutoFocus {
     @Override
     public void triggerFocusAndMeterAtPoint(float nx, float ny) {
         PointF point = new PointF(nx, ny);
+
         mMeteringParameters.update(PointMeteringParameters.createForNormalizedCoordinates(
                 point /* afPoint */, point /* aePoint */, mSensorOrientation, mSettings3A));
+        mAFScanRunnable.run();
+    }
+
+    @Override
+    public void triggerFocusAndMeterAtFaceRect(float nx, float ny, Rect faceRegion) {
+        PointF point = new PointF(nx, ny);
+
+        mMeteringParameters.update(PointMeteringParameters.createForNormalizedFaceCoordinates(
+                point /* afPoint */, point /* aePoint */, mSensorOrientation, mSettings3A, faceRegion));
         mAFScanRunnable.run();
     }
 }

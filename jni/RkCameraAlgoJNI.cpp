@@ -31,13 +31,48 @@ rkxcam_proc_params mProcStyleParams;
 rkxcam_imgbuf_info &mSrcStyleBufInfo = mProcStyleParams.stSrcImgInfos[0];
 rkxcam_imgbuf_info &mDstStyleBufInfo = mProcStyleParams.stDstImgInfos[0];
 rkxcam_bfc_cfg *mConfigStyle = nullptr;
+
+/* AI_FCDET */
+rkxcam_context mContextFaceDet = 0;
+rkxcam_init_params mInitFaceDetParams;
+rkxcam_proc_params mProcFaceDetParams;
+rkxcam_imgbuf_info &mSrcFaceDetBufInfo = mProcFaceDetParams.stSrcImgInfos[0];
+rkxcam_imgbuf_info &mDstFaceDetBufInfo = mProcFaceDetParams.stDstImgInfos[0];
+rkxcam_fcdet_cfg *mConfigFaceDet = nullptr;
+
 rkxcam_bfc_style_attr mStyleAttr;
 const char *mModelsPath = nullptr;
 android::sp<android::GraphicBuffer> mFaceGraphicBuffer;
 AHardwareBuffer* mFaceOutBuffer;
 void* mFaceOutVirtualAddress;
 int mFaceOutFd;
+
+android::sp<android::GraphicBuffer> mFaceDetGraphicBuffer;
+AHardwareBuffer* mFaceDetOutBuffer;
+void* mFaceDetOutVirtualAddress;
+int mFaceDetOutFd;
+
 int nProcIdx = 0;
+
+struct fields_t {
+    jfieldID    inHardwareBuffer;
+    jfieldID    width;
+    jfieldID    height;
+    jfieldID    smooth;
+    jfieldID    faceWhitening;
+    jfieldID    faceSlim;
+    jfieldID    eyeZoom;
+    jfieldID    lipStick;
+    jfieldID    faceNum;
+    jfieldID    faceRect;
+    jfieldID    rect_left;
+    jfieldID    rect_top;
+    jfieldID    rect_right;
+    jfieldID    rect_bottom;
+    jmethodID   rect_constructor;
+};
+
+static fields_t fields;
 
 void saveNV12ToFile(void* outAddress, int width, int height, const std::string& filePath) {
     size_t ySize = width * height;
@@ -420,6 +455,208 @@ JNIEXPORT jboolean JNICALL native_destroy_style(JNIEnv * env, jobject thiz) {
     return true;
 }*/
 
+JNIEXPORT jboolean JNICALL native_init_faceDetect(JNIEnv * env, jobject thiz, jstring modelsPath, jint width, jint height)
+{
+    LOGD("native_init_faceDetect");
+    const char *models_Path = nullptr;
+    models_Path = env->GetStringUTFChars(modelsPath, 0);
+    int ret = -1;
+    //ret = rkxcam_set_cache_path(mContextFaceDet, mModelsPath, 1);
+    ret = rkxcam_set_cache_path(mContextFaceDet, models_Path, 2);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_set_cache_path() Face %d, Please check the API parameters!\n", ret);
+        return false;
+    }
+
+    mFaceDetGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_YCrCb_420_SP,
+            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+    if (mFaceDetGraphicBuffer->initCheck() != android::NO_ERROR) {
+        LOGE("Failed to create GraphicBuffer");
+        return false;
+    }
+    mFaceDetOutBuffer = AHardwareBuffer_from_GraphicBuffer(mFaceDetGraphicBuffer.get());
+    if (mFaceDetOutBuffer == nullptr) {
+        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+        return false;
+    }
+    mFaceDetOutFd = AHardwareBuffer_getNativeHandle(mFaceDetOutBuffer)->data[0];
+    AHardwareBuffer_Desc outDesc;
+    AHardwareBuffer_describe(mFaceDetOutBuffer, &outDesc);
+    LOGD("native_init_face out buffer width is : %d, buffer height is : %d", outDesc.width, outDesc.height);
+    int outResult = AHardwareBuffer_lock(mFaceDetOutBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &mFaceDetOutVirtualAddress);
+    if (outResult != 0) {
+        LOGE("Failed to lock hardware buffer");
+        return false;
+    }
+
+    mInitFaceDetParams.nInitFlag = RKXCAM_FLAG_DEFAULT;
+    mInitFaceDetParams.nExtenFlag = 0;
+    int order = 0;
+    mInitFaceDetParams.aModPipeOrder[order] = RKXCAM_MODULE_AI_FCDET;
+    mInitFaceDetParams.nModNumInPipe = 1;
+    LOGD("rkxcam_init faceDet");
+    ret = rkxcam_init(&mContextFaceDet, &mInitFaceDetParams);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_init() face %d, Please check the API parameters!\n", ret);
+        return false;
+    }
+
+    mConfigFaceDet = (rkxcam_fcdet_cfg *)rkxcam_get_default_cfg(mContextFaceDet, 0, RKXCAM_MODULE_AI_FCDET);
+    mConfigFaceDet->bEnableFCDET = 1;
+    rkxcam_set_default_cfg(mConfigFaceDet, RKXCAM_MODULE_AI_FCDET);
+    mConfigFaceDet->bDrawLines     = 1;
+    mConfigFaceDet->nLineThickness = 4;
+    mConfigFaceDet->nLineColor     = 0x0000FF;
+
+    LOGD("native_init_faceDetect success");
+    return true;
+}
+
+JNIEXPORT jobject JNICALL native_proc_faceDetect(JNIEnv * env, jobject thiz, jobject rkFaceData) {
+    //LOGD("native_proc_faceDetect");
+    int ret = -1;
+
+    jclass clazz = env->GetObjectClass(rkFaceData);
+
+    jclass rectClazz = env->FindClass("android/graphics/Rect");
+    jclass mRectClass = (jclass) env->NewGlobalRef(rectClazz);
+
+    jobject rect = env->NewObject(mRectClass, fields.rect_constructor);
+
+    int width = env->GetIntField(rkFaceData, fields.width);
+    int height = env->GetIntField(rkFaceData, fields.height);
+    int faceNum = env->GetIntField(rkFaceData, fields.faceNum);
+    //LOGD("faceNum: %d", faceNum);
+
+    //get in AHardwareBuffer
+    jobject inHardwareBufferObj = env->GetObjectField(rkFaceData, fields.inHardwareBuffer);
+    AHardwareBuffer* inBuffer = AHardwareBuffer_fromHardwareBuffer(env, inHardwareBufferObj);
+    if (inBuffer == nullptr) {
+        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+        return nullptr;
+    }
+    //get in fd
+    //LOGE("in AHardwareBuffer_getNativeHandle start");
+    int inFd = AHardwareBuffer_getNativeHandle(inBuffer)->data[0];
+    //LOGE("in AHardwareBuffer_getNativeHandle done");
+    //get in address
+    void* inVirtualAddress;
+    //LOGE("in AHardwareBuffer_lock start");
+    int inResult = AHardwareBuffer_lock(inBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &inVirtualAddress);
+    //LOGE("in AHardwareBuffer_lock done");
+    if (inResult != 0) {
+        LOGE("Failed to lock hardware buffer");
+        return nullptr;
+    }
+
+    //get out fd
+    //get out address
+    //LOGD("inFd:%d, ouFd:%d,inVirtualAddress: %p, outVirtualAddress:%p", inFd, mFaceDetOutFd, inVirtualAddress, mFaceDetOutVirtualAddress);
+
+    mSrcFaceDetBufInfo.nColorSpace = RKXCAM_CLR_SPC_YUV_709_FULL;
+    mSrcFaceDetBufInfo.nPixFmt = RKXCAM_IMG_FMT_NV12;
+    mSrcFaceDetBufInfo.nPixWid = width;
+    mSrcFaceDetBufInfo.nPixHgt = height;
+    mSrcFaceDetBufInfo.nEleDepth = 8;
+    mSrcFaceDetBufInfo.nAlignment = 1;
+    mSrcFaceDetBufInfo.nPlaneNum = 2;
+    mSrcFaceDetBufInfo.aWidStrides[0] = width;
+    mSrcFaceDetBufInfo.aWidStrides[1] = width / 2;
+    mSrcFaceDetBufInfo.aHgtStrides[0] = height;
+    mSrcFaceDetBufInfo.aHgtStrides[1] = height / 2;
+    mSrcFaceDetBufInfo.nFdValue = inFd;
+    mSrcFaceDetBufInfo.nFdIndex++;
+    mSrcFaceDetBufInfo.nBufferSize = width * height * 3 /2;
+    mSrcFaceDetBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(inVirtualAddress);
+    mSrcFaceDetBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(inVirtualAddress) +
+            width * height;
+    rkxcam_query(NULL, RKXCAM_QUERY_IMG_BUF_INFO, sizeof(rkxcam_imgbuf_info), &mSrcFaceDetBufInfo);
+    memcpy(&mDstFaceDetBufInfo, &mSrcFaceDetBufInfo, sizeof(rkxcam_imgbuf_info));
+
+    mDstFaceDetBufInfo.nFdValue = mFaceDetOutFd;
+    mDstFaceDetBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(mFaceDetOutVirtualAddress);
+    mDstFaceDetBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(mFaceDetOutVirtualAddress) +
+        width * height;
+
+    mProcFaceDetParams.nSrcImgNum = 1;
+    mProcFaceDetParams.nDstImgNum = 1;
+    mProcFaceDetParams.nProcIdx = nProcIdx;
+    nProcIdx++;
+    mProcFaceDetParams.bEnablePropControl = 0;
+    mProcFaceDetParams.bEnableSliderControl = 0;
+
+    /*std::string inFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nProcIdx - 1) + "_in_nv12.yuv";
+    LOGD("inFilePath:%s", inFilePath.c_str());
+    saveNV12ToFile(inVirtualAddress, width, height, inFilePath);*/
+    //LOGD("rkxcam_proc nProcIdx:%d", nProcIdx);
+
+    //if (nProcIdx%3 == 0) {
+        ret = rkxcam_proc(mContextFaceDet, &mProcFaceDetParams);
+        //LOGD("rkxcam_proc mContextFace ret:%d", ret);
+        if (ret != 0) {
+            LOGE("Failed to call rkxcam_proc() face %d, Please check the API parameters!\n", ret);
+            return nullptr;
+        }
+
+        if (nProcIdx%0xf == 0) {
+            LOGI("Face num: %d\n", mConfigFaceDet->nFaceNum);
+            for (uint32_t i = 0; i < mConfigFaceDet->nFaceNum; i++) {
+                LOGI("[sim]: Face %d: [x=%d, y=%d, w=%d, h=%d]\n", i, mConfigFaceDet->aFaceRect[i].x, mConfigFaceDet->aFaceRect[i].y, mConfigFaceDet->aFaceRect[i].w, mConfigFaceDet->aFaceRect[i].h);
+            }
+        }
+        faceNum = mConfigFaceDet->nFaceNum;
+        env->SetIntField(rkFaceData, fields.faceNum, faceNum);
+        env->SetIntField(rect, fields.rect_left, mConfigFaceDet->aFaceRect[0].x);
+        env->SetIntField(rect, fields.rect_top, mConfigFaceDet->aFaceRect[0].y);
+        env->SetIntField(rect, fields.rect_right, (mConfigFaceDet->aFaceRect[0].x+mConfigFaceDet->aFaceRect[0].w));
+        env->SetIntField(rect, fields.rect_bottom, (mConfigFaceDet->aFaceRect[0].x+mConfigFaceDet->aFaceRect[0].h));
+        env->SetObjectField(rkFaceData, fields.faceRect, rect);
+
+    //}
+    /*std::string faceFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nProcIdx - 1) + "_face_nv12.yuv";
+    LOGD("faceFilePath:%s", faceFilePath.c_str());
+    saveNV12ToFile(outVirtualAddress, width, height, faceFilePath);*/
+    convertNV12ToNV21(mFaceDetOutVirtualAddress, width, height);
+    AHardwareBuffer_unlock(inBuffer, nullptr);
+    //AHardwareBuffer_release(inBuffer);
+
+    env->DeleteLocalRef(rect);
+    if (mRectClass != NULL) {
+        env->DeleteGlobalRef(mRectClass);
+        mRectClass = NULL;
+    }
+
+    return AHardwareBuffer_toHardwareBuffer(env, mFaceDetOutBuffer);
+}
+
+JNIEXPORT jboolean JNICALL native_destroy_faceDetect(JNIEnv * env, jobject thiz) {
+    LOGD("native_destroy_faceDetect");
+    int ret = rkxcam_deinit(mContextFaceDet);
+    if (ret) {
+        LOGE("Failed to call rkxcam_deinit() face %d\n", ret);
+        return 0;
+    }
+    mContextFaceDet = NULL;
+    if (mSrcFaceDetBufInfo.aPlaneAddrs[0] != NULL) {
+        free(mSrcFaceDetBufInfo.aPlaneAddrs[0]);
+        mSrcFaceDetBufInfo.aPlaneAddrs[0] = NULL;
+    }
+    if (mSrcFaceDetBufInfo.aPlaneAddrs[1] != NULL) {
+        free(mSrcFaceDetBufInfo.aPlaneAddrs[1]);
+        mSrcFaceDetBufInfo.aPlaneAddrs[1] = NULL;
+    }
+    if (mDstFaceDetBufInfo.aPlaneAddrs[0] != NULL) {
+        free(mDstFaceDetBufInfo.aPlaneAddrs[0]);
+        mDstFaceDetBufInfo.aPlaneAddrs[0] = NULL;
+    }
+    if (mDstFaceDetBufInfo.aPlaneAddrs[1] != NULL) {
+        free(mDstFaceDetBufInfo.aPlaneAddrs[1]);
+        mDstFaceDetBufInfo.aPlaneAddrs[1] = NULL;
+    }
+    mConfigFaceDet = nullptr;
+    LOGD("native_destroy_faceDetect success");
+    return true;
+}
 
 //======================================================================================
 
@@ -430,7 +667,72 @@ static JNINativeMethod gMethods[] = {
     /*{ "native_init_style", "(Ljava/lang/String;)Z", (void*) native_init_style },
     { "native_proc_style", "(Lcom/android/camera/model/RkStyleData;)Landroid/hardware/HardwareBuffer;", (void*) native_proc_style },
     { "native_destroy_style", "()Z", (void*) native_destroy_style },*/
+    { "native_init_faceDetect", "(Ljava/lang/String;II)Z", (void*) native_init_faceDetect },
+    { "native_proc_faceDetect", "(Lcom/android/camera/model/RkFaceData;)Landroid/hardware/HardwareBuffer;", (void*) native_proc_faceDetect },
+    { "native_destroy_faceDetect", "()Z", (void*) native_destroy_faceDetect },
 };
+
+struct field {
+    const char *class_name;
+    const char *field_name;
+    const char *field_type;
+    jfieldID   *jfield;
+};
+
+static inline jclass FindClassOrDie(JNIEnv* env, const char* class_name) {
+    jclass clazz = env->FindClass(class_name);
+    LOG_ALWAYS_FATAL_IF(clazz == NULL, "Unable to find class %s", class_name);
+    return clazz;
+}
+
+static inline jfieldID GetFieldIDOrDie(JNIEnv* env, jclass clazz, const char* field_name,
+                                       const char* field_signature) {
+    jfieldID res = env->GetFieldID(clazz, field_name, field_signature);
+    LOG_ALWAYS_FATAL_IF(res == NULL, "Unable to find field %s with signature %s", field_name,
+                        field_signature);
+    return res;
+}
+
+static void find_fields(JNIEnv *env, field *fields, int count)
+{
+    for (int i = 0; i < count; i++) {
+        field *f = &fields[i];
+        ALOGD("i(%d) count:%d, f->class_name(%s)", i, count, f->class_name);
+        jclass clazz = FindClassOrDie(env, f->class_name);
+        jfieldID field = GetFieldIDOrDie(env, clazz, f->field_name, f->field_type);
+        *(f->jfield) = field;
+    }
+}
+
+static int registerFields(JNIEnv *env)
+{
+    field fields_to_find[] = {
+        { "com/android/camera/model/RkFaceData", "inHardwareBuffer", "Landroid/hardware/HardwareBuffer;", &fields.inHardwareBuffer },
+        { "com/android/camera/model/RkFaceData", "width", "I", &fields.width },
+        { "com/android/camera/model/RkFaceData", "height", "I", &fields.height },
+        { "com/android/camera/model/RkFaceData", "smooth", "I", &fields.smooth },
+        { "com/android/camera/model/RkFaceData", "faceWhitening", "I", &fields.faceWhitening },
+        { "com/android/camera/model/RkFaceData", "faceSlim", "I", &fields.faceSlim},
+        { "com/android/camera/model/RkFaceData", "eyeZoom", "I", &fields.eyeZoom},
+        { "com/android/camera/model/RkFaceData", "lipStick", "I", &fields.lipStick},
+        { "com/android/camera/model/RkFaceData", "faceNum", "I", &fields.faceNum },
+        { "com/android/camera/model/RkFaceData", "faceRect", "Landroid/graphics/Rect;", &fields.faceRect},
+        { "android/graphics/Rect", "left", "I", &fields.rect_left },
+        { "android/graphics/Rect", "top", "I", &fields.rect_top },
+        { "android/graphics/Rect", "right", "I", &fields.rect_right },
+        { "android/graphics/Rect", "bottom", "I", &fields.rect_bottom },
+    };
+
+    find_fields(env, fields_to_find, NELEM(fields_to_find));
+
+    jclass clazz = env->FindClass("android/graphics/Rect");
+    fields.rect_constructor = env->GetMethodID(clazz, "<init>", "()V");
+    if (fields.rect_constructor == NULL) {
+        ALOGE("Can't find android/graphics/Rect");
+        return -1;
+    }
+    return 0;
+}
 
 static int registerNativeMethods(JNIEnv* env, const char* className,
                                  JNINativeMethod* gMethods, int numMethods) {
@@ -447,7 +749,6 @@ static int registerNativeMethods(JNIEnv* env, const char* className,
 
     return JNI_TRUE;
 }
-
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* reserved) {
     LOGW("");
@@ -468,6 +769,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* reserved) {
         LOGE("registerNatives failed *");
         return JNI_ERR;
     }
+    registerFields(env);
 
     return JNI_VERSION_1_6;
 }

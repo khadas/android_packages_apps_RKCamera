@@ -27,6 +27,13 @@ public class RkCameraAlgoJNI {
 
     public native HardwareBuffer native_proc_face(RkFaceData RkFaceData);
 
+
+    public native boolean native_init_faceDetect(String rkxcamModelsPath, int width, int height);
+
+    public native boolean native_destroy_faceDetect();
+
+    public native HardwareBuffer native_proc_faceDetect(RkFaceData RkFaceData);
+
     public RkCameraAlgoJNI() {
         getClassLoader();
         System.loadLibrary("rkcamalgo");

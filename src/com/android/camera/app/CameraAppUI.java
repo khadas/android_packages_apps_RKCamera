@@ -3251,4 +3251,9 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
     public RectF getPreviewRect() {
         return mCaptureLayoutHelper.getPreviewRect();
     }
+
+    public RectF getBottomBarRect() {
+        return mCaptureLayoutHelper.getBottomBarRect();
+    }
+
 }

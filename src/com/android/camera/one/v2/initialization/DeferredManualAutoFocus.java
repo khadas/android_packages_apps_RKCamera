@@ -19,6 +19,7 @@ package com.android.camera.one.v2.initialization;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
+import android.graphics.Rect;
 
 import com.android.camera.one.v2.autofocus.ManualAutoFocus;
 
@@ -45,4 +46,18 @@ class DeferredManualAutoFocus implements ManualAutoFocus {
             }
         }
     }
+
+    @Override
+    public void triggerFocusAndMeterAtFaceRect(float nx, float ny, Rect nFace) {
+        if (mManualAutoFocusFuture.isDone()) {
+            try {
+                ManualAutoFocus af = mManualAutoFocusFuture.get();
+                af.triggerFocusAndMeterAtFaceRect(nx, ny, nFace);
+            } catch (InterruptedException | ExecutionException | CancellationException e) {
+                // If the {@link Future} is not ready, do nothing.
+                return;
+            }
+        }
+    }
+
 }

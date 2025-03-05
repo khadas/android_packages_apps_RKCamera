@@ -26,6 +26,7 @@ import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Point;
 import android.graphics.PorterDuff;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
 import android.media.Image;
@@ -398,6 +399,9 @@ public class CaptureModule extends CameraModule implements
     private boolean mBeautyFaceInitDone = false;
     private boolean mBeautyEffectEnabled;
     private boolean mBeautyFaceEnabled;
+    private boolean mFaceDetEnabled = false;
+    private boolean mFaceFocusEnabled = false;
+    private boolean mFaceDetInitDone = false;
     private int mFaceSmooth;
     private int mFaceWhitening;
     private int mFaceSlim;
@@ -413,6 +417,9 @@ public class CaptureModule extends CameraModule implements
     private RkCameraAlgoJNI mRkCameraAlgoJNI;
     private int bfcNum = 0;
     private Bitmap mBfcBitmap;
+    private Bitmap mFacedetBitmap;
+    private int mFramecount = 0;
+
     private Handler mPreviewOverlayHandler = new Handler() {
         @Override
         public void handleMessage(Message msg) {
@@ -434,6 +441,14 @@ public class CaptureModule extends CameraModule implements
                         SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_LIPSTICK);
                     mFaceBlusher = mSettingsManager.getInteger(
                         SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_BLUSHER);
+                    mFaceDetEnabled = mSettingsManager.getBoolean(
+                            SettingsManager.SCOPE_GLOBAL, Keys.KEY_FACE_DETECTION_ENABLED);
+                    mFaceFocusEnabled = mSettingsManager.getBoolean(
+                            SettingsManager.SCOPE_GLOBAL, Keys.KEY_FACE_FOCUS_ENABLED);
+
+                    if (mFramecount <=1)
+                        Log.i(TAG, "mFaceDetEnabled: " + mFaceDetEnabled + "mFaceFocusEnabled: " + mFaceFocusEnabled);
+
                     if (mBeautyEffectEnabled) {
                         HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
                         mOutHardwareBuffer = inHardwareBuffer;
@@ -441,6 +456,7 @@ public class CaptureModule extends CameraModule implements
                             mBeautyFaceInitDone = mRkCameraAlgoJNI.native_init_face(mContext.getFilesDir().getPath(),
                                     inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
                         }
+
                         if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
                             mTextureView.setVisibility(View.INVISIBLE);
                             mOverlayView.setVisibility(View.VISIBLE);
@@ -452,6 +468,7 @@ public class CaptureModule extends CameraModule implements
                                 mOutHardwareBuffer = mRkCameraAlgoJNI.native_proc_face(rkFaceData);
                                 rkFaceData = null;
                             }
+
                             //Log.d(TAG, "native_proc_face done");
                             mBfcBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
                             if (mBfcBitmap != null && mSurfaceHolderolder != null) {
@@ -493,11 +510,116 @@ public class CaptureModule extends CameraModule implements
                         mTextureView.setVisibility(View.VISIBLE);
                         mOverlayView.setVisibility(View.INVISIBLE);
                     }
+                    if (mFaceDetEnabled || mFaceFocusEnabled) {
+                        HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
+                        mOutHardwareBuffer = inHardwareBuffer;
+                        if (!mFaceDetInitDone) {
+                            Log.d(TAG, "native_init_faceDetect start!");
+                            mFaceDetInitDone = mRkCameraAlgoJNI.native_init_faceDetect(mContext.getFilesDir().getPath(),
+                                    inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                        }
+                        if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
+                            mTextureView.setVisibility(View.INVISIBLE);
+                            mOverlayView.setVisibility(View.VISIBLE);
+
+                            //Log.d(TAG, "native_proc_faceDetect start!");
+                            if ((mFaceDetEnabled || mFaceFocusEnabled) && mFaceDetInitDone) {
+                                RkFaceData rkFaceData = new RkFaceData(inHardwareBuffer,
+                                        inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
+                                        mFaceSmooth, mFaceWhitening, mFaceSlim, mFaceEyeZoom, mFaceLipStick, mFaceBlusher);
+                                //Log.d(TAG, "native_proc_faceDetect start");
+                                mOutHardwareBuffer = mRkCameraAlgoJNI.native_proc_faceDetect(rkFaceData);
+                                //Log.d(TAG, "rkFaceData.faceNum: "+rkFaceData.faceNum);
+                                String message = String.format("faceNum:%d,  [left=%d, top=%d, right=%d, bottom=%d]",
+                                                                rkFaceData.faceNum, rkFaceData.faceRect.left, rkFaceData.faceRect.top,
+                                                                rkFaceData.faceRect.right, rkFaceData.faceRect.bottom);
+                                if (rkFaceData.faceNum >=1 && (mFramecount%0x1f == 0))
+                                    Log.d(TAG, message);
+                                message = String.format("inHardwareBuffer [width=%d, Height=%d]", inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                                //Log.i(TAG, message);
+
+                                RectF previewRect = mAppController.getCameraAppUI().getPreviewRect();
+                                RectF bottomBarRect = mAppController.getCameraAppUI().getBottomBarRect();
+
+                                Rect faceRect = new Rect();
+                                faceRect.left = Math.round(previewRect.left + rkFaceData.faceRect.left * previewRect.width()/inHardwareBuffer.getWidth());
+                                faceRect.top = Math.round(previewRect.top + rkFaceData.faceRect.top * previewRect.height()/inHardwareBuffer.getHeight());
+                                faceRect.right = Math.round(previewRect.left + rkFaceData.faceRect.right * previewRect.width()/inHardwareBuffer.getHeight());
+                                faceRect.bottom = Math.round(previewRect.top + rkFaceData.faceRect.bottom * previewRect.height()/inHardwareBuffer.getHeight());
+
+                                String message0  = String.format("previewRect [%f,%f,%f,%f],wxh[%fx%f]",
+                                        previewRect.left, previewRect.top,
+                                        previewRect.right, previewRect.bottom,
+                                        previewRect.width(), previewRect.height());
+                                //Log.i(TAG, message0);
+                                message0  = String.format("bottomBarRect [%f,%f,%f,%f]",
+                                                bottomBarRect.left, bottomBarRect.top,
+                                                bottomBarRect.right, bottomBarRect.bottom);
+                                //Log.i(TAG, message0);
+
+                                message0  = String.format("faceRect [%d,%d,%d,%d]",
+                                                faceRect.left, faceRect.top,
+                                                faceRect.right, faceRect.bottom);
+                                //Log.i(TAG, message0);
+
+                                message0  = String.format("mPreviewArea [%f,%f,%f,%f]",
+                                        mPreviewArea.left, mPreviewArea.top,
+                                        mPreviewArea.width(), mPreviewArea.height());
+                                //Log.i(TAG, message0);
+
+                                // Normalize coordinates to [0,1] per CameraOne API.
+                                float faceCentorPoints[] = new float[2];
+                                faceCentorPoints[0] = (faceRect.left + faceRect.width()/2 - mPreviewArea.left) / mPreviewArea.width();
+                                faceCentorPoints[1] = (faceRect.top + faceRect.height()/2 - mPreviewArea.top) / mPreviewArea.height();
+
+                                message0 = String.format("faceCentorPoints[0]=%f faceCentorPoints[1]=%f",
+                                        faceCentorPoints[0], faceCentorPoints[1]);
+
+                                if (rkFaceData.faceNum >= 1 && mFaceFocusEnabled) {
+                                    if (mFramecount%0xf == 0) {
+                                        Log.v(TAG, message0);
+                                        mCamera.triggerFocusAndMeterAtFace(faceCentorPoints[0], faceCentorPoints[1], faceRect);
+                                    }
+                                }
+                                rkFaceData = null;
+                            }
+
+                            //Log.d(TAG, "native_proc_faceDetect done");
+                            mFacedetBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
+                            if (mFacedetBitmap != null && mSurfaceHolderolder != null) {
+                                Canvas canvas = mSurfaceHolderolder.lockHardwareCanvas();
+                                if (canvas != null) {
+                                    canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
+                                    Matrix matrix = new Matrix();
+                                    int viewWidth = mOverlayView.getWidth();
+                                    int viewHeight = mOverlayView.getHeight();
+                                    int bitmapWidth = mFacedetBitmap.getWidth();
+                                    int bitmapHeight = mFacedetBitmap.getHeight();
+                                    float viewAspectRatio = (float) viewWidth / viewHeight;
+                                    float bitmapAspectRatio = (float) bitmapWidth / bitmapHeight;
+                                    float scale;
+                                    if (bitmapAspectRatio > viewAspectRatio) {
+                                        scale = (float) viewWidth / bitmapWidth;
+                                    } else {
+                                        scale = (float) viewHeight / bitmapHeight;
+                                    }
+                                    matrix.postScale(scale, scale);
+                                    matrix.postTranslate((viewWidth - bitmapWidth * scale) / 2, (viewHeight - bitmapHeight * scale) / 2);
+                                    canvas.drawBitmap(mFacedetBitmap, matrix, null);
+                                    //Log.d(TAG, "unlockCanvasAndPost");
+                                    mSurfaceHolderolder.unlockCanvasAndPost(canvas);
+                                }
+                            }
+
+                        }
+                    }
+
                     break;
                 }
                 default:
                     break;
             }
+            mFramecount++;
         }
     };
 
@@ -1035,6 +1157,7 @@ public class CaptureModule extends CameraModule implements
         mCameraHandler.removeCallbacksAndMessages(null);
         mCameraHandler.getLooper().quitSafely();
         mRkCameraAlgoJNI.native_destroy_face();
+        mRkCameraAlgoJNI.native_destroy_faceDetect();
     }
 
     @Override
@@ -1236,6 +1359,10 @@ public class CaptureModule extends CameraModule implements
         mCamera.triggerFocusAndMeterAtPoint(points[0], points[1]);
 
         // Log touch (screen coordinates).
+        String Point = String.format("points[0]=%f points[1]=%f",
+                points[0], points[1]);
+        Log.v(TAG, "mZoomValue:" + mZoomValue);
+        Log.i(TAG, Point);
         if (mZoomValue == 1f) {
             TouchCoordinate touchCoordinate = new TouchCoordinate(
                     viewX - mPreviewArea.left,
@@ -1243,6 +1370,11 @@ public class CaptureModule extends CameraModule implements
                     mPreviewArea.width(),
                     mPreviewArea.height());
             // TODO: Add to logging: duration, rotation.
+            String message = String.format("touchCoordinate[%f,%f,%f,%f]",
+                    touchCoordinate.getX(), touchCoordinate.getY(),
+                    touchCoordinate.getMaxX(), touchCoordinate.getMaxY());
+
+            Log.v(TAG, message);
             UsageStatistics.instance().tapToFocus(touchCoordinate, null);
         }
     }

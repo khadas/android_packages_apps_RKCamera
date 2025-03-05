@@ -713,6 +713,18 @@ public class OneCameraImpl extends AbstractOneCamera {
     }
 
     @Override
+    public void triggerFocusAndMeterAtFace(float nx, float ny, Rect nFace) {
+        int sensorOrientation = mCharacteristics.get(
+                CameraCharacteristics.SENSOR_ORIENTATION);
+        mAERegions = AutoFocusHelper.aeRegionsForNormalizedCoord(nx, ny, mCropRegion,
+                sensorOrientation);
+        mAFRegions = AutoFocusHelper.afRegionsForNormalizedCoord(nx, ny, mCropRegion,
+                sensorOrientation);
+
+        sendAutoFocusTriggerCaptureRequest(RequestTag.TAP_TO_FOCUS);
+    }
+
+    @Override
     public float getMaxZoom() {
         return mCharacteristics.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);
     }

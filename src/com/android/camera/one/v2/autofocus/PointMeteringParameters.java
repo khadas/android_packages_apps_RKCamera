@@ -23,12 +23,17 @@ import android.hardware.camera2.params.MeteringRectangle;
 
 import com.android.camera.one.Settings3A;
 import com.google.common.base.Preconditions;
+import com.android.camera.debug.Log;
+import com.android.camera.debug.Log.Tag;
 
 final class PointMeteringParameters implements MeteringParameters {
     private final PointF mAFPoint;
     private final PointF mAEPoint;
     private final int mSensorOrientation;
     private final Settings3A mSettings3A;
+    private static final Tag TAG = new Tag("PointMetering");
+    private boolean mTapFocus = true;
+    private Rect mfaceRect;
 
     private PointMeteringParameters(PointF afPoint, PointF aePoint, int sensorOrientation,
             Settings3A settings3A) {
@@ -36,6 +41,17 @@ final class PointMeteringParameters implements MeteringParameters {
         mAEPoint = aePoint;
         mSensorOrientation = sensorOrientation;
         mSettings3A = settings3A;
+        mTapFocus = true;
+    }
+
+    private PointMeteringParameters(PointF afPoint, PointF aePoint, int sensorOrientation,
+            Settings3A settings3A, Rect faceRegion) {
+        mAFPoint = afPoint;
+        mAEPoint = aePoint;
+        mSensorOrientation = sensorOrientation;
+        mSettings3A = settings3A;
+        mTapFocus = false;
+        mfaceRect = faceRegion;
     }
 
     /**
@@ -68,6 +84,36 @@ final class PointMeteringParameters implements MeteringParameters {
     }
 
     /**
+     * Constructs new MeteringParameters.
+     *
+     * @param afPoint The center of the desired AF metering region, in
+     *            normalized portrait coordinates such that (0, 0) is top left
+     *            and (1, 1) is bottom right.
+     * @param aePoint The center of the desired AE metering region, in
+     *            normalized portrait coordinates such that (0, 0) is top left
+     *            and (1, 1) is bottom right.
+     * @param sensorOrientation sensor orientation as defined by
+     *            CameraCharacteristics
+     *            .get(CameraCharacteristics.SENSOR_ORIENTATION).
+     * @param settings3A 3A settings.
+     */
+    public static PointMeteringParameters createForNormalizedFaceCoordinates(
+            PointF afPoint,
+            PointF aePoint,
+            int sensorOrientation,
+            Settings3A settings3A,
+            Rect faceRegion) {
+        Preconditions.checkArgument(sensorOrientation % 90 == 0, "sensorOrientation must be a " +
+                "multiple of 90");
+        Preconditions.checkArgument(sensorOrientation >= 0, "sensorOrientation must not be " +
+                "negative");
+        sensorOrientation %= 360;
+
+        return new PointMeteringParameters(afPoint, aePoint, sensorOrientation,
+                settings3A, faceRegion);
+    }
+
+    /**
      * @param cropRegion The current crop region, see
      *            {@link CaptureRequest#SCALER_CROP_REGION}.
      */
@@ -91,36 +137,100 @@ final class PointMeteringParameters implements MeteringParameters {
 
     private MeteringRectangle regionForNormalizedCoord(PointF point,
             Rect cropRegion) {
-        // Compute half side length in pixels.
-        int minCropEdge = Math.min(cropRegion.width(), cropRegion.height());
-        int halfSideLength = (int) (0.5f * mSettings3A.getMeteringRegionFraction() * minCropEdge);
+        if (mTapFocus) {
+            // Compute half side length in pixels.
+            int minCropEdge = Math.min(cropRegion.width(), cropRegion.height());
+            int halfSideLength = (int) (0.5f * mSettings3A.getMeteringRegionFraction() * minCropEdge);
 
-        // Compute the output MeteringRectangle in sensor space.
-        // point is normalized to the screen.
-        // Crop region itself is specified in sensor coordinates (see
-        // CameraCharacteristics#SENSOR_INFO_ACTIVE_ARRAY_SIZE).
+            // Compute the output MeteringRectangle in sensor space.
+            // point is normalized to the screen.
+            // Crop region itself is specified in sensor coordinates (see
+            // CameraCharacteristics#SENSOR_INFO_ACTIVE_ARRAY_SIZE).
 
-        // Normalized coordinates, now rotated into sensor space.
-        PointF nsc = transformPortraitCoordinatesToSensorCoordinates(point);
+            // Normalized coordinates, now rotated into sensor space.
+            PointF nsc = transformPortraitCoordinatesToSensorCoordinates(point);
+            String message = String.format("minCropEdge:%d, halfSideLength:%d, mSensorOrientation(%d), point:[%f,%f]->nsc.x,y[%f,%f]",
+                    minCropEdge, halfSideLength, mSensorOrientation,
+                    point.x, point.y,
+                    nsc.x, nsc.y);
+            //Log.i(TAG, message);
+            int xCenterSensor = (int) (cropRegion.left + nsc.x * cropRegion.width());
+            int yCenterSensor = (int) (cropRegion.top + nsc.y * cropRegion.height());
+            Rect meteringRegion = new Rect(xCenterSensor - halfSideLength,
+                    yCenterSensor - halfSideLength,
+                    xCenterSensor + halfSideLength,
+                    yCenterSensor + halfSideLength);
 
-        int xCenterSensor = (int) (cropRegion.left + nsc.x * cropRegion.width());
-        int yCenterSensor = (int) (cropRegion.top + nsc.y * cropRegion.height());
+            message = String.format("point:[%f,%f], cropRegion[%d,%d,%d,%d]->nsc.x,y[%f,%f], x,yCenterSensor[%d,%d]",
+                    point.x, point.y,
+                    cropRegion.left, cropRegion.top,
+                    cropRegion.width(), cropRegion.height(),
+                    nsc.x, nsc.y,
+                    xCenterSensor, yCenterSensor);
+            //Log.i(TAG, message);
 
-        Rect meteringRegion = new Rect(xCenterSensor - halfSideLength,
-                yCenterSensor - halfSideLength,
-                xCenterSensor + halfSideLength,
-                yCenterSensor + halfSideLength);
+            // Clamp meteringRegion to cropRegion.
+            meteringRegion.left = clamp(meteringRegion.left, cropRegion.left,
+                    cropRegion.right);
+            meteringRegion.top = clamp(meteringRegion.top, cropRegion.top, cropRegion.bottom);
+            meteringRegion.right = clamp(meteringRegion.right, cropRegion.left,
+                    cropRegion.right);
+            meteringRegion.bottom = clamp(meteringRegion.bottom, cropRegion.top,
+                    cropRegion.bottom);
 
-        // Clamp meteringRegion to cropRegion.
-        meteringRegion.left = clamp(meteringRegion.left, cropRegion.left,
-                cropRegion.right);
-        meteringRegion.top = clamp(meteringRegion.top, cropRegion.top, cropRegion.bottom);
-        meteringRegion.right = clamp(meteringRegion.right, cropRegion.left,
-                cropRegion.right);
-        meteringRegion.bottom = clamp(meteringRegion.bottom, cropRegion.top,
-                cropRegion.bottom);
+            message = String.format("meteringRegion[%d,%d,%d,%d]",
+                    meteringRegion.left, meteringRegion.top,
+                    meteringRegion.right, meteringRegion.bottom);
+            //Log.i(TAG, message);
 
-        return new MeteringRectangle(meteringRegion, mSettings3A.getMeteringWeight());
+            return new MeteringRectangle(meteringRegion, mSettings3A.getMeteringWeight());
+        } else {
+            // Compute half side width/heigh in pixels.
+            int halfSidewidth = (int) (0.5f * mfaceRect.width());
+            int halfSideheight = (int) (0.5f * mfaceRect.height());
+
+            // Compute the output MeteringRectangle in sensor space.
+            // point is normalized to the screen.
+            // Crop region itself is specified in sensor coordinates (see
+            // CameraCharacteristics#SENSOR_INFO_ACTIVE_ARRAY_SIZE).
+
+            // Normalized coordinates, now rotated into sensor space.
+            PointF nsc = transformPortraitCoordinatesToSensorCoordinates(point);
+            String message = String.format("halfSidewidth:%d, halfSideheight:%d, mSensorOrientation(%d), point:[%f,%f]->nsc.x,y[%f,%f]",
+                    halfSidewidth, halfSideheight, mSensorOrientation,
+                    point.x, point.y,
+                    nsc.x, nsc.y);
+            //Log.i(TAG, message);
+
+            int xCenterSensor = (int) (cropRegion.left + nsc.x * cropRegion.width());
+            int yCenterSensor = (int) (cropRegion.top + nsc.y * cropRegion.height());
+            Rect meteringRegion = new Rect(xCenterSensor - halfSidewidth,
+                    yCenterSensor - halfSideheight,
+                    xCenterSensor + halfSidewidth,
+                    yCenterSensor + halfSideheight);
+
+            message = String.format("point:[%f,%f], cropRegion[%d,%d,%d,%d]->nsc.x,y[%f,%f], x,yCenterSensor[%d,%d]",
+                    point.x, point.y,
+                    cropRegion.left, cropRegion.top,
+                    cropRegion.width(), cropRegion.height(),
+                    nsc.x, nsc.y,
+                    xCenterSensor, yCenterSensor);
+
+            // Clamp meteringRegion to cropRegion.
+            meteringRegion.left = clamp(meteringRegion.left, cropRegion.left,
+                    cropRegion.right);
+            meteringRegion.top = clamp(meteringRegion.top, cropRegion.top, cropRegion.bottom);
+            meteringRegion.right = clamp(meteringRegion.right, cropRegion.left,
+                    cropRegion.right);
+            meteringRegion.bottom = clamp(meteringRegion.bottom, cropRegion.top,
+                    cropRegion.bottom);
+
+            message = String.format("meteringRegion[%d,%d,%d,%d]",
+                    meteringRegion.left, meteringRegion.top,
+                    meteringRegion.right, meteringRegion.bottom);
+            //Log.v(TAG, message);
+            return new MeteringRectangle(meteringRegion, mSettings3A.getMeteringWeight());
+        }
     }
 
     /**

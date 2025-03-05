@@ -40,6 +40,7 @@ import com.google.common.util.concurrent.MoreExecutors;
 import java.util.concurrent.Executor;
 
 import javax.annotation.Nonnull;
+import android.graphics.Rect;
 
 /**
  * A generic, composable {@link OneCamera}.
@@ -91,6 +92,10 @@ class GenericOneCameraImpl implements OneCamera {
     @Override
     public void triggerFocusAndMeterAtPoint(float nx, float ny) {
         mManualAutoFocus.triggerFocusAndMeterAtPoint(nx, ny);
+    }
+
+    public void triggerFocusAndMeterAtFace(float nx, float ny, Rect nFace) {
+        mManualAutoFocus.triggerFocusAndMeterAtFaceRect(nx, ny, nFace);
     }
 
     @Override

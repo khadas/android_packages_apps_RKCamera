@@ -23,6 +23,8 @@ import android.hardware.camera2.CaptureResult;
 import android.hardware.camera2.params.MeteringRectangle;
 
 import com.android.camera.debug.Log;
+import com.android.camera.debug.Log.Tag;
+
 import com.android.camera.one.OneCamera;
 import com.android.camera.one.Settings3A;
 import com.android.camera.util.CameraUtil;
@@ -141,6 +143,14 @@ public class AutoFocusHelper {
         int xCenterSensor = (int)(cropRegion.left + nsc.x * cropRegion.width());
         int yCenterSensor = (int)(cropRegion.top + nsc.y * cropRegion.height());
 
+        String message = String.format("nx, ny:[%f,%f], cropRegion[%d,%d,%d,%d]->nsc.x,y[%f,%f], x,yCenterSensor[%d,%d]",
+                nx, ny,
+                cropRegion.left, cropRegion.top,
+                cropRegion.width(), cropRegion.height(),
+                nsc.x, nsc.y,
+                xCenterSensor, yCenterSensor);
+        //Log.i(TAG, message);
+
         Rect meteringRegion = new Rect(xCenterSensor - halfSideLength,
             yCenterSensor - halfSideLength,
             xCenterSensor + halfSideLength,
@@ -151,6 +161,10 @@ public class AutoFocusHelper {
         meteringRegion.top = CameraUtil.clamp(meteringRegion.top, cropRegion.top, cropRegion.bottom);
         meteringRegion.right = CameraUtil.clamp(meteringRegion.right, cropRegion.left, cropRegion.right);
         meteringRegion.bottom = CameraUtil.clamp(meteringRegion.bottom, cropRegion.top, cropRegion.bottom);
+        message = String.format("meteringRegion[%d,%d,%d,%d]",
+                meteringRegion.left, meteringRegion.top,
+                meteringRegion.right, meteringRegion.bottom);
+        //Log.i(TAG, message);
 
         return new MeteringRectangle[]{new MeteringRectangle(meteringRegion, CAMERA2_REGION_WEIGHT)};
     }

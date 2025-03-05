@@ -30,6 +30,7 @@ import com.android.camera.debug.Log;
 import java.io.File;
 
 import javax.annotation.Nonnull;
+import android.graphics.Rect;
 
 /**
  * OneCamera is a camera API tailored around our Google Camera application
@@ -513,6 +514,18 @@ public interface OneCamera {
      * @param ny normalized y coordinate.
      */
     public void triggerFocusAndMeterAtPoint(float nx, float ny);
+
+    /**
+     * Meters and triggers auto focus scan with ROI around face.
+     * <p/>
+     * Normalized coordinates are referenced to portrait preview window with (0,
+     * 0) top left and (1, 1) bottom right. Rotation has no effect.
+     *
+     * @param nx normalized x coordinate.
+     * @param ny normalized y coordinate.
+     * @param faceRegion normalized preview coordinate.
+     */
+    public void triggerFocusAndMeterAtFace(float nx, float ny, Rect nFace);
 
     /**
      * Call this to take a picture.

@@ -19,8 +19,12 @@ package com.android.camera.model;
 import android.hardware.HardwareBuffer;
 import android.view.Surface;
 import java.io.FileDescriptor;
+import com.android.camera.debug.Log;
+import android.graphics.Rect;
 
 public class RkFaceData {
+    private static final Log.Tag TAG = new Log.Tag("RkFaceData");
+
     HardwareBuffer inHardwareBuffer;
     int width;
     int height;
@@ -30,6 +34,8 @@ public class RkFaceData {
     int eyeZoom;
     int lipStick;
     int blusher;
+    public int faceNum;
+    public Rect faceRect;
 
     public RkFaceData(HardwareBuffer inHardwareBuffer,
             int width, int height, int smooth, int faceWhitening,
@@ -54,6 +60,7 @@ public class RkFaceData {
     }
 
     public int getWidth() {
+        Log.d(TAG, "width: " + width);
         return width;
     }
 
@@ -112,8 +119,8 @@ public class RkFaceData {
     public int getBlusher() {
         return blusher;
     }
-
     public void setBlusher(int blusher) {
         this.blusher = blusher;
     }
+
 }

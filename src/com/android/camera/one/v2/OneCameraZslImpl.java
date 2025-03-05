@@ -1089,6 +1089,20 @@ public class OneCameraZslImpl extends AbstractOneCamera {
         startAFCycle();
     }
 
+    /**
+     * @see com.android.camera.one.OneCamera#triggerFocusAndMeterAtPoint(float,
+     *      float)
+     */
+    @Override
+    public void triggerFocusAndMeterAtFace(float nx, float ny, Rect nFace) {
+        int sensorOrientation = mCharacteristics.get(
+            CameraCharacteristics.SENSOR_ORIENTATION);
+        mAERegions = AutoFocusHelper.aeRegionsForNormalizedCoord(nx, ny, mCropRegion, sensorOrientation);
+        mAFRegions = AutoFocusHelper.afRegionsForNormalizedCoord(nx, ny, mCropRegion, sensorOrientation);
+
+        startAFCycle();
+    }
+
     @Override
     public Size pickPreviewSize(Size pictureSize, Activity context) {
         if (pictureSize == null) {

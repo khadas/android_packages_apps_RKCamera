@@ -90,7 +90,6 @@ public class FocusController implements FocusDistanceListener {
                 Log.v(TAG, "showActiveFocusAt(" + viewX + ", " + viewY + ")");
                 mFocusRing.startActiveFocus();
                 mFocusRing.setFocusLocation(viewX, viewY);
-
                 // TODO: Enable focus sound when better audio controls exist.
                 // mFocusSound.play();
             }

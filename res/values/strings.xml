@@ -1051,7 +1051,7 @@
     <string name="pref_volume_take_picture_title">Press the volume key to take a picture</string>
 
     <string name="pref_face_detection_enabled_title">Face detection</string>
-    <string name="pref_face_focus_enabled_title">Face focus</string>
+    <string name="pref_face_focus_enabled_title">Face focus\/exposure</string>
     <string name="smile_shutter_auto_tip">Taking picture automatically when camera finds smile face</string>
 
     <string name="setting_media_save_path">Picture and Video Save Location</string>

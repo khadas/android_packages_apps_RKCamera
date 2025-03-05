@@ -17,10 +17,12 @@
 package com.android.camera.one.v2.autofocus;
 
 import com.android.camera.one.OneCamera;
+import android.graphics.Rect;
 
 public interface ManualAutoFocus {
     /**
      * @See {@link OneCamera#triggerFocusAndMeterAtPoint}
      */
     void triggerFocusAndMeterAtPoint(float nx, float ny);
+    void triggerFocusAndMeterAtFaceRect(float nx, float ny, Rect faceRegion);
 }
