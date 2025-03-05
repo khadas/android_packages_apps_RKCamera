@@ -478,6 +478,19 @@
     <!-- rkxcam -->
     <string name="pref_beauty_effect_title">美化效果</string>
     <string name="pref_beauty_face_title">美颜</string>
-    <string name="pref_beauty_filter_title">滤镜</string>
+    <string name="pref_beauty_style_title">滤镜</string>
+    <string name="style_gray">灰度</string>
+    <string name="style_softcold">柔冷</string>
+    <string name="style_vibrantcold">亮冷</string>
+    <string name="style_richcold">浓冷</string>
+    <string name="style_softwarm">柔暖</string>
+    <string name="style_vibrantwarm">亮暖</string>
+    <string name="style_richwarm">浓暖</string>
+    <string name="style_hazy">朦胧</string>
+    <string name="style_cartoon">卡通</string>
+    <string name="style_pixel">像素</string>
+    <string name="style_emboss">浮雕</string>
+    <string name="style_sketch">素描</string>
+    <string name="style_crystal">水晶球</string>
     <!-- rkxcam -->
 </resources>

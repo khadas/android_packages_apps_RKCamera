@@ -37,6 +37,7 @@ import android.view.View;
 import android.view.View.MeasureSpec;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -86,6 +87,7 @@ import com.android.camera2.R;
 import com.android.ex.camera2.portability.CameraCapabilities;
 import com.android.camera.VideoModule;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.Arrays;
@@ -662,12 +664,27 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
     };
     private View mModeOptionsToggle;
     private View mFaceBeautyToggle;
+    private View mStyleToggle;
     private VerticalSeekBar mFaceSmoothBar;
     private VerticalSeekBar mFaceWhiteningBar;
     private VerticalSeekBar mFaceSlimBar;
     private VerticalSeekBar mFaceEyeZoomBar;
     private VerticalSeekBar mFaceLipStickBar;
     private VerticalSeekBar mFaceBlusherBar;
+    private List<Button> mStyleModeBtnList;
+    private Button mStyleGrayBtn;
+    private Button mStyleSoftColdBtn;
+    private Button mStyleVibrantColdBtn;
+    private Button mStyleRichColdBtn;
+    private Button mStyleSoftWarmBtn;
+    private Button mStyleVibrantWarmBtn;
+    private Button mStyleRichWarmBtn;
+    private Button mStyleHazyBtn;
+    private Button mStyleCartoonBtn;
+    private Button mStylePixelBtn;
+    private Button mStyleEmbossBtn;
+    private Button mStyleSketchBtn;
+    private Button mStyleCrystalBtn;
     private final RoundedThumbnailView mRoundedThumbnailView;
     private boolean mIsNullRoundedThumbnailView = true;
     private final View mSettingsButton;
@@ -1739,14 +1756,16 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         );
 
         mFaceBeautyToggle = mCameraRootView.findViewById(R.id.face_beauty_options_toggle);
+        mStyleToggle = mCameraRootView.findViewById(R.id.style_options_toggle);
         boolean beautyEffectEnabled = mController.getSettingsManager().getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_EFFECT_ENABLED);
         boolean beautyFaceEnabled = mController.getSettingsManager().getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
-        if (beautyEffectEnabled && beautyFaceEnabled) {
-            mFaceBeautyToggle.setVisibility(View.VISIBLE);
-        } else {
-            mFaceBeautyToggle.setVisibility(View.INVISIBLE);
+        boolean styleEnabled = mController.getSettingsManager().getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
+        if (beautyEffectEnabled) {
+            mFaceBeautyToggle.setVisibility(beautyFaceEnabled ? View.VISIBLE : View.INVISIBLE);
+            mStyleToggle.setVisibility(styleEnabled ? View.VISIBLE : View.INVISIBLE);
         }
 
         mFaceSmoothBar = mCameraRootView.findViewById(R.id.face_smooth_seekbar);
@@ -1772,6 +1791,36 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         mFaceBlusherBar = mCameraRootView.findViewById(R.id.face_blusher_seekbar);
         setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_BLUSHER, mFaceBlusherBar);
         mFaceBlusherBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
+
+        mStyleModeBtnList = new ArrayList<Button>();
+        mStyleGrayBtn = mCameraRootView.findViewById(R.id.style_gray);
+        mStyleModeBtnList.add(mStyleGrayBtn);
+        mStyleSoftColdBtn = mCameraRootView.findViewById(R.id.style_softcold);
+        mStyleModeBtnList.add(mStyleSoftColdBtn);
+        mStyleVibrantColdBtn = mCameraRootView.findViewById(R.id.style_vibrantcold);
+        mStyleModeBtnList.add(mStyleVibrantColdBtn);
+        mStyleRichColdBtn = mCameraRootView.findViewById(R.id.style_richcold);
+        mStyleModeBtnList.add(mStyleRichColdBtn);
+        mStyleSoftWarmBtn = mCameraRootView.findViewById(R.id.style_softwarm);
+        mStyleModeBtnList.add(mStyleSoftWarmBtn);
+        mStyleVibrantWarmBtn = mCameraRootView.findViewById(R.id.style_vibrantwarm);
+        mStyleModeBtnList.add(mStyleVibrantWarmBtn);
+        mStyleRichWarmBtn = mCameraRootView.findViewById(R.id.style_richwarm);
+        mStyleModeBtnList.add(mStyleRichWarmBtn);
+        mStyleHazyBtn = mCameraRootView.findViewById(R.id.style_hazy);
+        mStyleModeBtnList.add(mStyleHazyBtn);
+        mStyleCartoonBtn = mCameraRootView.findViewById(R.id.style_cartoon);
+        mStyleModeBtnList.add(mStyleCartoonBtn);
+        mStylePixelBtn = mCameraRootView.findViewById(R.id.style_pixel);
+        mStyleModeBtnList.add(mStylePixelBtn);
+        mStyleEmbossBtn = mCameraRootView.findViewById(R.id.style_emboss);
+        mStyleModeBtnList.add(mStyleEmbossBtn);
+        mStyleSketchBtn = mCameraRootView.findViewById(R.id.style_sketch);
+        mStyleModeBtnList.add(mStyleSketchBtn);
+        mStyleCrystalBtn = mCameraRootView.findViewById(R.id.style_crystal);
+        mStyleModeBtnList.add(mStyleCrystalBtn);
+        setStyleModeUI();
+
     }
 
     private OnSeekBarChangeListener mFaceSeekbarChangeListener = new OnSeekBarChangeListener() {
@@ -1812,6 +1861,72 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         }
     };
 
+    private View.OnClickListener mStyleModeButtonListener = new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            switch (v.getId()) {
+                case R.id.style_gray:
+                    mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
+                            Keys.KEY_BEAUTY_STYLE_MODE, 1);
+                    break;
+                case R.id.style_softcold:
+                    mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
+                            Keys.KEY_BEAUTY_STYLE_MODE, 2);
+                    break;
+                case R.id.style_vibrantcold:
+                    mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
+                            Keys.KEY_BEAUTY_STYLE_MODE, 3);
+                    break;
+                case R.id.style_richcold:
+                    mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
+                            Keys.KEY_BEAUTY_STYLE_MODE, 4);
+                    break;
+                case R.id.style_softwarm:
+                    mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
+                            Keys.KEY_BEAUTY_STYLE_MODE, 5);
+                    break;
+                case R.id.style_vibrantwarm:
+                    mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
+                            Keys.KEY_BEAUTY_STYLE_MODE, 6);
+                    break;
+                case R.id.style_richwarm:
+                    mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
+                            Keys.KEY_BEAUTY_STYLE_MODE, 7);
+                    break;
+                case R.id.style_hazy:
+                    mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
+                            Keys.KEY_BEAUTY_STYLE_MODE, 8);
+                    break;
+                case R.id.style_cartoon:
+                    mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
+                            Keys.KEY_BEAUTY_STYLE_MODE, 9);
+                    break;
+                case R.id.style_pixel:
+                    mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
+                            Keys.KEY_BEAUTY_STYLE_MODE, 10);
+                    break;
+                case R.id.style_emboss:
+                    mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
+                            Keys.KEY_BEAUTY_STYLE_MODE, 11);
+                    break;
+                case R.id.style_sketch:
+                    mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
+                            Keys.KEY_BEAUTY_STYLE_MODE, 12);
+                    break;
+                case R.id.style_crystal:
+                    mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
+                            Keys.KEY_BEAUTY_STYLE_MODE, 13);
+                    break;
+            }
+            int styleMode = mController.getSettingsManager().getInteger(SettingsManager.SCOPE_GLOBAL,
+                    Keys.KEY_BEAUTY_STYLE_MODE);
+            for (int i = 0; i < mStyleModeBtnList.size(); i++) {
+                Button button = mStyleModeBtnList.get(i);
+                button.setSelected(i == (styleMode - 1) ? true : false);
+            }
+        }
+    };
+
     private void setFaceBeautyParameter(String key, int value) {
         mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
                 key, value);
@@ -1821,6 +1936,16 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         int value = mController.getSettingsManager().getInteger(SettingsManager.SCOPE_GLOBAL,
                 key);
         seekBar.setProgress(value);
+    }
+
+    private void setStyleModeUI() {
+        int styleMode = mController.getSettingsManager().getInteger(SettingsManager.SCOPE_GLOBAL,
+                Keys.KEY_BEAUTY_STYLE_MODE);
+        for (int i = 0; i < mStyleModeBtnList.size(); i++) {
+            Button button = mStyleModeBtnList.get(i);
+            button.setOnClickListener(mStyleModeButtonListener);
+            button.setSelected(i == (styleMode - 1) ? true : false);
+        }
     }
 
     /**
@@ -2623,17 +2748,19 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
             }
         }
 
-        if (key.equals(Keys.KEY_BEAUTY_EFFECT_ENABLED) || key.equals(Keys.KEY_BEAUTY_FACE_ENABLED)) {
+        if (key.equals(Keys.KEY_BEAUTY_EFFECT_ENABLED) || key.equals(Keys.KEY_BEAUTY_FACE_ENABLED) ||
+                key.equals(Keys.KEY_BEAUTY_STYLE_ENABLED)) {
             boolean beautyEffectEnabled = mController.getSettingsManager().getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_EFFECT_ENABLED);
             boolean beautyFaceEnabled = mController.getSettingsManager().getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
-            Log.v(TAG, "onSettingChanged beautyEffectEnabled:" + beautyEffectEnabled + ",beautyFaceEnabled:" + beautyFaceEnabled);
-            if (beautyEffectEnabled && beautyFaceEnabled) {
-                mFaceBeautyToggle.setVisibility(View.VISIBLE);
-            } else {
-                mFaceBeautyToggle.setVisibility(View.INVISIBLE);
-            }
+            boolean styleEnabled = mController.getSettingsManager().getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
+            Log.v(TAG, "onSettingChanged beautyEffectEnabled:" + beautyEffectEnabled +
+                    ",beautyFaceEnabled:" + beautyFaceEnabled +
+                    ",styleEnabled:" + styleEnabled);
+            mFaceBeautyToggle.setVisibility(beautyEffectEnabled && beautyFaceEnabled ? View.VISIBLE : View.INVISIBLE);
+            mStyleToggle.setVisibility(beautyEffectEnabled && styleEnabled ? View.VISIBLE : View.INVISIBLE);
         }
     }
 

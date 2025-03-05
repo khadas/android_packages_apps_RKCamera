@@ -25,17 +25,32 @@ import android.graphics.Rect;
 public class RkFaceData {
     private static final Log.Tag TAG = new Log.Tag("RkFaceData");
 
-    HardwareBuffer inHardwareBuffer;
-    int width;
-    int height;
-    int smooth;
-    int faceWhitening;
-    int faceSlim;
-    int eyeZoom;
-    int lipStick;
-    int blusher;
+    private HardwareBuffer inHardwareBuffer;
+    public int width;
+    public int height;
+    public int bfcMode;
+    //face
+    public int smooth;
+    public int faceWhitening;
+    public int faceSlim;
+    public int eyeZoom;
+    public int lipStick;
+    public int blusher;
+    //style
+    public int styleMode;
+    public int saturation;
+    public int contrast;
+    public int brightness;
+    public int temperature;
+    //face det
     public int faceNum;
     public Rect faceRect;
+
+    public RkFaceData(HardwareBuffer inHardwareBuffer, int width, int height) {
+        this.inHardwareBuffer = inHardwareBuffer;
+        this.width = width;
+        this.height = height;
+    }
 
     public RkFaceData(HardwareBuffer inHardwareBuffer,
             int width, int height, int smooth, int faceWhitening,
@@ -51,6 +66,42 @@ public class RkFaceData {
         this.blusher = blusher;
     }
 
+    public RkFaceData(HardwareBuffer inHardwareBuffer,
+            int width, int height, int styleMode, int saturation,
+            int contrast, int brightness, int temperature) {
+        this.inHardwareBuffer = inHardwareBuffer;
+        this.width = width;
+        this.height = height;
+        this.styleMode = styleMode;
+        this.saturation = saturation;
+        this.contrast = contrast;
+        this.brightness = brightness;
+        this.temperature = temperature;
+    }
+
+    public RkFaceData(HardwareBuffer inHardwareBuffer,
+            int width, int height, int bfcMode,
+            int smooth, int faceWhitening, int faceSlim,
+            int eyeZoom, int lipStick, int blusher,
+            int styleMode, int saturation, int contrast,
+            int brightness, int temperature) {
+        this.inHardwareBuffer = inHardwareBuffer;
+        this.width = width;
+        this.height = height;
+        this.bfcMode = bfcMode;
+        this.smooth = smooth;
+        this.faceWhitening = faceWhitening;
+        this.faceSlim = faceSlim;
+        this.eyeZoom = eyeZoom;
+        this.lipStick = lipStick;
+        this.blusher = blusher;
+        this.styleMode = styleMode;
+        this.saturation = saturation;
+        this.contrast = contrast;
+        this.brightness = brightness;
+        this.temperature = temperature;
+    }
+
     public HardwareBuffer getInHardwareBuffer() {
         return inHardwareBuffer;
     }
@@ -60,7 +111,6 @@ public class RkFaceData {
     }
 
     public int getWidth() {
-        Log.d(TAG, "width: " + width);
         return width;
     }
 
@@ -74,6 +124,14 @@ public class RkFaceData {
 
     public void setHeight(int height) {
         this.height = height;
+    }
+
+    public int getBfcMode() {
+        return bfcMode;
+    }
+
+    public void setBfcMode(int bfcMode) {
+        this.bfcMode = bfcMode;
     }
 
     public int getSmooth() {
@@ -119,8 +177,64 @@ public class RkFaceData {
     public int getBlusher() {
         return blusher;
     }
+
     public void setBlusher(int blusher) {
         this.blusher = blusher;
     }
 
+    public int getStyleMode() {
+        return styleMode;
+    }
+
+    public void setStyleMode(int styleMode) {
+        this.styleMode = styleMode;
+    }
+
+    public int getSaturation() {
+        return saturation;
+    }
+
+    public void setSaturation(int saturation) {
+        this.saturation = saturation;
+    }
+
+    public int getContrast() {
+        return contrast;
+    }
+
+    public void setContrast(int contrast) {
+        this.contrast = contrast;
+    }
+
+    public int getBrightness() {
+        return brightness;
+    }
+
+    public void setBrightness(int brightness) {
+        this.brightness = brightness;
+    }
+
+    public int getTemperature() {
+        return temperature;
+    }
+
+    public void setTemperature(int temperature) {
+        this.temperature = temperature;
+    }
+
+    public int getFaceNum() {
+        return faceNum;
+    }
+
+    public void setFaceNum(int faceNum) {
+        this.faceNum = faceNum;
+    }
+
+    public Rect getFaceRect() {
+        return faceRect;
+    }
+
+    public void setFaceRect(Rect faceRect) {
+        this.faceRect = faceRect;
+    }
 }

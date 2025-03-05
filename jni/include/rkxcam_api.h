@@ -88,6 +88,7 @@ typedef enum _rkxcam_module
     RKXCAM_MODULE_AI_SNR  = 109,      /* AI single-image noise reduction */
 	RKXCAM_MODULE_AI_FCDET= 110,	  /* AI face detect */
 	RKXCAM_MODULE_AI_HDGST= 111,	  /* AI hand gesture */
+    RKXCAM_MODULE_AI_GAZE = 112,	  /* AI gaze estimation */
     RKXCAM_MODULE_AI_MAX,             /* please DO NOT use this item! */
 
     /* Mixture Modules, better performance for a specific scene */
@@ -382,7 +383,9 @@ typedef struct _rkxcam_dmr_cfg
 typedef enum _rkxcam_bfc_mode_E {
     RKXCAM_BFC_MODE_FACE_VIDEO   = 0,
     RKXCAM_BFC_MODE_FACE_PICTURE = 1,
-    RKXCAM_BFC_MODE_STYLE_FILTER = 2
+    RKXCAM_BFC_MODE_STYLE_FILTER = 2,
+    RKXCAM_BFC_MODE_FACE_VIDEO_STYLE_FILTER   = 3,
+    RKXCAM_BFC_MODE_FACE_PICTURE_STYLE_FILTER = 4
 } rkxcam_bfc_mode;
 
 typedef enum _rkxcam_bfc_style_E {
@@ -439,6 +442,15 @@ typedef struct _rkxcam_bfc_cfg
 
     uint32_t                aReservedData[1];           // reserved for future use
 } rkxcam_bfc_cfg;
+
+/* AI gaze configuration */
+typedef struct _rkxcam_gaze_cfg
+{
+    uint32_t                bEnableGaze;                 // [0, (1)]
+    float                   CamerMat[9];                 // camera matrix
+    float                   DistCoeffs[5];               // distortion matrix
+    uint32_t                aReservedData[1];            // reserved for future use
+} rkxcam_gaze_cfg;
 
 /* AI single-image noise reduction */
 typedef struct _rkxcam_snr_cfg

@@ -71,7 +71,6 @@ import com.android.camera.hardware.HardwareSpec;
 import com.android.camera.hardware.HeadingSensor;
 import com.android.camera.jni.RkCameraAlgoJNI;
 import com.android.camera.model.RkFaceData;
-import com.android.camera.model.RkStyleData;
 import com.android.camera.model.RkHandData;
 import com.android.camera.module.ModuleController;
 import com.android.camera.one.OneCamera;
@@ -397,9 +396,10 @@ public class CaptureModule extends CameraModule implements
     private TextureView mTextureView;
     private SurfaceView mOverlayView;
     private OverSurfaceView mOverSurfaceView;
-    private boolean mBeautyFaceInitDone = false;
-    private boolean mBeautyEffectEnabled;
-    private boolean mBeautyFaceEnabled;
+    private boolean mBfcInitDone = false;
+    private boolean mBeautyEffectEnabled = false;
+    private boolean mBeautyFaceEnabled = false;
+    private boolean mStyleEnabled = false;
     private boolean mFaceDetEnabled = false;
     private boolean mFaceFocusEnabled = false;
     private boolean mFaceDetInitDone = false;
@@ -411,12 +411,15 @@ public class CaptureModule extends CameraModule implements
     private int mFaceEyeZoom;
     private int mFaceLipStick;
     private int mFaceBlusher;
+    private int mStyleMode;
     private HardwareBuffer mOutHardwareBuffer;
-    private SurfaceHolder mSurfaceHolderolder;
+    private SurfaceHolder mSurfaceHolder;
     public static final int MSG_UPDATE_OVERLAY_PREVIEW = 0;
     private static final int RKXCAM_BFC_MODE_FACE_VIDEO = 0;
     private static final int RKXCAM_BFC_MODE_FACE_PICTURE = 1;
     private static final int RKXCAM_BFC_MODE_STYLE_FILTER = 2;
+    private static final int RKXCAM_BFC_MODE_FACE_VIDEO_STYLE_FILTER = 3;
+    private static final int RKXCAM_BFC_MODE_FACE_PICTURE_STYLE_FILTER = 4;
     private RkCameraAlgoJNI mRkCameraAlgoJNI;
     private int bfcNum = 0;
     private Bitmap mBfcBitmap;
@@ -434,6 +437,8 @@ public class CaptureModule extends CameraModule implements
                             SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_EFFECT_ENABLED);
                     mBeautyFaceEnabled = mSettingsManager.getBoolean(
                             SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
+                    mStyleEnabled = mSettingsManager.getBoolean(
+                            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
                     mFaceSmooth = mSettingsManager.getInteger(
                         SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_SMOOTH);
                     mFaceWhitening = mSettingsManager.getInteger(
@@ -452,6 +457,8 @@ public class CaptureModule extends CameraModule implements
                             SettingsManager.SCOPE_GLOBAL, Keys.KEY_FACE_FOCUS_ENABLED);
                     mHandGstEnabled = mSettingsManager.getBoolean(
                             SettingsManager.SCOPE_GLOBAL, Keys.KEY_OK_TAKE_PICTURE);
+                    mStyleMode = mSettingsManager.getInteger(
+                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_MODE);
                     String messageButton = String.format("mFaceDetEnabled:%b, mFaceFocusEnabled:%b, mHandGstEnabled:%b",
                                            mFaceDetEnabled, mFaceFocusEnabled, mHandGstEnabled);
 
@@ -461,27 +468,38 @@ public class CaptureModule extends CameraModule implements
                     if (mBeautyEffectEnabled) {
                         HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
                         mOutHardwareBuffer = inHardwareBuffer;
-                        if (mBeautyFaceEnabled && !mBeautyFaceInitDone) {
-                            mBeautyFaceInitDone = mRkCameraAlgoJNI.native_init_face(mContext.getFilesDir().getPath(),
+                        if ((mBeautyFaceEnabled || mStyleEnabled) && !mBfcInitDone) {
+                            mBfcInitDone = mRkCameraAlgoJNI.native_init_bfc(mContext.getFilesDir().getPath(),
                                     inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
                         }
 
                         if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
                             mTextureView.setVisibility(View.INVISIBLE);
                             mOverlayView.setVisibility(View.VISIBLE);
-                            if (mBeautyFaceEnabled && mBeautyFaceInitDone) {
-                                RkFaceData rkFaceData = new RkFaceData(inHardwareBuffer,
-                                        inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
-                                        mFaceSmooth, mFaceWhitening, mFaceSlim, mFaceEyeZoom, mFaceLipStick, mFaceBlusher);
-                                //Log.d(TAG, "native_proc_face start");
-                                mOutHardwareBuffer = mRkCameraAlgoJNI.native_proc_face(rkFaceData);
-                                rkFaceData = null;
+                                                        if (mBfcInitDone) {
+                                RkFaceData rkBfcData = new RkFaceData(inHardwareBuffer,
+                                        inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), -1,
+                                        mFaceSmooth, mFaceWhitening, mFaceSlim,
+                                        mFaceEyeZoom, mFaceLipStick, mFaceBlusher,
+                                        mStyleMode, 128, 128, 128, 128);
+                                if (mBeautyFaceEnabled &&!mStyleEnabled) {
+                                    rkBfcData.setBfcMode(RKXCAM_BFC_MODE_FACE_VIDEO);
+                                } else if (!mBeautyFaceEnabled && mStyleEnabled) {
+                                    rkBfcData.setBfcMode(RKXCAM_BFC_MODE_STYLE_FILTER);
+                                } else if (mBeautyFaceEnabled && mStyleEnabled) {
+                                    rkBfcData.setBfcMode(RKXCAM_BFC_MODE_FACE_VIDEO_STYLE_FILTER);
+                                }
+                                if (rkBfcData.getBfcMode() >= 0) {
+                                    //Log.d(TAG, "native_proc_bfc start");
+                                    mOutHardwareBuffer = mRkCameraAlgoJNI.native_proc_bfc(rkBfcData);
+                                    //Log.d(TAG, "native_proc_bfc done");
+                                }
                             }
 
                             //Log.d(TAG, "native_proc_face done");
                             mBfcBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
-                            if (mBfcBitmap != null && mSurfaceHolderolder != null) {
-                                Canvas canvas = mSurfaceHolderolder.lockHardwareCanvas();
+                            if (mBfcBitmap != null && mSurfaceHolder != null) {
+                                Canvas canvas = mSurfaceHolder.lockHardwareCanvas();
                                 if (canvas != null) {
                                     canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
                                     Matrix matrix = new Matrix();
@@ -514,7 +532,7 @@ public class CaptureModule extends CameraModule implements
                                     matrix.postTranslate(previewRect.left, translateY);
                                     canvas.drawBitmap(mBfcBitmap, matrix, null);
                                     //Log.d(TAG, "unlockCanvasAndPost");
-                                    mSurfaceHolderolder.unlockCanvasAndPost(canvas);
+                                    mSurfaceHolder.unlockCanvasAndPost(canvas);
                                 }
                             }
                         }
@@ -598,8 +616,8 @@ public class CaptureModule extends CameraModule implements
 
                             //Log.d(TAG, "native_proc_faceDetect done");
                             mFacedetBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
-                            if (mFacedetBitmap != null && mSurfaceHolderolder != null) {
-                                Canvas canvas = mSurfaceHolderolder.lockHardwareCanvas();
+                            if (mFacedetBitmap != null && mSurfaceHolder != null) {
+                                Canvas canvas = mSurfaceHolder.lockHardwareCanvas();
                                 if (canvas != null) {
                                     canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
                                     Matrix matrix = new Matrix();
@@ -619,7 +637,7 @@ public class CaptureModule extends CameraModule implements
                                     matrix.postTranslate((viewWidth - bitmapWidth * scale) / 2, (viewHeight - bitmapHeight * scale) / 2);
                                     canvas.drawBitmap(mFacedetBitmap, matrix, null);
                                     //Log.d(TAG, "unlockCanvasAndPost");
-                                    mSurfaceHolderolder.unlockCanvasAndPost(canvas);
+                                    mSurfaceHolder.unlockCanvasAndPost(canvas);
                                 }
                             }
 
@@ -662,8 +680,8 @@ public class CaptureModule extends CameraModule implements
 
                             Log.d(TAG, "native_proc_handGesture done");
                             mHandGstBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
-                            if (mHandGstBitmap != null && mSurfaceHolderolder != null) {
-                                Canvas canvas = mSurfaceHolderolder.lockHardwareCanvas();
+                            if (mHandGstBitmap != null && mSurfaceHolder != null) {
+                                Canvas canvas = mSurfaceHolder.lockHardwareCanvas();
                                 if (canvas != null) {
                                     canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
                                     Matrix matrix = new Matrix();
@@ -692,7 +710,7 @@ public class CaptureModule extends CameraModule implements
                                     matrix.postTranslate((viewWidth - bitmapWidth * scale) / 2, (viewHeight - bitmapHeight * scale) / 2);
                                     canvas.drawBitmap(mHandGstBitmap, matrix, null);
                                     //Log.d(TAG, "unlockCanvasAndPost");
-                                    mSurfaceHolderolder.unlockCanvasAndPost(canvas);
+                                    mSurfaceHolder.unlockCanvasAndPost(canvas);
                                 }
                             }
                         }
@@ -722,17 +740,17 @@ public class CaptureModule extends CameraModule implements
 
         @Override
         public void surfaceCreated(SurfaceHolder holder) {
-            mSurfaceHolderolder = holder;
+            mSurfaceHolder = holder;
         }
 
         @Override
         public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-            mSurfaceHolderolder = holder;
+            mSurfaceHolder = holder;
         }
 
         @Override
         public void surfaceDestroyed(SurfaceHolder holder) {
-            mSurfaceHolderolder = null;
+            mSurfaceHolder = null;
         }
     }
 
@@ -848,9 +866,9 @@ public class CaptureModule extends CameraModule implements
         if (mOverlayView == null) {
             mOverlayView = mAppController.getCameraAppUI().getOverlayView();
             mOverSurfaceView = new OverSurfaceView(mContext);
-            mSurfaceHolderolder = mOverlayView.getHolder();
-            if (mSurfaceHolderolder != null) {
-                mSurfaceHolderolder.addCallback(mOverSurfaceView);
+            mSurfaceHolder = mOverlayView.getHolder();
+            if (mSurfaceHolder != null) {
+                mSurfaceHolder.addCallback(mOverSurfaceView);
             }
         }
         guard.stop();
@@ -1243,7 +1261,7 @@ public class CaptureModule extends CameraModule implements
 
         mCameraHandler.removeCallbacksAndMessages(null);
         mCameraHandler.getLooper().quitSafely();
-        mRkCameraAlgoJNI.native_destroy_face();
+        mRkCameraAlgoJNI.native_destroy_bfc();
         mRkCameraAlgoJNI.native_destroy_faceDetect();
         mRkCameraAlgoJNI.native_destroy_handGesture();
     }

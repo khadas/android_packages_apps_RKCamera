@@ -210,22 +210,16 @@ public class FaceBeautyOptions extends FrameLayout {
             }
         }
         if ("smooth".equals(tag)) {
-            Log.d(TAG, "Smooth button clicked");
             mSmoothSeekBar.setVisibility(View.VISIBLE);
         } else if ("facewhitening".equals(tag)) {
-            Log.d(TAG, "Whiten button clicked");
             mWhiteningSeekBar.setVisibility(View.VISIBLE);
         } else if ("faceslim".equals(tag)) {
-            Log.d(TAG, "faceslim button clicked");
             mFaceSlimSeekBar.setVisibility(View.VISIBLE);
         } else if ("eyezoom".equals(tag)) {
-            Log.d(TAG, "eyezoom button clicked: " + tag);
             mEyeZoomSeekBar.setVisibility(View.VISIBLE);
         } else if ("lipstick".equals(tag)) {
-            Log.d(TAG, "lipstick button clicked: " + tag);
             mLipStickSeekBar.setVisibility(View.VISIBLE);
         } else if ("blusher".equals(tag)) {
-            Log.d(TAG, "blusher button clicked: " + tag);
             mBlusherSeekBar.setVisibility(View.VISIBLE);
         }
     }

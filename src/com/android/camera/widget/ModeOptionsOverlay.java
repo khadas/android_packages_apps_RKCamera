@@ -56,9 +56,11 @@ public class ModeOptionsOverlay extends FrameLayout
 
     private ModeOptions mModeOptions;
     private FaceBeautyOptions mFaceBeautyOptions;
+    private StyleOptions mStyleOptions;
     // need a reference to set the onClickListener and fix the layout gravity on orientation change
     private LinearLayout mModeOptionsToggle;
     private LinearLayout mFaceBeautyOptionsToggle;
+    private LinearLayout mStyleOptionsToggle;
     private FrameLayout mFaceBeautySeekBarLayout;
     // need a reference to fix the rotation on orientation change
     private ImageView mThreeDots;
@@ -136,6 +138,14 @@ public class ModeOptionsOverlay extends FrameLayout
                 closeFaceBeautyOptions();
             }
         });
+        mStyleOptions = (StyleOptions) findViewById(R.id.style_options);
+        mStyleOptions.setClickable(true);
+        mStyleOptions.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                closeStyleOptions();
+            }
+        });
         mModeOptionsToggle = (LinearLayout) findViewById(R.id.mode_options_toggle);
         mModeOptionsToggle.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -148,10 +158,20 @@ public class ModeOptionsOverlay extends FrameLayout
             @Override
             public void onClick(View v) {
                 mFaceBeautyOptions.animateVisible();
+                mStyleOptionsToggle.setVisibility(View.INVISIBLE);
+            }
+        });
+        mStyleOptionsToggle = (LinearLayout) findViewById(R.id.style_options_toggle);
+        mStyleOptionsToggle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                mStyleOptions.animateVisible();
+                mFaceBeautyOptionsToggle.setVisibility(View.INVISIBLE);
             }
         });
         mModeOptions.setViewToShowHide(mModeOptionsToggle);
         mFaceBeautyOptions.setViewToShowHide(mFaceBeautyOptionsToggle);
+        mStyleOptions.setViewToShowHide(mStyleOptionsToggle);
         mModeOptionsToggle.setVisibility(View.GONE);
 
         mModeOptionsScreenEffects = (ModeOptionsScreenEffects) findViewById(R.id.mode_options_screen);
@@ -186,6 +206,7 @@ public class ModeOptionsOverlay extends FrameLayout
     public void onPreviewTouched(MotionEvent ev) {
         closeModeOptions();
         closeFaceBeautyOptions();
+        closeStyleOptions();
         closeFaceBeautySeekBar();
     }
 
@@ -193,6 +214,7 @@ public class ModeOptionsOverlay extends FrameLayout
     public void onShutterButtonClick() {
         closeModeOptions();
         closeFaceBeautyOptions();
+        closeStyleOptions();
         closeFaceBeautySeekBar();
     }
 
@@ -211,6 +233,7 @@ public class ModeOptionsOverlay extends FrameLayout
         // TODO Auto-generated method stub
         closeModeOptions();
         closeFaceBeautyOptions();
+        closeStyleOptions();
         closeFaceBeautySeekBar();
     }
 
@@ -222,9 +245,11 @@ public class ModeOptionsOverlay extends FrameLayout
     public boolean onBackPressed() {
         if (mModeOptions.getVisibility() == View.VISIBLE ||
                 mModeOptionsScreenEffects.getVisibility() == View.VISIBLE ||
-                mFaceBeautyOptions.getVisibility() == View.VISIBLE) {
+                mFaceBeautyOptions.getVisibility() == View.VISIBLE ||
+                mStyleOptions.getVisibility() == View.VISIBLE) {
             closeModeOptions();
             closeFaceBeautyOptions();
+            closeStyleOptions();
             closeFaceBeautySeekBar();
             return true;
         }
@@ -248,6 +273,12 @@ public class ModeOptionsOverlay extends FrameLayout
 
     public void closeFaceBeautyOptions() {
         mFaceBeautyOptions.animateHidden();
+        mFaceBeautyOptionsToggle.setVisibility(View.VISIBLE);
+    }
+
+    public void closeStyleOptions() {
+        mStyleOptions.animateHidden();
+        mStyleOptionsToggle.setVisibility(View.VISIBLE);
     }
 
     public void closeFaceBeautySeekBar() {

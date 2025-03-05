@@ -18,13 +18,14 @@ package com.android.camera.jni;
 
 import android.hardware.HardwareBuffer;
 import com.android.camera.model.RkFaceData;
-import com.android.camera.model.RkStyleData;
 import com.android.camera.model.RkHandData;
 
 public class RkCameraAlgoJNI {
-    public native boolean native_init_face(String rkxcamModelsPath, int width, int height);
+    public native boolean native_init_bfc(String rkxcamModelsPath, int width, int height);
 
-    public native boolean native_destroy_face();
+    public native HardwareBuffer native_proc_bfc(RkFaceData RkFaceData);
+
+    public native boolean native_destroy_bfc();
 
     public native HardwareBuffer native_proc_face(RkFaceData RkFaceData);
 

@@ -1092,6 +1092,19 @@
     <string name="rkxcam_models_path">/sdcard/RKCamera/models</string>
     <string name="pref_beauty_effect_title">Beauty Effect</string>
     <string name="pref_beauty_face_title">Beauty Face</string>
-    <string name="pref_beauty_filter_title">Beauty Filter</string>
+    <string name="pref_beauty_style_title">Beauty Filter</string>
+    <string name="style_gray">Gray</string>
+    <string name="style_softcold">SoftCold</string>
+    <string name="style_vibrantcold">VibrantCold</string>
+    <string name="style_richcold">RichCold</string>
+    <string name="style_softwarm">SoftWarm</string>
+    <string name="style_vibrantwarm">VibrantWarm</string>
+    <string name="style_richwarm">RichWarm</string>
+    <string name="style_hazy">Hazy</string>
+    <string name="style_cartoon">Cartoon</string>
+    <string name="style_pixel">Pixel</string>
+    <string name="style_emboss">Emboss</string>
+    <string name="style_sketch">Sketch</string>
+    <string name="style_crystal">Crystal</string>
     <!-- rkxcam -->
  </resources>

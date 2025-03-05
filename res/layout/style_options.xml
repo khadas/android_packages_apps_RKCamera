@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2025 Rockchip Electronics S.LSI Co. LTD
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+-->
+
+<com.android.camera.widget.StyleOptions
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:camera="http://schemas.android.com/apk/res/com.android.camera2"
+    android:id="@+id/style_options"
+    android:layout_width="@dimen/mode_options_height"
+    android:layout_height="match_parent"
+    android:layout_gravity="right"
+    android:visibility="invisible"
+    android:background="#00000000" >
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:background="#00000000">
+        <com.android.camera.ui.TopRightWeightedLayout
+            android:id="@+id/style_options_buttons"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:visibility="visible"
+            android:background="@null"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:alpha="0.0" >
+            <Button
+                android:id="@+id/style_gray"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="gray"
+                android:background="@drawable/ic_btn_style_mode"
+                android:textColor="#FFFFFFFF"
+                android:text="@string/style_gray"/>
+            <Button
+                android:id="@+id/style_softcold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="softcold"
+                android:background="@drawable/ic_btn_style_mode"
+                android:textColor="#FFFFFFFF"
+                android:text="@string/style_softcold" />
+            <Button
+                android:id="@+id/style_vibrantcold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="vibrantcold"
+                android:background="@drawable/ic_btn_style_mode"
+                android:textColor="#FFFFFFFF"
+                android:text="@string/style_vibrantcold" />
+            <Button
+                android:id="@+id/style_richcold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="richcold"
+                android:background="@drawable/ic_btn_style_mode"
+                android:textColor="#FFFFFFFF"
+                android:text="@string/style_richcold" />
+            <Button
+                android:id="@+id/style_softwarm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="softwarm"
+                android:background="@drawable/ic_btn_style_mode"
+                android:textColor="#FFFFFFFF"
+                android:text="@string/style_softwarm" />
+            <Button
+                android:id="@+id/style_vibrantwarm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="vibrantwarm"
+                android:background="@drawable/ic_btn_style_mode"
+                android:textColor="#FFFFFFFF"
+                android:text="@string/style_vibrantwarm" />
+            <Button
+                android:id="@+id/style_richwarm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="richwarm"
+                android:background="@drawable/ic_btn_style_mode"
+                android:textColor="#FFFFFFFF"
+                android:text="@string/style_richwarm" />
+            <Button
+                android:id="@+id/style_hazy"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="hazy"
+                android:background="@drawable/ic_btn_style_mode"
+                android:textColor="#FFFFFFFF"
+                android:text="@string/style_hazy" />
+            <Button
+                android:id="@+id/style_cartoon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="cartoon"
+                android:background="@drawable/ic_btn_style_mode"
+                android:textColor="#FFFFFFFF"
+                android:text="@string/style_cartoon" />
+            <Button
+                android:id="@+id/style_pixel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="pixel"
+                android:background="@drawable/ic_btn_style_mode"
+                android:textColor="#FFFFFFFF"
+                android:text="@string/style_pixel" />
+            <Button
+                android:id="@+id/style_emboss"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="emboss"
+                android:background="@drawable/ic_btn_style_mode"
+                android:textColor="#FFFFFFFF"
+                android:text="@string/style_emboss" />
+            <Button
+                android:id="@+id/style_sketch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="sketch"
+                android:background="@drawable/ic_btn_style_mode"
+                android:textColor="#FFFFFFFF"
+                android:text="@string/style_sketch" />
+            <Button
+                android:id="@+id/style_crystal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:tag="crystal"
+                android:background="@drawable/ic_btn_style_mode"
+                android:textColor="#FFFFFFFF"
+                android:text="@string/style_crystal" />
+        </com.android.camera.ui.TopRightWeightedLayout>
+    </LinearLayout>
+</com.android.camera.widget.StyleOptions>
