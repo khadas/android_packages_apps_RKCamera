@@ -19,6 +19,7 @@ package com.android.camera.jni;
 import android.hardware.HardwareBuffer;
 import com.android.camera.model.RkFaceData;
 import com.android.camera.model.RkStyleData;
+import com.android.camera.model.RkHandData;
 
 public class RkCameraAlgoJNI {
     public native boolean native_init_face(String rkxcamModelsPath, int width, int height);
@@ -33,6 +34,10 @@ public class RkCameraAlgoJNI {
     public native boolean native_destroy_faceDetect();
 
     public native HardwareBuffer native_proc_faceDetect(RkFaceData RkFaceData);
+
+    public native boolean native_init_handGesture(String rkxcamModelsPath, int width, int height);
+    public native HardwareBuffer native_proc_handGesture(RkHandData RkHandData);
+    public native boolean native_destroy_handGesture();
 
     public RkCameraAlgoJNI() {
         getClassLoader();

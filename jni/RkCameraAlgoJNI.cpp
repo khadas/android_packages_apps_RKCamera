@@ -15,6 +15,7 @@
  */
 
 #include "RkCameraAlgoJNI.h"
+#include <cutils/properties.h>
 
 using namespace std;
 
@@ -40,6 +41,14 @@ rkxcam_imgbuf_info &mSrcFaceDetBufInfo = mProcFaceDetParams.stSrcImgInfos[0];
 rkxcam_imgbuf_info &mDstFaceDetBufInfo = mProcFaceDetParams.stDstImgInfos[0];
 rkxcam_fcdet_cfg *mConfigFaceDet = nullptr;
 
+/* AI_HDGST */
+rkxcam_context mContextHandGst = 0;
+rkxcam_init_params mInitHandGstParams;
+rkxcam_proc_params mProcHandGstParams;
+rkxcam_imgbuf_info &mSrcHandGstBufInfo = mProcHandGstParams.stSrcImgInfos[0];
+rkxcam_imgbuf_info &mDstHandGstBufInfo = mProcHandGstParams.stDstImgInfos[0];
+rkxcam_hdgst_cfg *mConfigHandGst = nullptr;
+
 rkxcam_bfc_style_attr mStyleAttr;
 const char *mModelsPath = nullptr;
 android::sp<android::GraphicBuffer> mFaceGraphicBuffer;
@@ -51,6 +60,11 @@ android::sp<android::GraphicBuffer> mFaceDetGraphicBuffer;
 AHardwareBuffer* mFaceDetOutBuffer;
 void* mFaceDetOutVirtualAddress;
 int mFaceDetOutFd;
+
+android::sp<android::GraphicBuffer> mHandGstGraphicBuffer;
+AHardwareBuffer* mHandGstOutBuffer;
+void* mHandGstOutVirtualAddress;
+int mHandGstOutFd;
 
 int nProcIdx = 0;
 
@@ -69,26 +83,28 @@ struct fields_t {
     jfieldID    rect_top;
     jfieldID    rect_right;
     jfieldID    rect_bottom;
+    jfieldID    inHandHardwareBuffer;
+    jfieldID    handwidth;
+    jfieldID    handheight;
+    jfieldID    handNum;
+    jfieldID    handGsture;
     jmethodID   rect_constructor;
 };
 
 static fields_t fields;
 
-void saveNV12ToFile(void* outAddress, int width, int height, const std::string& filePath) {
-    size_t ySize = width * height;
-    size_t uvSize = width * height / 2;
+void saveNV12ToFile(void* outAddress, int width, int height, const char *filename) {
+    FILE* fp =NULL;
 
-    std::ofstream outFile(filePath, std::ios::out | std::ios::binary);
-    if (!outFile) {
-        LOGE("Failed to open file:%s", filePath.c_str());
-        return;
+    fp = fopen(filename, "wb+");
+    if (fp != NULL) {
+        fwrite((char*)outAddress,1,width*height*1.5,fp);
+        fclose(fp);
+        ALOGI("Write success YUV data to %s",filename);
+    } else {
+        ALOGE("Create %s failed(%d, %s)",filename,fp, strerror(errno));
     }
-
-    outFile.write(reinterpret_cast<char*>(outAddress), ySize);
-    outFile.write(reinterpret_cast<char*>(outAddress) + ySize, uvSize);
-
-    outFile.close();
-    LOGD("File saved successfully:%s", filePath.c_str());
+    LOGD("File saved successfully:%s", filename);
 }
 
 void convertNV12ToNV21(void* outVirtualAddress, int width, int height) {
@@ -517,7 +533,6 @@ JNIEXPORT jobject JNICALL native_proc_faceDetect(JNIEnv * env, jobject thiz, job
     int ret = -1;
 
     jclass clazz = env->GetObjectClass(rkFaceData);
-
     jclass rectClazz = env->FindClass("android/graphics/Rect");
     jclass mRectClass = (jclass) env->NewGlobalRef(rectClazz);
 
@@ -658,6 +673,226 @@ JNIEXPORT jboolean JNICALL native_destroy_faceDetect(JNIEnv * env, jobject thiz)
     return true;
 }
 
+JNIEXPORT jboolean JNICALL native_init_handGesture(JNIEnv * env, jobject thiz, jstring modelsPath, jint width, jint height)
+{
+    LOGD("native_init_handGesture");
+    const char *models_Path = nullptr;
+    models_Path = env->GetStringUTFChars(modelsPath, 0);
+    int ret = -1;
+    //ret = rkxcam_set_cache_path(mContextHandGst, mModelsPath, 1);
+    ret = rkxcam_set_cache_path(mContextHandGst, models_Path, 2);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_set_cache_path() Face %d, Please check the API parameters!\n", ret);
+        return false;
+    }
+
+    mHandGstGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_YCrCb_420_SP,
+            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+    if (mHandGstGraphicBuffer->initCheck() != android::NO_ERROR) {
+        LOGE("Failed to create GraphicBuffer");
+        return false;
+    }
+    mHandGstOutBuffer = AHardwareBuffer_from_GraphicBuffer(mHandGstGraphicBuffer.get());
+    if (mHandGstOutBuffer == nullptr) {
+        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+        return false;
+    }
+    mHandGstOutFd = AHardwareBuffer_getNativeHandle(mHandGstOutBuffer)->data[0];
+    AHardwareBuffer_Desc outDesc;
+    AHardwareBuffer_describe(mHandGstOutBuffer, &outDesc);
+    LOGD("native_init_face out buffer width is : %d, buffer height is : %d", outDesc.width, outDesc.height);
+    int outResult = AHardwareBuffer_lock(mHandGstOutBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &mHandGstOutVirtualAddress);
+    if (outResult != 0) {
+        LOGE("Failed to lock hardware buffer");
+        return false;
+    }
+
+    mInitHandGstParams.nInitFlag = RKXCAM_FLAG_DEFAULT;
+    mInitHandGstParams.nExtenFlag = 0;
+    int order = 0;
+    mInitHandGstParams.aModPipeOrder[order] = RKXCAM_MODULE_AI_HDGST;
+    mInitHandGstParams.nModNumInPipe = 1;
+    LOGD("rkxcam_init faceDet");
+    ret = rkxcam_init(&mContextHandGst, &mInitHandGstParams);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_init() face %d, Please check the API parameters!\n", ret);
+        return false;
+    }
+
+    mConfigHandGst = (rkxcam_hdgst_cfg *)rkxcam_get_default_cfg(mContextHandGst, 0, RKXCAM_MODULE_AI_HDGST);
+    mConfigHandGst->bEnableHDGST = 1;
+    rkxcam_set_default_cfg(mConfigHandGst, RKXCAM_MODULE_AI_HDGST);
+    mConfigHandGst->bDrawLines     = 1;
+    mConfigHandGst->nLineThickness = 4;
+    mConfigHandGst->nLineColor     = 0x0000FF;
+
+    LOGD("native_init_handGesture success");
+    return true;
+}
+
+JNIEXPORT jobject JNICALL native_proc_handGesture(JNIEnv * env, jobject thiz, jobject rkHandData) {
+    LOGD("native_proc_handGesture");
+    int ret = -1;
+
+    jclass clazz = env->GetObjectClass(rkHandData);
+    //jfieldID handRect_field = env->GetFieldID(clazz, "handRect", "Landroid/graphics/Rect;");
+
+    jclass rectClazz = env->FindClass("android/graphics/Rect");
+    jclass mRectClass = (jclass) env->NewGlobalRef(rectClazz);
+
+    jobject rect = env->NewObject(mRectClass, fields.rect_constructor);
+
+    int width = env->GetIntField(rkHandData, fields.handwidth);
+    int height = env->GetIntField(rkHandData, fields.handheight);
+    int handNum = env->GetIntField(rkHandData, fields.handNum);
+    int handGsture = env->GetIntField(rkHandData, fields.handGsture);
+    LOGD("handNum: %d, handGsture(%d)", handNum, handGsture);
+
+    //get in AHardwareBuffer
+    jobject inHardwareBufferObj = env->GetObjectField(rkHandData, fields.inHandHardwareBuffer);
+    AHardwareBuffer* inBuffer = AHardwareBuffer_fromHardwareBuffer(env, inHardwareBufferObj);
+    if (inBuffer == nullptr) {
+        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+        return nullptr;
+    }
+    //get in fd
+    LOGE("in AHardwareBuffer_getNativeHandle start");
+    int inFd = AHardwareBuffer_getNativeHandle(inBuffer)->data[0];
+    LOGE("in AHardwareBuffer_getNativeHandle done");
+    //get in address
+    void* inVirtualAddress;
+    LOGE("in AHardwareBuffer_lock start");
+    int inResult = AHardwareBuffer_lock(inBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &inVirtualAddress);
+    LOGE("in AHardwareBuffer_lock done");
+    if (inResult != 0) {
+        LOGE("Failed to lock hardware buffer");
+        return nullptr;
+    }
+
+    //get out fd
+    //get out address
+    LOGD("inFd:%d, ouFd:%d,inVirtualAddress: %p, outVirtualAddress:%p", inFd, mHandGstOutFd, inVirtualAddress, mHandGstOutVirtualAddress);
+
+    mSrcHandGstBufInfo.nColorSpace = RKXCAM_CLR_SPC_YUV_709_FULL;
+    mSrcHandGstBufInfo.nPixFmt = RKXCAM_IMG_FMT_NV12;
+    mSrcHandGstBufInfo.nPixWid = width;
+    mSrcHandGstBufInfo.nPixHgt = height;
+    mSrcHandGstBufInfo.nEleDepth = 8;
+    mSrcHandGstBufInfo.nAlignment = 1;
+    mSrcHandGstBufInfo.nPlaneNum = 2;
+    mSrcHandGstBufInfo.aWidStrides[0] = width;
+    mSrcHandGstBufInfo.aWidStrides[1] = width / 2;
+    mSrcHandGstBufInfo.aHgtStrides[0] = height;
+    mSrcHandGstBufInfo.aHgtStrides[1] = height / 2;
+    mSrcHandGstBufInfo.nFdValue = inFd;
+    mSrcHandGstBufInfo.nFdIndex++;
+    mSrcHandGstBufInfo.nBufferSize = width * height * 3 /2;
+    mSrcHandGstBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(inVirtualAddress);
+    mSrcHandGstBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(inVirtualAddress) +
+            width * height;
+    rkxcam_query(NULL, RKXCAM_QUERY_IMG_BUF_INFO, sizeof(rkxcam_imgbuf_info), &mSrcHandGstBufInfo);
+    memcpy(&mDstHandGstBufInfo, &mSrcHandGstBufInfo, sizeof(rkxcam_imgbuf_info));
+
+    mDstHandGstBufInfo.nFdValue = mHandGstOutFd;
+    mDstHandGstBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(mHandGstOutVirtualAddress);
+    mDstHandGstBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(mHandGstOutVirtualAddress) +
+        width * height;
+
+    mProcHandGstParams.nSrcImgNum = 1;
+    mProcHandGstParams.nDstImgNum = 1;
+    mProcHandGstParams.nProcIdx = nProcIdx;
+    nProcIdx++;
+    mProcHandGstParams.bEnablePropControl = 0;
+    mProcHandGstParams.bEnableSliderControl = 0;
+
+    //std::string inFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nProcIdx - 1) + "_in_nv12.yuv";
+    bool  dump_en = property_get_bool("vendor.rkxcam.dumpenable", false);
+    LOGD(" dump_en:%d", dump_en);
+    if (dump_en && nProcIdx < 5) {
+        char filename[128];
+        filename[0] = 0x00;
+        sprintf(filename, "/sdcard/RKCamera/pictures/rkxcam_handGesture_in_%dx%d_%d_nv12.yuv", width, height, nProcIdx-1);
+        LOGD("inFilePath:%s", filename);
+        saveNV12ToFile(inVirtualAddress, width, height, filename);
+    }
+
+    LOGD("rkxcam_proc nProcIdx:%d", nProcIdx);
+
+    ret = rkxcam_proc(mContextHandGst, &mProcHandGstParams);
+    LOGD("rkxcam_proc mContextHandGst ret:%d", ret);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_proc() face %d, Please check the API parameters!\n", ret);
+        return nullptr;
+    }
+    LOGI("Hand num: %d\n", mConfigHandGst->nHandNum);
+    for (uint32_t i = 0; i < mConfigHandGst->nHandNum; i++) {
+        LOGI("HandRectnum: %d: [x=%d, y=%d, w=%d, h=%d], handGsture(%d).\n", i,
+            mConfigHandGst->aHandRect[i].x, mConfigHandGst->aHandRect[i].y,
+            mConfigHandGst->aHandRect[i].w, mConfigHandGst->aHandRect[i].h,
+            mConfigHandGst->aHandGsture);
+    }
+
+    handNum = mConfigHandGst->nHandNum;
+    handGsture = mConfigHandGst->aHandGsture[0];
+    env->SetIntField(rkHandData, fields.handNum, handNum);
+    env->SetIntField(rect, fields.rect_left, mConfigHandGst->aHandRect[0].x);
+    env->SetIntField(rect, fields.rect_top, mConfigHandGst->aHandRect[0].y);
+    env->SetIntField(rect, fields.rect_right, (mConfigHandGst->aHandRect[0].x+mConfigHandGst->aHandRect[0].w));
+    env->SetIntField(rect, fields.rect_bottom, (mConfigHandGst->aHandRect[0].x+mConfigHandGst->aHandRect[0].h));
+    //env->SetObjectField(rkHandData, handRect_field, rect);
+    env->SetIntField(rkHandData, fields.handGsture, handGsture);
+
+    LOGD("wpzz ======== nProcIdx:%d", nProcIdx);
+    if (dump_en && nProcIdx < 5) {
+        char filename[128];
+        filename[0] = 0x00;
+        sprintf(filename, "/sdcard/RKCamera/pictures/rkxcam_handGesture_out_%dx%d_%d_nv12.yuv", width, height, nProcIdx-1);
+        LOGD("outFilePath:%s", filename);
+        saveNV12ToFile(mHandGstOutVirtualAddress, width, height, filename);
+    }
+
+    convertNV12ToNV21(mHandGstOutVirtualAddress, width, height);
+    AHardwareBuffer_unlock(inBuffer, nullptr);
+    //AHardwareBuffer_release(inBuffer);
+
+    env->DeleteLocalRef(rect);
+    if (mRectClass != NULL) {
+        env->DeleteGlobalRef(mRectClass);
+        mRectClass = NULL;
+    }
+
+    return AHardwareBuffer_toHardwareBuffer(env, mHandGstOutBuffer);
+}
+
+JNIEXPORT jboolean JNICALL native_destroy_handGesture(JNIEnv * env, jobject thiz) {
+    LOGD("native_destroy_handGesture");
+    int ret = rkxcam_deinit(mContextHandGst);
+    if (ret) {
+        LOGE("Failed to call rkxcam_deinit() face %d\n", ret);
+        return 0;
+    }
+    mContextHandGst = NULL;
+    if (mSrcHandGstBufInfo.aPlaneAddrs[0] != NULL) {
+        free(mSrcHandGstBufInfo.aPlaneAddrs[0]);
+        mSrcHandGstBufInfo.aPlaneAddrs[0] = NULL;
+    }
+    if (mSrcHandGstBufInfo.aPlaneAddrs[1] != NULL) {
+        free(mSrcHandGstBufInfo.aPlaneAddrs[1]);
+        mSrcHandGstBufInfo.aPlaneAddrs[1] = NULL;
+    }
+    if (mDstHandGstBufInfo.aPlaneAddrs[0] != NULL) {
+        free(mDstHandGstBufInfo.aPlaneAddrs[0]);
+        mDstHandGstBufInfo.aPlaneAddrs[0] = NULL;
+    }
+    if (mDstHandGstBufInfo.aPlaneAddrs[1] != NULL) {
+        free(mDstHandGstBufInfo.aPlaneAddrs[1]);
+        mDstHandGstBufInfo.aPlaneAddrs[1] = NULL;
+    }
+    mConfigHandGst = nullptr;
+    LOGD("native_destroy_handGesture success");
+    return true;
+}
+
 //======================================================================================
 
 static JNINativeMethod gMethods[] = {
@@ -670,6 +905,9 @@ static JNINativeMethod gMethods[] = {
     { "native_init_faceDetect", "(Ljava/lang/String;II)Z", (void*) native_init_faceDetect },
     { "native_proc_faceDetect", "(Lcom/android/camera/model/RkFaceData;)Landroid/hardware/HardwareBuffer;", (void*) native_proc_faceDetect },
     { "native_destroy_faceDetect", "()Z", (void*) native_destroy_faceDetect },
+    { "native_init_handGesture", "(Ljava/lang/String;II)Z", (void*) native_init_handGesture },
+    { "native_proc_handGesture", "(Lcom/android/camera/model/RkHandData;)Landroid/hardware/HardwareBuffer;", (void*) native_proc_handGesture },
+    { "native_destroy_handGesture", "()Z", (void*) native_destroy_handGesture },
 };
 
 struct field {
@@ -688,6 +926,7 @@ static inline jclass FindClassOrDie(JNIEnv* env, const char* class_name) {
 static inline jfieldID GetFieldIDOrDie(JNIEnv* env, jclass clazz, const char* field_name,
                                        const char* field_signature) {
     jfieldID res = env->GetFieldID(clazz, field_name, field_signature);
+    ALOGD("find field %s with signature %s", field_name, field_signature);
     LOG_ALWAYS_FATAL_IF(res == NULL, "Unable to find field %s with signature %s", field_name,
                         field_signature);
     return res;
@@ -721,6 +960,13 @@ static int registerFields(JNIEnv *env)
         { "android/graphics/Rect", "top", "I", &fields.rect_top },
         { "android/graphics/Rect", "right", "I", &fields.rect_right },
         { "android/graphics/Rect", "bottom", "I", &fields.rect_bottom },
+        { "com/android/camera/model/RkHandData", "inHardwareBuffer", "Landroid/hardware/HardwareBuffer;", &fields.inHandHardwareBuffer },
+        { "com/android/camera/model/RkHandData", "width", "I", &fields.handwidth },
+        { "com/android/camera/model/RkHandData", "height", "I", &fields.handheight },
+        { "com/android/camera/model/RkHandData", "handNum", "I", &fields.handNum },
+        { "com/android/camera/model/RkHandData", "handGsture", "I", &fields.handGsture },
+        //{ "com/android/camera/model/RkHandData", "handRect", "Landroid/graphics/Rect;", &fields.handRect },
+
     };
 
     find_fields(env, fields_to_find, NELEM(fields_to_find));

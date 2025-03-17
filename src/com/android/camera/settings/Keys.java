@@ -126,6 +126,7 @@ public class Keys {
     public static final String KEY_NEW_VIDEO_QUALITY_BACK = "pref_new_video_quality_back_key";
     public static final String KEY_NEW_VIDEO_QUALITY_FRONT = "pref_new_video_quality_front_key";
     public static final String KEY_TOUCH_TAKE_PICTURE = "pref_touch_take_picture";
+    public static final String KEY_OK_TAKE_PICTURE = "pref_ok_take_picture";
     public static final String KEY_WATERMARK_ENABLE = "pref_watermark_enable";
     public static final String KEY_WATERMARK_TIME_ENABLE = "pref_watermark_time_enable";
     public static final String KEY_WATERMARK_DEVICE_NAME_ENABLE = "pref_watermark_device_name_enable";
@@ -500,6 +501,10 @@ public class Keys {
         if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_BEAUTY_FACE_ENABLED))
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
                 KEY_BEAUTY_FACE_ENABLED);
+
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_OK_TAKE_PICTURE))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_OK_TAKE_PICTURE);
+
     }
 
     /** Helper functions for some defined keys. */
@@ -571,5 +576,11 @@ public class Keys {
         return settingsManager.getString(SettingsManager.SCOPE_GLOBAL,
                 KEY_WATERMARK_DEVICE_CUSTOM_TEXT);
     }
+
+    public static boolean isOkTakePictureEnable(SettingsManager settingsManager) {
+        return settingsManager.getBoolean(SettingsManager.SCOPE_GLOBAL,
+                KEY_OK_TAKE_PICTURE);
+    }
+
 }
 

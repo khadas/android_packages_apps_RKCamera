@@ -72,6 +72,7 @@ import com.android.camera.hardware.HeadingSensor;
 import com.android.camera.jni.RkCameraAlgoJNI;
 import com.android.camera.model.RkFaceData;
 import com.android.camera.model.RkStyleData;
+import com.android.camera.model.RkHandData;
 import com.android.camera.module.ModuleController;
 import com.android.camera.one.OneCamera;
 import com.android.camera.one.OneCamera.AutoFocusState;
@@ -402,6 +403,8 @@ public class CaptureModule extends CameraModule implements
     private boolean mFaceDetEnabled = false;
     private boolean mFaceFocusEnabled = false;
     private boolean mFaceDetInitDone = false;
+    private boolean mHandGstEnabled = false;
+    private boolean mHandGstInitDone = false;
     private int mFaceSmooth;
     private int mFaceWhitening;
     private int mFaceSlim;
@@ -418,7 +421,9 @@ public class CaptureModule extends CameraModule implements
     private int bfcNum = 0;
     private Bitmap mBfcBitmap;
     private Bitmap mFacedetBitmap;
+    private Bitmap mHandGstBitmap;
     private int mFramecount = 0;
+    private int mLastFramecount = 0;
 
     private Handler mPreviewOverlayHandler = new Handler() {
         @Override
@@ -445,10 +450,14 @@ public class CaptureModule extends CameraModule implements
                             SettingsManager.SCOPE_GLOBAL, Keys.KEY_FACE_DETECTION_ENABLED);
                     mFaceFocusEnabled = mSettingsManager.getBoolean(
                             SettingsManager.SCOPE_GLOBAL, Keys.KEY_FACE_FOCUS_ENABLED);
+                    mHandGstEnabled = mSettingsManager.getBoolean(
+                            SettingsManager.SCOPE_GLOBAL, Keys.KEY_OK_TAKE_PICTURE);
+                    String messageButton = String.format("mFaceDetEnabled:%b, mFaceFocusEnabled:%b, mHandGstEnabled:%b",
+                                           mFaceDetEnabled, mFaceFocusEnabled, mHandGstEnabled);
 
-                    if (mFramecount <=1)
-                        Log.i(TAG, "mFaceDetEnabled: " + mFaceDetEnabled + "mFaceFocusEnabled: " + mFaceFocusEnabled);
-
+                    //if (mFramecount <=1) {
+                        Log.d(TAG, messageButton);
+                    //}
                     if (mBeautyEffectEnabled) {
                         HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
                         mOutHardwareBuffer = inHardwareBuffer;
@@ -615,6 +624,81 @@ public class CaptureModule extends CameraModule implements
                             }
 
                         }
+                    }
+
+                    if (mHandGstEnabled) {
+                        HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
+                        mOutHardwareBuffer = inHardwareBuffer;
+                        if (!mHandGstInitDone) {
+                            Log.d(TAG, "native_init_handGesture start!");
+                            mHandGstInitDone = mRkCameraAlgoJNI.native_init_handGesture(mContext.getFilesDir().getPath(),
+                                    inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                        }
+                        if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
+                            mTextureView.setVisibility(View.INVISIBLE);
+                            mOverlayView.setVisibility(View.VISIBLE);
+
+                            Log.d(TAG, "native_proc_handGesture start!");
+                            if (mHandGstEnabled && mHandGstInitDone) {
+                                RkHandData rkHandData = new RkHandData(inHardwareBuffer,
+                                        inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                                mOutHardwareBuffer = mRkCameraAlgoJNI.native_proc_handGesture(rkHandData);
+                                String message = String.format("handNum:%d, handGsture =%d]",
+                                                                rkHandData.handNum, rkHandData.handGsture);
+                                Log.d(TAG, message);
+
+                                boolean isOK_picture = false;
+                                if ((rkHandData.handNum >=1) && (rkHandData.handGsture==18) && (mFramecount >= mLastFramecount+15)) {
+                                    isOK_picture = true;
+                                }
+                                if (isOK_picture) {
+                                    Log.d(TAG, "mLastFramecount: " + mLastFramecount);
+                                    onShutterButtonClick();
+                                    // record last picture framenum
+                                    mLastFramecount = mFramecount;
+                                }
+                                rkHandData = null;
+                            }
+
+                            Log.d(TAG, "native_proc_handGesture done");
+                            mHandGstBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
+                            if (mHandGstBitmap != null && mSurfaceHolderolder != null) {
+                                Canvas canvas = mSurfaceHolderolder.lockHardwareCanvas();
+                                if (canvas != null) {
+                                    canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
+                                    Matrix matrix = new Matrix();
+                                    int viewWidth = mOverlayView.getWidth();
+                                    int viewHeight = mOverlayView.getHeight();
+                                    int bitmapWidth = mHandGstBitmap.getWidth();
+                                    int bitmapHeight = mHandGstBitmap.getHeight();
+                                    float viewAspectRatio = (float) viewWidth / viewHeight;
+                                    float bitmapAspectRatio = (float) bitmapWidth / bitmapHeight;
+                                    float scale;
+                                    if (bitmapAspectRatio > viewAspectRatio) {
+                                        scale = (float) viewWidth / bitmapWidth;
+                                    } else {
+                                        scale = (float) viewHeight / bitmapHeight;
+                                    }
+                                    float centerX = bitmapWidth / 2f;
+                                    float centerY = bitmapHeight / 2f;
+                                    if (mCameraFacing != Facing.BACK) {
+                                        matrix.setScale(-1, 1, centerX, centerY);
+                                    }
+                                    int rotateDegree = mAppController.getOrientationManager().getDeviceOrientation()
+                                            .getDegrees();
+                                    Log.d(TAG, "rotateDegree: " + rotateDegree);
+                                    matrix.postRotate(rotateDegree, centerX, centerY);
+                                    matrix.postScale(scale, scale);
+                                    matrix.postTranslate((viewWidth - bitmapWidth * scale) / 2, (viewHeight - bitmapHeight * scale) / 2);
+                                    canvas.drawBitmap(mHandGstBitmap, matrix, null);
+                                    //Log.d(TAG, "unlockCanvasAndPost");
+                                    mSurfaceHolderolder.unlockCanvasAndPost(canvas);
+                                }
+                            }
+                        }
+                    } else {
+                        mTextureView.setVisibility(View.VISIBLE);
+                        mOverlayView.setVisibility(View.INVISIBLE);
                     }
 
                     break;
@@ -1161,6 +1245,7 @@ public class CaptureModule extends CameraModule implements
         mCameraHandler.getLooper().quitSafely();
         mRkCameraAlgoJNI.native_destroy_face();
         mRkCameraAlgoJNI.native_destroy_faceDetect();
+        mRkCameraAlgoJNI.native_destroy_handGesture();
     }
 
     @Override

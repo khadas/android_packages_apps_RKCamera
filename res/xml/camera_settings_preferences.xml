@@ -54,6 +54,12 @@
         android:key="pref_touch_take_picture"
         android:title="@string/pref_touch_take_picture_title" />
 
+    <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_switch_layout"
+        android:key="pref_ok_take_picture"
+        android:title="@string/pref_ok_take_picture_title" />
+
    <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_switch_layout"
