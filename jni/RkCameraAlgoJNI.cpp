@@ -86,6 +86,11 @@ struct fields_t {
     jmethodID   rect_constructor;
 };
 
+struct HardwareBufferInfo {
+    void* virtualAddress;
+    int fd;
+};
+
 static fields_t fields;
 
 void saveNV12ToFile(void* outAddress, int width, int height, const char *filename) {
@@ -102,6 +107,30 @@ void saveNV12ToFile(void* outAddress, int width, int height, const char *filenam
     LOGD("File saved successfully:%s", filename);
 }
 
+void saveRGBToFile(void* outAddress, int width, int height, const std::string& filePath) {
+    size_t rgbSize = width * height * 3;
+    std::ofstream outFile(filePath, std::ios::out | std::ios::binary);
+    if (!outFile) {
+        LOGE("Failed to open file: %s", filePath.c_str());
+        return;
+    }
+    outFile.write(reinterpret_cast<char*>(outAddress), rgbSize);
+    outFile.close();
+    LOGD("File saved successfully: %s", filePath.c_str());
+}
+
+void saveRGBAToFile(void* outAddress, int width, int height, const std::string& filePath) {
+    size_t rgbaSize = width * height * 4;
+    std::ofstream outFile(filePath, std::ios::out | std::ios::binary);
+    if (!outFile) {
+        LOGE("Failed to open file: %s", filePath.c_str());
+        return;
+    }
+    outFile.write(reinterpret_cast<char*>(outAddress), rgbaSize);
+    outFile.close();
+    LOGD("File saved successfully: %s", filePath.c_str());
+}
+
 void convertNV12ToNV21(void* outVirtualAddress, int width, int height) {
     int y_size = width * height;
     int uv_size = (width / 2) * (height / 2) * 2;
@@ -113,77 +142,138 @@ void convertNV12ToNV21(void* outVirtualAddress, int width, int height) {
     }
 }
 
-JNIEXPORT jboolean JNICALL native_init_bfc(JNIEnv * env, jobject thiz, jstring modelsPath, jint width, jint height)
-{
-    LOGD("native_init_bfc");
-    mModelsPath = env->GetStringUTFChars(modelsPath, 0);
-    int ret = -1;
-    //ret = rkxcam_set_cache_path(mContextBfc, mModelsPath, 1);
-    ret = rkxcam_set_cache_path(mContextBfc, mModelsPath, 2);
-    if (ret != 0) {
-        LOGE("Failed to call rkxcam_set_cache_path() Face %d, Please check the API parameters!\n", ret);
-        return false;
+void convertRGBA8888ToRGB888(AHardwareBuffer* srcBuffer, AHardwareBuffer* dstBuffer) {
+    AHardwareBuffer_Desc srcDesc;
+    AHardwareBuffer_describe(srcBuffer, &srcDesc);
+    void* srcData;
+    AHardwareBuffer_lock(srcBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &srcData);
+
+    AHardwareBuffer_Desc dstDesc;
+    AHardwareBuffer_describe(dstBuffer, &dstDesc);
+    void* dstData;
+    AHardwareBuffer_lock(dstBuffer, AHARDWAREBUFFER_USAGE_CPU_WRITE_OFTEN, -1, nullptr, &dstData);
+
+    uint32_t width = srcDesc.width;
+    uint32_t height = srcDesc.height;
+
+    for (uint32_t y = 0; y < height; y++) {
+        for (uint32_t x = 0; x < width; x++) {
+            uint8_t* srcPixel = static_cast<uint8_t*>(srcData) + (y * width + x) * 4;
+            uint8_t* dstPixel = static_cast<uint8_t*>(dstData) + (y * width + x) * 3;
+
+            dstPixel[0] = srcPixel[0]; // R
+            dstPixel[1] = srcPixel[1]; // G
+            dstPixel[2] = srcPixel[2]; // B
+        }
     }
 
-    mBfcGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_YCrCb_420_SP,
-            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
-    if (mBfcGraphicBuffer->initCheck() != android::NO_ERROR) {
-        LOGE("Failed to create GraphicBuffer");
-        return false;
+    AHardwareBuffer_unlock(srcBuffer, nullptr);
+    AHardwareBuffer_unlock(dstBuffer, nullptr);
+}
+
+void convertRGB888ToRGBA8888(AHardwareBuffer* srcBuffer, AHardwareBuffer* dstBuffer) {
+    AHardwareBuffer_Desc srcDesc;
+    AHardwareBuffer_describe(srcBuffer, &srcDesc);
+    void* srcData;
+    AHardwareBuffer_lock(srcBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &srcData);
+
+    AHardwareBuffer_Desc dstDesc;
+    AHardwareBuffer_describe(dstBuffer, &dstDesc);
+    void* dstData;
+    AHardwareBuffer_lock(dstBuffer, AHARDWAREBUFFER_USAGE_CPU_WRITE_OFTEN, -1, nullptr, &dstData);
+
+    uint32_t width = srcDesc.width;
+    uint32_t height = srcDesc.height;
+
+    for (uint32_t y = 0; y < height; y++) {
+        for (uint32_t x = 0; x < width; x++) {
+            uint8_t* srcPixel = static_cast<uint8_t*>(srcData) + (y * width + x) * 3;
+            uint8_t* dstPixel = static_cast<uint8_t*>(dstData) + (y * width + x) * 4;
+
+            dstPixel[0] = srcPixel[0]; // R
+            dstPixel[1] = srcPixel[1]; // G
+            dstPixel[2] = srcPixel[2]; // B
+            dstPixel[3] = 0xFF;        // A (不透明)
+        }
     }
-    mBfcOutBuffer = AHardwareBuffer_from_GraphicBuffer(mBfcGraphicBuffer.get());
-    if (mBfcOutBuffer == nullptr) {
-        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
-        return false;
+
+    AHardwareBuffer_unlock(srcBuffer, nullptr);
+    AHardwareBuffer_unlock(dstBuffer, nullptr);
+}
+
+HardwareBufferInfo getHardwareBufferInfo(AHardwareBuffer* buffer) {
+    HardwareBufferInfo info = {nullptr, -1};
+
+    LOGE("in AHardwareBuffer_getNativeHandle start");
+    const native_handle_t* handle = AHardwareBuffer_getNativeHandle(buffer);
+    if (handle) {
+        info.fd = handle->data[0];
+        LOGE("in AHardwareBuffer_getNativeHandle done");
+    } else {
+        LOGE("Failed to get native handle from hardware buffer");
+        return info;
     }
-    mBfcOutFd = AHardwareBuffer_getNativeHandle(mBfcOutBuffer)->data[0];
-    AHardwareBuffer_Desc outDesc;
-    AHardwareBuffer_describe(mBfcOutBuffer, &outDesc);
-    LOGD("native_init_bfc out buffer width is : %d, buffer height is : %d", outDesc.width, outDesc.height);
-    int outResult = AHardwareBuffer_lock(mBfcOutBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &mBfcOutVirtualAddress);
-    if (outResult != 0) {
+
+    AHardwareBuffer_Desc desc;
+    AHardwareBuffer_describe(buffer, &desc);
+    LOGE("in format:%d", desc.format);
+
+    LOGE("in AHardwareBuffer_lock start");
+    int result = AHardwareBuffer_lock(buffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &info.virtualAddress);
+    LOGE("in AHardwareBuffer_lock done");
+
+    if (result != 0) {
         LOGE("Failed to lock hardware buffer");
-        return false;
+        info.virtualAddress = nullptr;
+        info.fd = -1;
     }
 
-    mInitBfcParams.nInitFlag = RKXCAM_FLAG_DEFAULT;
-    mInitBfcParams.nExtenFlag = 0;
-    int order = 0;
-    mInitBfcParams.aModPipeOrder[order] = RKXCAM_MODULE_AI_BFC;
-    mInitBfcParams.nModNumInPipe = 1;
-    LOGD("native_init_bfc");
-    ret = rkxcam_init(&mContextBfc, &mInitBfcParams);
-    if (ret != 0) {
-        LOGE("Failed to call rkxcam_init() bfc %d, Please check the API parameters!\n", ret);
+    return info;
+}
+
+JNIEXPORT jlong JNICALL native_init(JNIEnv * env, jobject thiz, jstring modelsPath)
+{
+    LOGD("native_init");
+    RkCameraAlgoManager* rkCameraAlgoManager = new RkCameraAlgoManager(env->GetStringUTFChars(modelsPath, 0));
+    return reinterpret_cast<jlong>(rkCameraAlgoManager);
+}
+
+JNIEXPORT jboolean JNICALL native_init_bfc(JNIEnv * env, jobject thiz, jlong nativeHandle)
+{
+    LOGD("native_init_bfc nativeHandle:%lld", nativeHandle);
+    RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
+    if(!rkCameraAlgoManager->initBfc()) {
+        LOGE("native_init_bfc failed");
         return false;
     }
     LOGD("native_init_bfc success");
     return true;
 }
 
-JNIEXPORT jobject JNICALL native_proc_bfc(JNIEnv * env, jobject thiz, jobject rkFaceData) {
-    LOGD("native_proc_face");
+JNIEXPORT jobject JNICALL native_proc_bfc(JNIEnv * env, jobject thiz, jlong nativeHandle, jobject rkFaceData) {
+    LOGD("native_proc_face nativeHandle:%lld", nativeHandle);
+    RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
     int ret = -1;
     jclass clazz = env->GetObjectClass(rkFaceData);
     jfieldID inHardwareBufferField = env->GetFieldID(clazz, "inHardwareBuffer", "Landroid/hardware/HardwareBuffer;");
-    jfieldID widthField = env->GetFieldID(clazz, "width", "I");
-    jfieldID heightField = env->GetFieldID(clazz, "height", "I");
-    jfieldID bfcModeField = env->GetFieldID(clazz, "bfcMode", "I");
+    int width = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "width", "I"));
+    int height = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "height", "I"));
+    rkxcam_img_fmt format = static_cast<rkxcam_img_fmt>(env->GetIntField(rkFaceData, env->GetFieldID(clazz, "format", "I")));
+    rkxcam_clr_spc color = static_cast<rkxcam_clr_spc>(env->GetIntField(rkFaceData, env->GetFieldID(clazz, "color", "I")));
+    rkxcam_bfc_mode bfcMode = static_cast<rkxcam_bfc_mode>(env->GetIntField(rkFaceData, env->GetFieldID(clazz, "bfcMode", "I")));
     //face
-    jfieldID smoothField = env->GetFieldID(clazz, "smooth", "I");
-    jfieldID faceWhiteningField = env->GetFieldID(clazz, "faceWhitening", "I");
-    jfieldID faceSlimField = env->GetFieldID(clazz, "faceSlim", "I");
-    jfieldID eyeZoomField = env->GetFieldID(clazz, "eyeZoom", "I");
-    jfieldID lipStickField = env->GetFieldID(clazz, "lipStick", "I");
-    jfieldID blusherField = env->GetFieldID(clazz, "blusher", "I");
+    int smooth = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "smooth", "I"));
+    int faceWhitening = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "faceWhitening", "I"));
+    int faceSlim = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "faceSlim", "I"));
+    int eyeZoom = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "eyeZoom", "I"));
+    int lipStick = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "lipStick", "I"));
+    int blusher = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "blusher", "I"));
     //style
-    jfieldID styleModeField = env->GetFieldID(clazz, "styleMode", "I");
-    jfieldID saturationField = env->GetFieldID(clazz, "saturation", "I");
-    jfieldID contrastField = env->GetFieldID(clazz, "contrast", "I");
-    jfieldID brightnessField = env->GetFieldID(clazz, "brightness", "I");
-    jfieldID temperatureField = env->GetFieldID(clazz, "temperature", "I");
-    int width = env->GetIntField(rkFaceData, widthField);
-    int height = env->GetIntField(rkFaceData, heightField);
+    rkxcam_bfc_style styleMode = static_cast<rkxcam_bfc_style>(env->GetIntField(rkFaceData, env->GetFieldID(clazz, "styleMode", "I")));
+    int saturation = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "saturation", "I"));
+    int contrast = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "contrast", "I"));
+    int brightness = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "brightness", "I"));
+    int temperature = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "temperature", "I"));
 
     //get in AHardwareBuffer
     jobject inHardwareBufferObj = env->GetObjectField(rkFaceData, inHardwareBufferField);
@@ -192,297 +282,81 @@ JNIEXPORT jobject JNICALL native_proc_bfc(JNIEnv * env, jobject thiz, jobject rk
         LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
         return nullptr;
     }
-    //get in fd
-    LOGE("in AHardwareBuffer_getNativeHandle start");
-    int inFd = AHardwareBuffer_getNativeHandle(inBuffer)->data[0];
-    LOGE("in AHardwareBuffer_getNativeHandle done");
-    //get in address
-    void* inVirtualAddress;
-    LOGE("in AHardwareBuffer_lock start");
-    int inResult = AHardwareBuffer_lock(inBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &inVirtualAddress);
-    LOGE("in AHardwareBuffer_lock done");
-    if (inResult != 0) {
-        LOGE("Failed to lock hardware buffer");
-        return nullptr;
-    }
+    HardwareBufferInfo inInfo = getHardwareBufferInfo(inBuffer);
+    AHardwareBuffer* inRgbBuffer = nullptr;
+    android::sp<android::GraphicBuffer> inRgbGraphicBuffer = nullptr;
 
-    //get out fd
-    //get out address
-
-    LOGD("inFd:%d, ouFd:%d,inVirtualAddress: %p, outVirtualAddress:%p", inFd, mBfcOutFd, inVirtualAddress, mBfcOutVirtualAddress);
-
-    mConfigBfc = (rkxcam_bfc_cfg *)rkxcam_get_default_cfg(mContextBfc, 0, RKXCAM_MODULE_AI_BFC);
-    mConfigBfc->bEnableBFC = 1;
-    rkxcam_bfc_mode bfcMode = static_cast<rkxcam_bfc_mode>(env->GetIntField(rkFaceData, bfcModeField));
-    mConfigBfc->eMode = bfcMode;
-
-    mFaceAttr.nBlusher = env->GetIntField(rkFaceData, blusherField);
-    mFaceAttr.nEyeZoom = env->GetIntField(rkFaceData, eyeZoomField);
-    mFaceAttr.nFaceSlim = env->GetIntField(rkFaceData, faceSlimField);
-    mFaceAttr.nFaceWhitening = env->GetIntField(rkFaceData, faceWhiteningField);
-    mFaceAttr.nLipstick = env->GetIntField(rkFaceData, lipStickField);
-    mFaceAttr.nSmooth = env->GetIntField(rkFaceData, smoothField);
-    mConfigBfc->sFaceAttr = mFaceAttr;
-
-    rkxcam_bfc_style styleMode = static_cast<rkxcam_bfc_style>(env->GetIntField(rkFaceData, styleModeField));
-    mStyleAttr.eStyle = styleMode;
-    mStyleAttr.nSaturation = env->GetIntField(rkFaceData, saturationField);
-    mStyleAttr.nContrast = env->GetIntField(rkFaceData, contrastField);
-    mStyleAttr.nBrightness = env->GetIntField(rkFaceData, brightnessField);
-    mStyleAttr.nTemperature = env->GetIntField(rkFaceData, temperatureField);
-    mConfigBfc->sStyleAttr = mStyleAttr;
-
-    mSrcBfcBufInfo.nColorSpace = RKXCAM_CLR_SPC_YUV_709_FULL;
-    mSrcBfcBufInfo.nPixFmt = RKXCAM_IMG_FMT_NV12;
-    mSrcBfcBufInfo.nPixWid = width;
-    mSrcBfcBufInfo.nPixHgt = height;
-    mSrcBfcBufInfo.nEleDepth = 8;
-    mSrcBfcBufInfo.nAlignment = 1;
-    mSrcBfcBufInfo.nPlaneNum = 2;
-    mSrcBfcBufInfo.aWidStrides[0] = width;
-    mSrcBfcBufInfo.aWidStrides[1] = width / 2;
-    mSrcBfcBufInfo.aHgtStrides[0] = height;
-    mSrcBfcBufInfo.aHgtStrides[1] = height / 2;
-    mSrcBfcBufInfo.nFdValue = inFd;
-    mSrcBfcBufInfo.nFdIndex++;
-    mSrcBfcBufInfo.nBufferSize = width * height * 3 /2;
-    mSrcBfcBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(inVirtualAddress);
-    mSrcBfcBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(inVirtualAddress) +
-            width * height;
-    rkxcam_query(NULL, RKXCAM_QUERY_IMG_BUF_INFO, sizeof(rkxcam_imgbuf_info), &mSrcBfcBufInfo);
-    memcpy(&mDstBfcBufInfo, &mSrcBfcBufInfo, sizeof(rkxcam_imgbuf_info));
-
-    mDstBfcBufInfo.nFdValue = mBfcOutFd;
-    mDstBfcBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(mBfcOutVirtualAddress);
-    mDstBfcBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(mBfcOutVirtualAddress) +
-        width * height;
-
-    mProcBfcParams.nSrcImgNum = 1;
-    mProcBfcParams.nDstImgNum = 1;
-    mProcBfcParams.nProcIdx = nProcIdx;
-    nProcIdx++;
-    mProcBfcParams.bEnablePropControl = 0;
-    mProcBfcParams.bEnableSliderControl = 0;
-
-    /*std::string inFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nProcIdx - 1) + "_in_bfc_nv12.yuv";
-    LOGD("inFilePath:%s", inFilePath.c_str());
-    saveNV12ToFile(inVirtualAddress, width, height, inFilePath);*/
-
-    ret = rkxcam_proc(mContextBfc, &mProcBfcParams);
-    LOGD("rkxcam_proc mContextBfc ret:%d", ret);
-    if (ret != 0) {
-        LOGE("Failed to call rkxcam_proc() face %d, Please check the API parameters!\n", ret);
-        return nullptr;
-    }
-
-    /*std::string faceFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nProcIdx - 1) + "_out_bfc_nv12.yuv";
-    LOGD("faceFilePath:%s", faceFilePath.c_str());
-    saveNV12ToFile(mBfcOutVirtualAddress, width, height, faceFilePath);*/
-    convertNV12ToNV21(mBfcOutVirtualAddress, width, height);
-    AHardwareBuffer_unlock(inBuffer, nullptr);
-    //AHardwareBuffer_release(inBuffer);
-    return AHardwareBuffer_toHardwareBuffer(env, mBfcOutBuffer);
-}
-
-
-JNIEXPORT jboolean JNICALL native_destroy_bfc(JNIEnv * env, jobject thiz) {
-    LOGD("native_destroy_bfc");
-    int ret = rkxcam_deinit(mContextBfc);
-    if (ret) {
-        LOGE("Failed to call rkxcam_deinit() face %d\n", ret);
-        return 0;
-    }
-    mContextBfc = NULL;
-    if (mSrcBfcBufInfo.aPlaneAddrs[0] != NULL) {
-        free(mSrcBfcBufInfo.aPlaneAddrs[0]);
-        mSrcBfcBufInfo.aPlaneAddrs[0] = NULL;
-    }
-    if (mSrcBfcBufInfo.aPlaneAddrs[1] != NULL) {
-        free(mSrcBfcBufInfo.aPlaneAddrs[1]);
-        mSrcBfcBufInfo.aPlaneAddrs[1] = NULL;
-    }
-    if (mDstBfcBufInfo.aPlaneAddrs[0] != NULL) {
-        free(mDstBfcBufInfo.aPlaneAddrs[0]);
-        mDstBfcBufInfo.aPlaneAddrs[0] = NULL;
-    }
-    if (mDstBfcBufInfo.aPlaneAddrs[1] != NULL) {
-        free(mDstBfcBufInfo.aPlaneAddrs[1]);
-        mDstBfcBufInfo.aPlaneAddrs[1] = NULL;
-    }
-    mConfigBfc = nullptr;
-    LOGD("native_destroy_bfc success");
-    return true;
-}
-
-/*JNIEXPORT jboolean JNICALL native_init_style(JNIEnv * env, jobject thiz, jstring modelsPath)
-{
-    LOGD("native_init_style");
-    mModelsPath = env->GetStringUTFChars(modelsPath, 0);
-    int ret = -1;
-    ret = rkxcam_set_cache_path(mContextStyle, mModelsPath, 2);
-    if (ret != 0) {
-        LOGE("Failed to call rkxcam_set_cache_path() style %d, Please check the API parameters!\n", ret);
-        return false;
-    }
-    mInitStyleParams.nInitFlag = RKXCAM_FLAG_DEFAULT;
-    mInitStyleParams.nExtenFlag = 0;
-    int order = 0;
-    mInitStyleParams.aModPipeOrder[order] = RKXCAM_MODULE_AI_BFC;
-    mInitStyleParams.nModNumInPipe = 1;
-    LOGD("rkxcam_init style");
-    ret = rkxcam_init(&mContextStyle, &mInitStyleParams);
-    if (ret != 0) {
-        LOGE("Failed to call rkxcam_init() style %d, Please check the API parameters!\n", ret);
-        return false;
-    }
-    mConfigStyle = (rkxcam_bfc_cfg *)rkxcam_get_default_cfg(mContextStyle, 0, RKXCAM_MODULE_AI_BFC);
-    mConfigStyle->bEnableBFC = 1;
-    mConfigStyle->eMode = RKXCAM_BFC_MODE_STYLE_FILTER;
-    LOGD("native_init_style success");
-    return true;
-}
-
-JNIEXPORT jobject JNICALL native_proc_style(JNIEnv * env, jobject thiz, jobject rkStyleData) {
-    LOGD("native_proc_style");
-    int ret = -1;
-    jclass clazz = env->GetObjectClass(rkStyleData);
-    jfieldID inHardwareBufferField = env->GetFieldID(clazz, "inHardwareBuffer", "Landroid/hardware/HardwareBuffer;");
-    jfieldID widthField = env->GetFieldID(clazz, "width", "I");
-    jfieldID heightField = env->GetFieldID(clazz, "height", "I");
-    jfieldID styleModeField = env->GetFieldID(clazz, "styleMode", "I");
-    jfieldID saturationField = env->GetFieldID(clazz, "saturation", "I");
-    jfieldID contrastField = env->GetFieldID(clazz, "contrast", "I");
-    jfieldID brightnessield = env->GetFieldID(clazz, "brightness", "I");
-    jfieldID temperatureField = env->GetFieldID(clazz, "temperature", "I");
-    int width = env->GetIntField(rkStyleData, widthField);
-    int height = env->GetIntField(rkStyleData, heightField);
-
-    //get in AHardwareBuffer
-    jobject inHardwareBufferObj = env->GetObjectField(rkStyleData, inHardwareBufferField);
-    AHardwareBuffer* inBuffer = AHardwareBuffer_fromHardwareBuffer(env, inHardwareBufferObj);
-    if (inBuffer == nullptr) {
-        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
-        return nullptr;
-    }
-    //get in fd
-    int inFd = AHardwareBuffer_getNativeHandle(inBuffer)->data[0];
-    //get in address
-    void* inVirtualAddress;
-    AHardwareBuffer_Desc inDesc;
-    AHardwareBuffer_describe(inBuffer, &inDesc);
-    //LOGD("in buffer width is : %d, buffer height is : %d", inDesc.width, inDesc.height);
-    int inResult = AHardwareBuffer_lock(inBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_RARELY, -1, nullptr, &inVirtualAddress);
-    if (inResult != 0) {
-        LOGE("Failed to lock hardware buffer");
-        return nullptr;
+    if (format == RKXCAM_IMG_FMT_RGB) {
+        inRgbGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_RGB_888,
+            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+        if (inRgbGraphicBuffer->initCheck() != android::NO_ERROR) {
+            LOGE("Failed to create GraphicBuffer");
+            return nullptr;
+        }
+        inRgbBuffer = AHardwareBuffer_from_GraphicBuffer(inRgbGraphicBuffer.get());
+        if (inRgbBuffer == nullptr) {
+            LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+            return nullptr;
+        }
+        convertRGBA8888ToRGB888(inBuffer, inRgbBuffer);
+        inInfo = getHardwareBufferInfo(inRgbBuffer);
     }
 
     //get out AHardwareBuffer
-    //HAL_PIXEL_FORMAT_YCrCb_420_SP --- NV21
-    android::sp<android::GraphicBuffer> graphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_YCrCb_420_SP,
-            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
-    AHardwareBuffer* outBuffer = AHardwareBuffer_from_GraphicBuffer(graphicBuffer.get());
+    android::sp<android::GraphicBuffer> outGraphicBuffer = new android::GraphicBuffer(width, height,
+        format == RKXCAM_IMG_FMT_RGB ? HAL_PIXEL_FORMAT_RGB_888 : HAL_PIXEL_FORMAT_YCrCb_420_SP,
+        GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+    if (outGraphicBuffer->initCheck() != android::NO_ERROR) {
+        LOGE("Failed to create GraphicBuffer");
+        return nullptr;
+    }
+    AHardwareBuffer* outBuffer = AHardwareBuffer_from_GraphicBuffer(outGraphicBuffer.get());
     if (outBuffer == nullptr) {
         LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
         return nullptr;
     }
-    //get out fd
-    int outFd = AHardwareBuffer_getNativeHandle(outBuffer)->data[0];
-    //get out address
-    void* outVirtualAddress;
-    AHardwareBuffer_Desc outDesc;
-    AHardwareBuffer_describe(outBuffer, &outDesc);
-    //LOGD("in buffer width is : %d, buffer height is : %d", outDesc.width, outDesc.height);
-    int outResult = AHardwareBuffer_lock(outBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_RARELY, -1, nullptr, &outVirtualAddress);
-    if (outResult != 0) {
-        LOGE("Failed to lock hardware buffer");
+    HardwareBufferInfo outInfo = getHardwareBufferInfo(outBuffer);
+
+    LOGD("inFd:%d, ouFd:%d,inVirtualAddress: %p, outVirtualAddress:%p", inInfo.fd, outInfo.fd, inInfo.virtualAddress, outInfo.virtualAddress);
+    RkBfcData rkBfcData(inInfo.virtualAddress, inInfo.fd, outInfo.virtualAddress, outInfo.fd,
+            width, height, format, color, bfcMode,
+            smooth, faceWhitening, faceSlim, eyeZoom, lipStick, blusher,
+            styleMode, saturation, contrast, brightness, temperature);
+    if(!rkCameraAlgoManager->procBfc(rkBfcData)) {
+        LOGE("native_proc_bfc failed");
         return nullptr;
     }
-    LOGD("inFd:%d, ouFd:%d,inVirtualAddress: %p, outVirtualAddress:%p", inFd, outFd, inVirtualAddress, outVirtualAddress);
 
-    rkxcam_bfc_style style = static_cast<rkxcam_bfc_style>(env->GetIntField(rkStyleData, styleModeField));
-    mStyleAttr.eStyle = style;
-    mStyleAttr.nSaturation = env->GetIntField(rkStyleData, saturationField);
-    mStyleAttr.nContrast = env->GetIntField(rkStyleData, contrastField);
-    mStyleAttr.nBrightness = env->GetIntField(rkStyleData, brightnessield);
-    mStyleAttr.nTemperature = env->GetIntField(rkStyleData, temperatureField);
-    mConfigStyle->sStyleAttr = mStyleAttr;
-
-    mSrcStyleBufInfo.nColorSpace = RKXCAM_CLR_SPC_YUV_709_FULL;
-    mSrcStyleBufInfo.nPixFmt = RKXCAM_IMG_FMT_NV12;
-    mSrcStyleBufInfo.nPixWid = width;
-    mSrcStyleBufInfo.nPixHgt = height;
-    mSrcStyleBufInfo.nEleDepth = 8;
-    mSrcStyleBufInfo.nAlignment = 1;
-    mSrcStyleBufInfo.nPlaneNum = 2;
-    mSrcStyleBufInfo.aWidStrides[0] = width;
-    mSrcStyleBufInfo.aWidStrides[1] = width / 2;
-    mSrcStyleBufInfo.aHgtStrides[0] = height;
-    mSrcStyleBufInfo.aHgtStrides[1] = height / 2;
-    mSrcStyleBufInfo.nFdValue = inFd;
-    mSrcStyleBufInfo.nFdIndex++;
-    mSrcStyleBufInfo.nBufferSize = width * height * 3 /2;
-    mSrcStyleBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(inVirtualAddress);
-    mSrcStyleBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(inVirtualAddress) +
-            width * height;
-    rkxcam_query(NULL, RKXCAM_QUERY_IMG_BUF_INFO, sizeof(rkxcam_imgbuf_info), &mSrcStyleBufInfo);
-    memcpy(&mDstStyleBufInfo, &mSrcStyleBufInfo, sizeof(rkxcam_imgbuf_info));
-
-    mDstStyleBufInfo.nFdValue = outFd;
-    mDstStyleBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(outVirtualAddress);
-    mDstStyleBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(outVirtualAddress) +
-        width * height;
-
-    mProcStyleParams.nSrcImgNum = 1;
-    mProcStyleParams.nDstImgNum = 1;
-    mProcStyleParams.nProcIdx = nProcIdx;
-    nProcIdx++;
-    mProcStyleParams.bEnablePropControl = 0;
-    mProcStyleParams.bEnableSliderControl = 0;
-
-    std::string inFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nProcIdx - 1) + "_in_nv12.yuv";
-    LOGD("inFilePath:%s", inFilePath.c_str());
-    saveNV12ToFile(inVirtualAddress, width, height, inFilePath);
-
-    ret = rkxcam_proc(mContextStyle, &mProcStyleParams);
-    LOGD("rkxcam_proc mContextStyle ret:%d", ret);
-    if (ret != 0) {
-        LOGE("Failed to call rkxcam_proc() style %d, Please check the API parameters!\n", ret);
-        return nullptr;
+    if (format == RKXCAM_IMG_FMT_RGB) {
+        android::sp<android::GraphicBuffer> outRgbaGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_RGBA_8888,
+            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+        if (outRgbaGraphicBuffer->initCheck() != android::NO_ERROR) {
+            LOGE("Failed to create GraphicBuffer");
+            return nullptr;
+        }
+        AHardwareBuffer* outRgbaBuffer = AHardwareBuffer_from_GraphicBuffer(outRgbaGraphicBuffer.get());
+        if (outRgbaBuffer == nullptr) {
+            LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+            return nullptr;
+        }
+        convertRGB888ToRGBA8888(outBuffer, outRgbaBuffer);
+        return AHardwareBuffer_toHardwareBuffer(env, outRgbaBuffer);
     }
-    convertNV12ToNV21(outVirtualAddress, width, height);
+
     return AHardwareBuffer_toHardwareBuffer(env, outBuffer);
 }
 
 
-JNIEXPORT jboolean JNICALL native_destroy_style(JNIEnv * env, jobject thiz) {
-    LOGD("native_destroy_style");
-    int ret = rkxcam_deinit(mContextStyle);
-    if (ret) {
-        LOGE("Failed to call rkxcam_deinit() style %d\n", ret);
-        return 0;
+JNIEXPORT jboolean JNICALL native_destroy_bfc(JNIEnv * env, jobject thiz, long nativeHandle) {
+    LOGD("native_destroy_bfc");
+    RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
+    if(!rkCameraAlgoManager->destroyBfc()) {
+        LOGE("native_destroy_bfc failed");
+        return false;
     }
-    mContextStyle = NULL;
-    if (mSrcStyleBufInfo.aPlaneAddrs[0] != NULL) {
-        free(mSrcStyleBufInfo.aPlaneAddrs[0]);
-        mSrcStyleBufInfo.aPlaneAddrs[0] = NULL;
-    }
-    if (mSrcStyleBufInfo.aPlaneAddrs[1] != NULL) {
-        free(mSrcStyleBufInfo.aPlaneAddrs[1]);
-        mSrcStyleBufInfo.aPlaneAddrs[1] = NULL;
-    }
-    if (mDstStyleBufInfo.aPlaneAddrs[0] != NULL) {
-        free(mDstStyleBufInfo.aPlaneAddrs[0]);
-        mDstStyleBufInfo.aPlaneAddrs[0] = NULL;
-    }
-    if (mDstStyleBufInfo.aPlaneAddrs[1] != NULL) {
-        free(mDstStyleBufInfo.aPlaneAddrs[1]);
-        mDstStyleBufInfo.aPlaneAddrs[1] = NULL;
-    }
-    mConfigStyle = nullptr;
-    LOGD("native_destroy_style success");
+    LOGD("native_destroy_bfc success");
     return true;
-}*/
+}
 
 JNIEXPORT jboolean JNICALL native_init_faceDetect(JNIEnv * env, jobject thiz, jstring modelsPath, jint width, jint height)
 {
@@ -906,18 +780,28 @@ JNIEXPORT jboolean JNICALL native_destroy_handGesture(JNIEnv * env, jobject thiz
     return true;
 }
 
+JNIEXPORT jboolean JNICALL native_exit(JNIEnv * env, jobject thiz, long nativeHandle) {
+    LOGD("native_exit");
+    RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
+    delete rkCameraAlgoManager;
+    LOGD("native_exit success");
+    return true;
+}
+
 //======================================================================================
 
 static JNINativeMethod gMethods[] = {
-    { "native_init_bfc", "(Ljava/lang/String;II)Z", (void*) native_init_bfc },
-    { "native_proc_bfc", "(Lcom/android/camera/model/RkFaceData;)Landroid/hardware/HardwareBuffer;", (void*) native_proc_bfc },
-    { "native_destroy_bfc", "()Z", (void*) native_destroy_bfc },
+    { "native_init", "(Ljava/lang/String;)J", (void*) native_init },
+    { "native_init_bfc", "(J)Z", (void*) native_init_bfc },
+    { "native_proc_bfc", "(JLcom/android/camera/model/RkFaceData;)Landroid/hardware/HardwareBuffer;", (void*) native_proc_bfc },
+    { "native_destroy_bfc", "(J)Z", (void*) native_destroy_bfc },
     { "native_init_faceDetect", "(Ljava/lang/String;II)Z", (void*) native_init_faceDetect },
     { "native_proc_faceDetect", "(Lcom/android/camera/model/RkFaceData;)Landroid/hardware/HardwareBuffer;", (void*) native_proc_faceDetect },
     { "native_destroy_faceDetect", "()Z", (void*) native_destroy_faceDetect },
     { "native_init_handGesture", "(Ljava/lang/String;II)Z", (void*) native_init_handGesture },
     { "native_proc_handGesture", "(Lcom/android/camera/model/RkHandData;)Landroid/hardware/HardwareBuffer;", (void*) native_proc_handGesture },
     { "native_destroy_handGesture", "()Z", (void*) native_destroy_handGesture },
+    { "native_exit", "(J)Z", (void*) native_exit }
 };
 
 struct field {
@@ -1017,7 +901,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* reserved) {
     }
     assert(env != NULL);
 
-    const char* kClassName = "com/android/camera/jni/RkCameraAlgoJNI";
+    const char* kClassName = "com/android/camera/jni/RkCameraAlgoManager";
     ret = registerNativeMethods(env, kClassName, gMethods,
         sizeof(gMethods) / sizeof(gMethods[0]));
 

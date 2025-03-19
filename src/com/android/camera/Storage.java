@@ -21,14 +21,21 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.ColorSpace;
+import android.graphics.ColorSpace.Named;
+import android.graphics.PixelFormat;
 import android.graphics.Point;
+import android.hardware.HardwareBuffer;
 import android.location.Location;
+import android.media.Image;
+import android.media.ImageReader;
 import android.net.Uri;
 import android.os.Environment;
 import android.os.StatFs;
 import android.provider.MediaStore.Images.Media;
 import android.util.LruCache;
 import android.graphics.Canvas;
+import android.view.Surface;
 import android.view.View;
 import android.os.Build;
 
@@ -37,6 +44,8 @@ import com.android.camera.app.CameraServicesImpl;
 import com.android.camera.data.FilmstripItemData;
 import com.android.camera.debug.Log;
 import com.android.camera.exif.ExifInterface;
+import com.android.camera.jni.RkCameraAlgoManager;
+import com.android.camera.model.RkFaceData;
 import com.android.camera.settings.Keys;
 import com.android.camera.settings.SettingsManager;
 import com.android.camera.util.AndroidContext;
@@ -48,6 +57,9 @@ import java.io.FileOutputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.HashMap;
 import java.util.UUID;
 import java.text.SimpleDateFormat;
@@ -221,11 +233,30 @@ public class Storage {
         try {
             uri = resolver.insert(Media.EXTERNAL_CONTENT_URI, values);
             boolean watermarkEnable = mSettingsManager == null ?
-                    false :Keys.isWatermarkEnable(mSettingsManager);
-            if (watermarkEnable){
-                Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
+                    false : Keys.isWatermarkEnable(mSettingsManager);
+            boolean beautyEffectEnabled = mSettingsManager == null ?
+                    false : mSettingsManager.getBoolean(
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_EFFECT_ENABLED);
+            boolean beautyFaceEnabled = mSettingsManager == null ?
+                    false : mSettingsManager.getBoolean(
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
+            boolean styleEnabled = mSettingsManager == null ?
+                    false : mSettingsManager.getBoolean(
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
+            if (watermarkEnable || (beautyEffectEnabled && (beautyFaceEnabled || styleEnabled))){
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inPreferredConfig = Bitmap.Config.HARDWARE;
+                Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, options);
                 Bitmap copy = bitmap.copy(Bitmap.Config.ARGB_8888, true);
-                addWatermark(copy);
+
+                if (beautyEffectEnabled) {
+                    copy = addBfc(copy, width, height, beautyFaceEnabled, styleEnabled);
+                }
+
+                if (watermarkEnable) {
+                    addWatermark(copy);
+                }
+
                 writeBitmap(uri, exif, copy, resolver);
             }else{
                 writeFile(path, uri, exif, jpeg, resolver);
@@ -278,6 +309,78 @@ public class Storage {
         watermarkTemplateLayout.layout(0,0,watermarkTemplateLayout.getMeasuredWidth(),watermarkTemplateLayout.getMeasuredHeight());
         watermarkTemplateLayout.draw(canvas);
     }
+
+    private Bitmap addBfc(Bitmap bitmap, int width, int height, boolean beautyFaceEnabled, boolean styleEnabled) {
+        int faceSmooth = mSettingsManager.getInteger(
+            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_SMOOTH);
+        int faceWhitening = mSettingsManager.getInteger(
+            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_WHITENING);
+        int faceSlim = mSettingsManager.getInteger(
+            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_SLIM);
+        int faceEyeZoom = mSettingsManager.getInteger(
+            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_EYEZOOM);
+        int faceLipStick = mSettingsManager.getInteger(
+            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_LIPSTICK);
+        int faceBlusher = mSettingsManager.getInteger(
+            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_BLUSHER);
+        int styleMode = mSettingsManager.getInteger(
+            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_MODE);
+
+        long usageFlags = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE | HardwareBuffer.USAGE_CPU_WRITE_RARELY;
+        ImageReader bfcInReader = ImageReader.newInstance(width, height,
+                PixelFormat.RGBA_8888, 1, usageFlags);
+        Surface surface = bfcInReader.getSurface();
+        Canvas canvas = surface.lockCanvas(null);
+        canvas.drawBitmap(bitmap, 0, 0, null);
+        surface.unlockCanvasAndPost(canvas);
+        Image image = bfcInReader.acquireLatestImage();
+        HardwareBuffer bfcInHardwareBuffer = image.getHardwareBuffer();
+        image.close();
+        bfcInReader.close();
+        surface.release();
+        HardwareBuffer bfcOutHardwareBuffer = null;
+        //RkCameraAlgoJNI rkCameraAlgoJNI = new RkCameraAlgoJNI();
+        /*long rkCameraAlgoNativeHandle = CaptureModule.mRkCameraAlgoManager.native_init(AndroidContext.instance().get().getFilesDir().getPath());
+        boolean bfcInitDone = false;
+        bfcInitDone = CaptureModule.mRkCameraAlgoManager.native_init_bfc(rkCameraAlgoNativeHandle);*/
+        if (CaptureModule.mBfcInitDone) {
+            RkFaceData rkBfcData = new RkFaceData(bfcInHardwareBuffer,
+                bfcInHardwareBuffer.getWidth(), bfcInHardwareBuffer.getHeight(),
+                RkFaceData.RKXCAM_IMG_FMT_RGB, RkFaceData.RKXCAM_CLR_SPC_RGB_FULL,
+                RkFaceData.RKXCAM_BFC_MODE_NULL,
+                faceSmooth, faceWhitening, faceSlim,
+                faceEyeZoom, faceLipStick, faceBlusher,
+                styleMode, 128, 128, 128, 128);
+            if (beautyFaceEnabled && !styleEnabled) {
+                rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_FACE_PICTURE);
+            } else if (!beautyFaceEnabled && styleEnabled) {
+                rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_STYLE_FILTER);
+            } else if (beautyFaceEnabled && styleEnabled) {
+                rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_FACE_PICTURE_STYLE_FILTER);
+            }
+            if (rkBfcData.getBfcMode() >= 0) {
+                //Log.d(TAG, "native_proc_bfc start");
+                try {
+                    CompletableFuture<HardwareBuffer> futureBfc = CaptureModule.mRkCameraAlgoManager.procBfc(rkBfcData);
+                    bfcOutHardwareBuffer = futureBfc.get();
+                } catch (InterruptedException | ExecutionException e) {
+                    e.printStackTrace();
+                }
+                //Log.d(TAG, "native_proc_bfc done");
+                //CaptureModule.mRkCameraAlgoManager.native_destroy_bfc(CaptureModule.mRkCameraAlgoNativeHandle);
+                //CaptureModule.mRkCameraAlgoManager.native_exit(CaptureModule.mRkCameraAlgoNativeHandle);
+            }
+            Bitmap warp = Bitmap.wrapHardwareBuffer(bfcOutHardwareBuffer, null);
+            Bitmap copy =  warp.copy(Bitmap.Config.ARGB_8888, true);
+            bfcInHardwareBuffer.close();
+            bfcOutHardwareBuffer.close();
+            return copy;
+        } else {
+            Log.e(TAG, "native_init_bfc failed");
+        }
+        return bitmap;
+    }
+
     private void writeBitmap(Uri uri, ExifInterface exif, Bitmap bitmap, ContentResolver resolver)
             throws FileNotFoundException, IOException {
         OutputStream os = resolver.openOutputStream(uri);

@@ -17,6 +17,7 @@
 #include <jni.h>
 #include "android/log.h"
 #include "rkxcam_api.h"
+#include "RkCameraAlgoManager.h"
 
 #include <assert.h>
 #include <dirent.h>
@@ -40,10 +41,3 @@
 #include <vndk/window.h>
 #include <fstream>
 #include <iostream>
-
-static const char *TAG = "NDK_RkCameraAlgo";
-
-#define LOGD(fmt, args...) __android_log_print(ANDROID_LOG_DEBUG, TAG, "%s:line %d | " fmt, __func__, __LINE__, ##args)
-#define LOGI(fmt, args...) __android_log_print(ANDROID_LOG_INFO,  TAG, "%s:line %d | " fmt, __func__, __LINE__, ##args)
-#define LOGW(fmt, args...) __android_log_print(ANDROID_LOG_WARN,  TAG, "%s:line %d | " fmt, __func__, __LINE__, ##args)
-#define LOGE(fmt, args...) __android_log_print(ANDROID_LOG_ERROR, TAG, "%s:line %d | " fmt, __func__, __LINE__, ##args)

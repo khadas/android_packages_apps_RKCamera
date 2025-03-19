@@ -69,7 +69,7 @@ import com.android.camera.debug.Log.Tag;
 import com.android.camera.device.CameraId;
 import com.android.camera.hardware.HardwareSpec;
 import com.android.camera.hardware.HeadingSensor;
-import com.android.camera.jni.RkCameraAlgoJNI;
+import com.android.camera.jni.RkCameraAlgoManager;
 import com.android.camera.model.RkFaceData;
 import com.android.camera.model.RkHandData;
 import com.android.camera.module.ModuleController;
@@ -396,7 +396,7 @@ public class CaptureModule extends CameraModule implements
     private TextureView mTextureView;
     private SurfaceView mOverlayView;
     private OverSurfaceView mOverSurfaceView;
-    private boolean mBfcInitDone = false;
+    public static boolean mBfcInitDone = false;
     private boolean mBeautyEffectEnabled = false;
     private boolean mBeautyFaceEnabled = false;
     private boolean mStyleEnabled = false;
@@ -415,12 +415,9 @@ public class CaptureModule extends CameraModule implements
     private HardwareBuffer mOutHardwareBuffer;
     private SurfaceHolder mSurfaceHolder;
     public static final int MSG_UPDATE_OVERLAY_PREVIEW = 0;
-    private static final int RKXCAM_BFC_MODE_FACE_VIDEO = 0;
-    private static final int RKXCAM_BFC_MODE_FACE_PICTURE = 1;
-    private static final int RKXCAM_BFC_MODE_STYLE_FILTER = 2;
-    private static final int RKXCAM_BFC_MODE_FACE_VIDEO_STYLE_FILTER = 3;
-    private static final int RKXCAM_BFC_MODE_FACE_PICTURE_STYLE_FILTER = 4;
-    private RkCameraAlgoJNI mRkCameraAlgoJNI;
+    public static RkCameraAlgoManager mRkCameraAlgoManager;
+    public static long mRkCameraAlgoNativeHandle = 0;
+    private long mBfcContext = 0;
     private int bfcNum = 0;
     private Bitmap mBfcBitmap;
     private Bitmap mFacedetBitmap;
@@ -468,30 +465,32 @@ public class CaptureModule extends CameraModule implements
                     if (mBeautyEffectEnabled) {
                         HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
                         mOutHardwareBuffer = inHardwareBuffer;
-                        if ((mBeautyFaceEnabled || mStyleEnabled) && !mBfcInitDone) {
-                            mBfcInitDone = mRkCameraAlgoJNI.native_init_bfc(mContext.getFilesDir().getPath(),
-                                    inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
-                        }
-
                         if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
                             mTextureView.setVisibility(View.INVISIBLE);
                             mOverlayView.setVisibility(View.VISIBLE);
                                                         if (mBfcInitDone) {
                                 RkFaceData rkBfcData = new RkFaceData(inHardwareBuffer,
-                                        inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), -1,
+                                        inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
+                                        RkFaceData.RKXCAM_IMG_FMT_NV12, RkFaceData.RKXCAM_CLR_SPC_YUV_709_FULL,
+                                        RkFaceData.RKXCAM_BFC_MODE_NULL,
                                         mFaceSmooth, mFaceWhitening, mFaceSlim,
                                         mFaceEyeZoom, mFaceLipStick, mFaceBlusher,
                                         mStyleMode, 128, 128, 128, 128);
-                                if (mBeautyFaceEnabled &&!mStyleEnabled) {
-                                    rkBfcData.setBfcMode(RKXCAM_BFC_MODE_FACE_VIDEO);
+                                if (mBeautyFaceEnabled && !mStyleEnabled) {
+                                    rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_FACE_VIDEO);
                                 } else if (!mBeautyFaceEnabled && mStyleEnabled) {
-                                    rkBfcData.setBfcMode(RKXCAM_BFC_MODE_STYLE_FILTER);
+                                    rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_STYLE_FILTER);
                                 } else if (mBeautyFaceEnabled && mStyleEnabled) {
-                                    rkBfcData.setBfcMode(RKXCAM_BFC_MODE_FACE_VIDEO_STYLE_FILTER);
+                                    rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_FACE_VIDEO_STYLE_FILTER);
                                 }
                                 if (rkBfcData.getBfcMode() >= 0) {
                                     //Log.d(TAG, "native_proc_bfc start");
-                                    mOutHardwareBuffer = mRkCameraAlgoJNI.native_proc_bfc(rkBfcData);
+                                    try {
+                                        CompletableFuture<HardwareBuffer> futureBfc = mRkCameraAlgoManager.procBfc(rkBfcData);
+                                        mOutHardwareBuffer = futureBfc.get();
+                                    } catch (InterruptedException | ExecutionException e) {
+                                        e.printStackTrace();
+                                    }
                                     //Log.d(TAG, "native_proc_bfc done");
                                 }
                             }
@@ -540,12 +539,13 @@ public class CaptureModule extends CameraModule implements
                         mTextureView.setVisibility(View.VISIBLE);
                         mOverlayView.setVisibility(View.INVISIBLE);
                     }
+
                     if (mFaceDetEnabled || mFaceFocusEnabled) {
                         HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
                         mOutHardwareBuffer = inHardwareBuffer;
                         if (!mFaceDetInitDone) {
                             Log.d(TAG, "native_init_faceDetect start!");
-                            mFaceDetInitDone = mRkCameraAlgoJNI.native_init_faceDetect(mContext.getFilesDir().getPath(),
+                            mFaceDetInitDone = mRkCameraAlgoManager.native_init_faceDetect(mContext.getFilesDir().getPath(),
                                     inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
                         }
                         if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
@@ -558,7 +558,7 @@ public class CaptureModule extends CameraModule implements
                                         inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
                                         mFaceSmooth, mFaceWhitening, mFaceSlim, mFaceEyeZoom, mFaceLipStick, mFaceBlusher);
                                 //Log.d(TAG, "native_proc_faceDetect start");
-                                mOutHardwareBuffer = mRkCameraAlgoJNI.native_proc_faceDetect(rkFaceData);
+                                mOutHardwareBuffer = mRkCameraAlgoManager.native_proc_faceDetect(rkFaceData);
                                 //Log.d(TAG, "rkFaceData.faceNum: "+rkFaceData.faceNum);
                                 String message = String.format("faceNum:%d,  [left=%d, top=%d, right=%d, bottom=%d]",
                                                                 rkFaceData.faceNum, rkFaceData.faceRect.left, rkFaceData.faceRect.top,
@@ -649,7 +649,7 @@ public class CaptureModule extends CameraModule implements
                         mOutHardwareBuffer = inHardwareBuffer;
                         if (!mHandGstInitDone) {
                             Log.d(TAG, "native_init_handGesture start!");
-                            mHandGstInitDone = mRkCameraAlgoJNI.native_init_handGesture(mContext.getFilesDir().getPath(),
+                            mHandGstInitDone = mRkCameraAlgoManager.native_init_handGesture(mContext.getFilesDir().getPath(),
                                     inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
                         }
                         if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
@@ -660,7 +660,7 @@ public class CaptureModule extends CameraModule implements
                             if (mHandGstEnabled && mHandGstInitDone) {
                                 RkHandData rkHandData = new RkHandData(inHardwareBuffer,
                                         inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
-                                mOutHardwareBuffer = mRkCameraAlgoJNI.native_proc_handGesture(rkHandData);
+                                mOutHardwareBuffer = mRkCameraAlgoManager.native_proc_handGesture(rkHandData);
                                 String message = String.format("handNum:%d, handGsture =%d]",
                                                                 rkHandData.handNum, rkHandData.handGsture);
                                 Log.d(TAG, message);
@@ -714,9 +714,6 @@ public class CaptureModule extends CameraModule implements
                                 }
                             }
                         }
-                    } else {
-                        mTextureView.setVisibility(View.VISIBLE);
-                        mOverlayView.setVisibility(View.INVISIBLE);
                     }
 
                     break;
@@ -859,7 +856,21 @@ public class CaptureModule extends CameraModule implements
         });
 
         //mMediaActionSound.load(MediaActionSound.SHUTTER_CLICK);
-        mRkCameraAlgoJNI = new RkCameraAlgoJNI();
+        mRkCameraAlgoManager = new RkCameraAlgoManager();
+        mRkCameraAlgoManager.init(mContext.getFilesDir().getPath(), nativeHandle -> {
+            mRkCameraAlgoNativeHandle = nativeHandle;
+        });
+        mBeautyEffectEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_EFFECT_ENABLED);
+        mBeautyFaceEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
+        mStyleEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
+        if (mBeautyEffectEnabled && (mBeautyFaceEnabled || mStyleEnabled)) {
+            mRkCameraAlgoManager.initBfc(result -> {
+                mBfcInitDone = result;
+            });
+        }
         if (mTextureView == null) {
             mTextureView = mAppController.getCameraAppUI().getTextureView();
         }
@@ -1261,9 +1272,10 @@ public class CaptureModule extends CameraModule implements
 
         mCameraHandler.removeCallbacksAndMessages(null);
         mCameraHandler.getLooper().quitSafely();
-        mRkCameraAlgoJNI.native_destroy_bfc();
-        mRkCameraAlgoJNI.native_destroy_faceDetect();
-        mRkCameraAlgoJNI.native_destroy_handGesture();
+        mRkCameraAlgoManager.destroyBfc(result -> {});
+        mRkCameraAlgoManager.native_destroy_faceDetect();
+        mRkCameraAlgoManager.native_destroy_handGesture();
+        mRkCameraAlgoManager.exit(result -> {});
     }
 
     @Override

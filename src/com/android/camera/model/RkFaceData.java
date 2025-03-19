@@ -24,10 +24,22 @@ import android.graphics.Rect;
 
 public class RkFaceData {
     private static final Log.Tag TAG = new Log.Tag("RkFaceData");
+    public static final int RKXCAM_BFC_MODE_NULL = -1;
+    public static final int RKXCAM_BFC_MODE_FACE_VIDEO = 0;
+    public static final int RKXCAM_BFC_MODE_FACE_PICTURE = 1;
+    public static final int RKXCAM_BFC_MODE_STYLE_FILTER = 2;
+    public static final int RKXCAM_BFC_MODE_FACE_VIDEO_STYLE_FILTER = 3;
+    public static final int RKXCAM_BFC_MODE_FACE_PICTURE_STYLE_FILTER = 4;
+    public static final int RKXCAM_IMG_FMT_NV12 = 2;
+    public static final int RKXCAM_IMG_FMT_RGB = 1002;
+    public static final int RKXCAM_CLR_SPC_YUV_709_FULL = 3;
+    public static final int RKXCAM_CLR_SPC_RGB_FULL = 7;
 
     private HardwareBuffer inHardwareBuffer;
     public int width;
     public int height;
+    public int format;
+    public int color;
     public int bfcMode;
     //face
     public int smooth;
@@ -80,14 +92,15 @@ public class RkFaceData {
     }
 
     public RkFaceData(HardwareBuffer inHardwareBuffer,
-            int width, int height, int bfcMode,
-            int smooth, int faceWhitening, int faceSlim,
-            int eyeZoom, int lipStick, int blusher,
-            int styleMode, int saturation, int contrast,
-            int brightness, int temperature) {
+            int width, int height, int format, int color,
+            int bfcMode, int smooth, int faceWhitening, int faceSlim,
+            int eyeZoom, int lipStick, int blusher, int styleMode,
+            int saturation, int contrast, int brightness, int temperature) {
         this.inHardwareBuffer = inHardwareBuffer;
         this.width = width;
         this.height = height;
+        this.format = format;
+        this.color = color;
         this.bfcMode = bfcMode;
         this.smooth = smooth;
         this.faceWhitening = faceWhitening;
@@ -124,6 +137,22 @@ public class RkFaceData {
 
     public void setHeight(int height) {
         this.height = height;
+    }
+
+    public int getFormat() {
+        return format;
+    }
+
+    public void setFormat(int format) {
+        this.format = format;
+    }
+
+    public int getColor() {
+        return color;
+    }
+
+    public void setColor(int color) {
+        this.color = color;
     }
 
     public int getBfcMode() {

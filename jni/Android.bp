@@ -99,7 +99,7 @@ cc_prebuilt_library_shared {
 
 cc_library_shared {
     name: "librkcamalgo",
-    srcs: ["RkCameraAlgoJNI.cpp"],
+    srcs: ["RkCameraAlgoJNI.cpp", "RkCameraAlgoManager.cpp"],
     shared_libs: [
         "libcutils",
         "libutils",
