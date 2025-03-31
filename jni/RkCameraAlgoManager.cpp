@@ -70,8 +70,8 @@ void RkCameraAlgoManager::convertNV12ToNV21(void* outVirtualAddress, int width, 
 bool RkCameraAlgoManager::initBfc() {
     LOGD("initBfc");
     int ret = -1;
-    //ret = rkxcam_set_cache_path(mContextBfc, mModelsPath, 1);
-    ret = rkxcam_set_cache_path(mContextBfc, mModelsPath, 2);
+    ret = rkxcam_set_cache_path(mContextBfcPreview, mModelsPath, 2);
+    ret = rkxcam_set_cache_path(mContextBfcPicture, mModelsPath, 2);
     if (ret != 0) {
         LOGE("Failed to call rkxcam_set_cache_path() Face %d, Please check the API parameters!\n", ret);
         return false;
@@ -84,7 +84,8 @@ bool RkCameraAlgoManager::initBfc() {
     initBfcParams.aModPipeOrder[order] = RKXCAM_MODULE_AI_BFC;
     initBfcParams.nModNumInPipe = 1;
     LOGD("rkxcam_init bfc");
-    ret = rkxcam_init(&mContextBfc, &initBfcParams);
+    ret = rkxcam_init(&mContextBfcPreview, &initBfcParams);
+    ret = rkxcam_init(&mContextBfcPicture, &initBfcParams);
     if (ret != 0) {
         LOGE("Failed to call rkxcam_init() bfc %d, Please check the API parameters!\n", ret);
         return false;
@@ -103,7 +104,10 @@ bool RkCameraAlgoManager::procBfc(RkBfcData rkBfcData) {
     rkxcam_bfc_face_att faceAttr;
     rkxcam_bfc_style_attr styleAttr;
 
-    configBfc = (rkxcam_bfc_cfg *)rkxcam_get_default_cfg(mContextBfc, 0, RKXCAM_MODULE_AI_BFC);
+    configBfc = (rkxcam_bfc_cfg *)rkxcam_get_default_cfg(mContextBfcPreview, 0, RKXCAM_MODULE_AI_BFC);
+    if (rkBfcData.format == RKXCAM_IMG_FMT_RGB) {
+        configBfc = (rkxcam_bfc_cfg *)rkxcam_get_default_cfg(mContextBfcPicture, 0, RKXCAM_MODULE_AI_BFC);
+    }
     configBfc->bEnableBFC = 1;
     configBfc->eMode = rkBfcData.bfcMode;
 
@@ -156,46 +160,48 @@ bool RkCameraAlgoManager::procBfc(RkBfcData rkBfcData) {
     dstBfcBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(rkBfcData.bfcOutVirtualAddress) +
             rkBfcData.width * rkBfcData.height;
 
-    if (rkBfcData.format == RKXCAM_IMG_FMT_RGB) {
-        srcBfcBufInfo.aPlaneAddrs[1] = 0x0;
-        dstBfcBufInfo.aPlaneAddrs[1] = 0x0;
-    }
-
     procBfcParams.nSrcImgNum = 1;
     procBfcParams.nDstImgNum = 1;
-    procBfcParams.nProcIdx = nBfcProcIdx;
-    LOGD("nBfcProcIdx:%d", nBfcProcIdx);
-    nBfcProcIdx++;
+    if (rkBfcData.format == RKXCAM_IMG_FMT_NV12) {
+        procBfcParams.nProcIdx = nBfcPreviewProcIdx;
+        nBfcPreviewProcIdx++;
+    } else if (rkBfcData.format == RKXCAM_IMG_FMT_RGB) {
+        srcBfcBufInfo.aPlaneAddrs[1] = 0x0;
+        dstBfcBufInfo.aPlaneAddrs[1] = 0x0;
+        procBfcParams.nProcIdx = nBfcPictureProcIdx;
+        nBfcPictureProcIdx++;
+    }
+
     procBfcParams.bEnablePropControl = 0;
     procBfcParams.bEnableSliderControl = 0;
 
-
-    /*std::string inFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcProcIdx - 1) + "_in_bfc_nv12.yuv";
-    LOGD("inFilePath:%s", inFilePath.c_str());
-    saveNV12ToFile(rkBfcData.bfcInVirtualAddress, rkBfcData.width, rkBfcData.height, inFilePath);*/
-    if (rkBfcData.format == RKXCAM_IMG_FMT_RGB) {
-        /*std::string inFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcProcIdx - 1) + "_in_bfc.rgb";
+    if (rkBfcData.format == RKXCAM_IMG_FMT_NV12) {
+        /*std::string inFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcPreviewProcIdx - 1) + "_in_bfc_nv12.yuv";
+        LOGD("inFilePath:%s", inFilePath.c_str());
+        saveNV12ToFile(rkBfcData.bfcInVirtualAddress, rkBfcData.width, rkBfcData.height, inFilePath);*/
+        ret = rkxcam_proc(mContextBfcPreview, &procBfcParams);
+        LOGD("rkxcam_proc mContextBfcPreview ret:%d", ret);
+        if (ret != 0) {
+            LOGE("Failed to call rkxcam_proc() face %d, Please check the API parameters!\n", ret);
+            return false;
+        }
+        /*std::string faceFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcPreviewProcIdx - 1) + "_out_bfc_nv12.yuv";
+        LOGD("faceFilePath:%s", faceFilePath.c_str());
+        saveNV12ToFile(rkBfcData.bfcOutVirtualAddress, rkBfcData.width, rkBfcData.height, faceFilePath);*/
+        convertNV12ToNV21(rkBfcData.bfcOutVirtualAddress, rkBfcData.width, rkBfcData.height);
+    } else if (rkBfcData.format == RKXCAM_IMG_FMT_RGB) {
+        /*std::string inFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcPictureProcIdx - 1) + "_in_bfc.rgb";
         LOGD("inFilePath:%s", inFilePath.c_str());
         saveRGBToFile(rkBfcData.bfcInVirtualAddress, rkBfcData.width, rkBfcData.height, inFilePath);*/
-    }
-
-    ret = rkxcam_proc(mContextBfc, &procBfcParams);
-    LOGD("rkxcam_proc mContextBfc ret:%d", ret);
-    if (ret != 0) {
-        LOGE("Failed to call rkxcam_proc() face %d, Please check the API parameters!\n", ret);
-        return false;
-    }
-
-    /*std::string faceFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcProcIdx - 1) + "_out_bfc_nv12.yuv";
-    LOGD("faceFilePath:%s", faceFilePath.c_str());
-    saveNV12ToFile(rkBfcData.bfcOutVirtualAddress, rkBfcData.width, rkBfcData.height, faceFilePath);*/
-
-    if (rkBfcData.format == RKXCAM_IMG_FMT_RGB) {
-        /*std::string outFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcProcIdx - 1) + "_out_bfc.rgb";
+        ret = rkxcam_proc(mContextBfcPicture, &procBfcParams);
+        LOGD("rkxcam_proc mContextBfcPicture ret:%d", ret);
+        if (ret != 0) {
+            LOGE("Failed to call rkxcam_proc() face %d, Please check the API parameters!\n", ret);
+            return false;
+        }
+        /*std::string outFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcPictureProcIdx - 1) + "_out_bfc.rgb";
         LOGD("outFilePath:%s", outFilePath.c_str());
         saveRGBToFile(rkBfcData.bfcOutVirtualAddress, rkBfcData.width, rkBfcData.height, outFilePath);*/
-    } else if (rkBfcData.format == RKXCAM_IMG_FMT_NV12) {
-        convertNV12ToNV21(rkBfcData.bfcOutVirtualAddress, rkBfcData.width, rkBfcData.height);
     }
     return true;
 }
@@ -203,7 +209,9 @@ bool RkCameraAlgoManager::procBfc(RkBfcData rkBfcData) {
 
 bool RkCameraAlgoManager::destroyBfc() {
     LOGD("destroyBfc");
-    int ret = rkxcam_deinit(mContextBfc);
+    int ret = -1;
+    ret = rkxcam_deinit(mContextBfcPreview);
+    ret = rkxcam_deinit(mContextBfcPicture);
     if (ret) {
         LOGE("Failed to call rkxcam_deinit() face %d\n", ret);
         return false;

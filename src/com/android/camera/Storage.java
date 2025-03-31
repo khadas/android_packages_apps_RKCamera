@@ -311,6 +311,7 @@ public class Storage {
     }
 
     private Bitmap addBfc(Bitmap bitmap, int width, int height, boolean beautyFaceEnabled, boolean styleEnabled) {
+        Log.d(TAG, "addBfc");
         int faceSmooth = mSettingsManager.getInteger(
             SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_SMOOTH);
         int faceWhitening = mSettingsManager.getInteger(
@@ -338,7 +339,7 @@ public class Storage {
         image.close();
         bfcInReader.close();
         surface.release();
-        HardwareBuffer bfcOutHardwareBuffer = null;
+        HardwareBuffer bfcOutHardwareBuffer = bfcInHardwareBuffer;
         //RkCameraAlgoJNI rkCameraAlgoJNI = new RkCameraAlgoJNI();
         /*long rkCameraAlgoNativeHandle = CaptureModule.mRkCameraAlgoManager.native_init(AndroidContext.instance().get().getFilesDir().getPath());
         boolean bfcInitDone = false;

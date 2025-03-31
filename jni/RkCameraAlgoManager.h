@@ -133,7 +133,9 @@ class RkCameraAlgoManager {
         void convertNV12ToNV21(void* outVirtualAddress, int width, int height);
     private:
         const char* mModelsPath = nullptr;
-        rkxcam_context mContextBfc = 0;
-        int nBfcProcIdx = 0;
+        rkxcam_context mContextBfcPreview = 0;
+        rkxcam_context mContextBfcPicture = 0;
+        int nBfcPreviewProcIdx = 0;
+        int nBfcPictureProcIdx = 0;
         void exit();
 };

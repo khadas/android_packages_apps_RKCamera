@@ -468,7 +468,12 @@ public class CaptureModule extends CameraModule implements
                         if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
                             mTextureView.setVisibility(View.INVISIBLE);
                             mOverlayView.setVisibility(View.VISIBLE);
-                                                        if (mBfcInitDone) {
+                            if (!mBfcInitDone) {
+                                mRkCameraAlgoManager.initBfc(result -> {
+                                    mBfcInitDone = result;
+                                });
+                            }
+                            if (mBfcInitDone) {
                                 RkFaceData rkBfcData = new RkFaceData(inHardwareBuffer,
                                         inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
                                         RkFaceData.RKXCAM_IMG_FMT_NV12, RkFaceData.RKXCAM_CLR_SPC_YUV_709_FULL,
@@ -521,7 +526,7 @@ public class CaptureModule extends CameraModule implements
                                     }
                                     int rotateDegree = mAppController.getOrientationManager().getDeviceOrientation()
                                             .getDegrees();
-                                    matrix.postRotate(180, centerX, centerY);
+                                    //matrix.postRotate(180, centerX, centerY);
                                     matrix.postScale(scale, scale);
                                     float scaledWidth = bitmapWidth * scale;
                                     float scaledHeight = bitmapHeight * scale;
@@ -705,7 +710,7 @@ public class CaptureModule extends CameraModule implements
                                     int rotateDegree = mAppController.getOrientationManager().getDeviceOrientation()
                                             .getDegrees();
                                     Log.d(TAG, "rotateDegree: " + rotateDegree);
-                                    matrix.postRotate(rotateDegree, centerX, centerY);
+                                    //matrix.postRotate(rotateDegree, centerX, centerY);
                                     matrix.postScale(scale, scale);
                                     matrix.postTranslate((viewWidth - bitmapWidth * scale) / 2, (viewHeight - bitmapHeight * scale) / 2);
                                     canvas.drawBitmap(mHandGstBitmap, matrix, null);
@@ -866,11 +871,6 @@ public class CaptureModule extends CameraModule implements
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
         mStyleEnabled = mSettingsManager.getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
-        if (mBeautyEffectEnabled && (mBeautyFaceEnabled || mStyleEnabled)) {
-            mRkCameraAlgoManager.initBfc(result -> {
-                mBfcInitDone = result;
-            });
-        }
         if (mTextureView == null) {
             mTextureView = mAppController.getCameraAppUI().getTextureView();
         }
