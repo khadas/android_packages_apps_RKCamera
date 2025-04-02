@@ -1757,13 +1757,13 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
 
         mFaceBeautyToggle = mCameraRootView.findViewById(R.id.face_beauty_options_toggle);
         mStyleToggle = mCameraRootView.findViewById(R.id.style_options_toggle);
-        boolean beautyEffectEnabled = mController.getSettingsManager().getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_EFFECT_ENABLED);
+        boolean portraitEnabled = mController.getSettingsManager().getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
         boolean beautyFaceEnabled = mController.getSettingsManager().getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
         boolean styleEnabled = mController.getSettingsManager().getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
-        if (beautyEffectEnabled) {
+        if (portraitEnabled) {
             mFaceBeautyToggle.setVisibility(beautyFaceEnabled ? View.VISIBLE : View.INVISIBLE);
             mStyleToggle.setVisibility(styleEnabled ? View.VISIBLE : View.INVISIBLE);
         }
@@ -2748,19 +2748,19 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
             }
         }
 
-        if (key.equals(Keys.KEY_BEAUTY_EFFECT_ENABLED) || key.equals(Keys.KEY_BEAUTY_FACE_ENABLED) ||
+        if (key.equals(Keys.KEY_PORTRAIT_ENABLED) || key.equals(Keys.KEY_BEAUTY_FACE_ENABLED) ||
                 key.equals(Keys.KEY_BEAUTY_STYLE_ENABLED)) {
-            boolean beautyEffectEnabled = mController.getSettingsManager().getBoolean(
-                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_EFFECT_ENABLED);
+            boolean portraitEnabled = mController.getSettingsManager().getBoolean(
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
             boolean beautyFaceEnabled = mController.getSettingsManager().getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
             boolean styleEnabled = mController.getSettingsManager().getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
-            Log.v(TAG, "onSettingChanged beautyEffectEnabled:" + beautyEffectEnabled +
+            Log.v(TAG, "onSettingChanged portraitEnabled:" + portraitEnabled +
                     ",beautyFaceEnabled:" + beautyFaceEnabled +
                     ",styleEnabled:" + styleEnabled);
-            mFaceBeautyToggle.setVisibility(beautyEffectEnabled && beautyFaceEnabled ? View.VISIBLE : View.INVISIBLE);
-            mStyleToggle.setVisibility(beautyEffectEnabled && styleEnabled ? View.VISIBLE : View.INVISIBLE);
+            mFaceBeautyToggle.setVisibility(portraitEnabled && beautyFaceEnabled ? View.VISIBLE : View.INVISIBLE);
+            mStyleToggle.setVisibility(portraitEnabled && styleEnabled ? View.VISIBLE : View.INVISIBLE);
         }
     }
 

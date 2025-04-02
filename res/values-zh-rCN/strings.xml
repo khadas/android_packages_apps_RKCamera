@@ -430,8 +430,8 @@
     <string name="back_to_exit_msg">再按一次退出相机</string>
     <string name="gallery_name">图库</string>
 
-    <string name="pref_face_detection_enabled_title">人脸识别</string>
-    <string name="pref_face_focus_enabled_title">人脸对焦\/曝光</string>
+    <string name="pref_face_detection_enabled_title">人脸检测</string>
+    <string name="pref_face_focus_enabled_title">人脸对焦\/曝光(需要硬件支持)</string>
     <string name="smile_shutter_auto_tip">相机检测到笑脸后自动拍照</string>
 
     <string name="setting_media_save_path">照片和录像保存位置</string>
@@ -476,7 +476,7 @@
     <string name="pref_watermark_custom_text_enable_title">显示自定义内容</string>
     <string name="pref_watermark_custom_text_title">自定义内容</string>
     <!-- rkxcam -->
-    <string name="pref_beauty_effect_title">美化效果</string>
+    <string name="pref_portrait_title">人像处理</string>
     <string name="pref_beauty_face_title">美颜</string>
     <string name="pref_beauty_style_title">滤镜</string>
     <string name="style_gray">灰度</string>

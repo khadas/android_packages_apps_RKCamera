@@ -5,20 +5,43 @@
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_switch_layout"
-        android:key="pref_beauty_effect_enable_key"
-        android:title="@string/pref_beauty_effect_title" />
+        android:key="pref_portrait_key"
+        android:title="@string/pref_portrait_title" />
+
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_child_switch_layout"
         android:key="pref_beauty_face_enable_key"
         android:title="@string/pref_beauty_face_title"
-        android:dependency="pref_beauty_effect_enable_key" />
+        android:dependency="pref_portrait_key" />
+
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_child_switch_layout"
         android:key="pref_style_enable_key"
         android:title="@string/pref_beauty_style_title"
-        android:dependency="pref_beauty_effect_enable_key" />
+        android:dependency="pref_portrait_key" />
+
+    <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_child_switch_layout"
+        android:key="pref_ok_take_picture"
+        android:title="@string/pref_ok_take_picture_title"
+        android:dependency="pref_portrait_key" />
+
+   <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_child_switch_layout"
+        android:key="pref_face_detection_enabled_key"
+        android:title="@string/pref_face_detection_enabled_title"
+        android:dependency="pref_portrait_key" />
+
+   <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_child_switch_layout"
+        android:key="pref_face_focus_enabled_key"
+        android:title="@string/pref_face_focus_enabled_title"
+        android:dependency="pref_portrait_key" />
 
     <!-- Camera Sound -->
     <com.android.camera.settings.ManagedSwitchPreference
@@ -59,24 +82,6 @@
         android:layout="@layout/settings_switch_layout"
         android:key="pref_touch_take_picture"
         android:title="@string/pref_touch_take_picture_title" />
-
-    <com.android.camera.settings.ManagedSwitchPreference
-        android:defaultValue="false"
-        android:layout="@layout/settings_switch_layout"
-        android:key="pref_ok_take_picture"
-        android:title="@string/pref_ok_take_picture_title" />
-
-   <com.android.camera.settings.ManagedSwitchPreference
-        android:defaultValue="false"
-        android:layout="@layout/settings_switch_layout"
-        android:key="pref_face_detection_enabled_key"
-        android:title="@string/pref_face_detection_enabled_title" />
-
-   <com.android.camera.settings.ManagedSwitchPreference
-        android:defaultValue="false"
-        android:layout="@layout/settings_switch_layout"
-        android:key="pref_face_focus_enabled_key"
-        android:title="@string/pref_face_focus_enabled_title" />
 
     <!--<com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"

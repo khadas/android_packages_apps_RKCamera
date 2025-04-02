@@ -287,11 +287,11 @@ public class AppUpgrader extends SettingsUpgrader {
             }
         }
 
-        if (defaultPreferences.contains(Keys.KEY_BEAUTY_EFFECT_ENABLED)) {
-            boolean beautyEffectEnabled = removeBoolean(defaultPreferences,
-                    Keys.KEY_BEAUTY_EFFECT_ENABLED);
+        if (defaultPreferences.contains(Keys.KEY_PORTRAIT_ENABLED)) {
+            boolean portraitEnabled = removeBoolean(defaultPreferences,
+                    Keys.KEY_PORTRAIT_ENABLED);
             settingsManager.set(SettingsManager.SCOPE_GLOBAL,
-                    Keys.KEY_BEAUTY_EFFECT_ENABLED, beautyEffectEnabled);
+                    Keys.KEY_PORTRAIT_ENABLED, portraitEnabled);
         }
 
         if (defaultPreferences.contains(Keys.KEY_BEAUTY_FACE_ENABLED)) {

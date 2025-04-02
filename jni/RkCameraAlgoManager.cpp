@@ -171,10 +171,10 @@ bool RkCameraAlgoManager::procBfc(RkBfcData rkBfcData) {
         procBfcParams.nProcIdx = nBfcPictureProcIdx;
         nBfcPictureProcIdx++;
     }
-
+    
     procBfcParams.bEnablePropControl = 0;
     procBfcParams.bEnableSliderControl = 0;
-
+    
     if (rkBfcData.format == RKXCAM_IMG_FMT_NV12) {
         /*std::string inFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcPreviewProcIdx - 1) + "_in_bfc_nv12.yuv";
         LOGD("inFilePath:%s", inFilePath.c_str());
@@ -190,18 +190,18 @@ bool RkCameraAlgoManager::procBfc(RkBfcData rkBfcData) {
         saveNV12ToFile(rkBfcData.bfcOutVirtualAddress, rkBfcData.width, rkBfcData.height, faceFilePath);*/
         convertNV12ToNV21(rkBfcData.bfcOutVirtualAddress, rkBfcData.width, rkBfcData.height);
     } else if (rkBfcData.format == RKXCAM_IMG_FMT_RGB) {
-        /*std::string inFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcPictureProcIdx - 1) + "_in_bfc.rgb";
+        std::string inFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcPictureProcIdx - 1) + "_in_bfc.rgb";
         LOGD("inFilePath:%s", inFilePath.c_str());
-        saveRGBToFile(rkBfcData.bfcInVirtualAddress, rkBfcData.width, rkBfcData.height, inFilePath);*/
+        saveRGBToFile(rkBfcData.bfcInVirtualAddress, rkBfcData.width, rkBfcData.height, inFilePath);
         ret = rkxcam_proc(mContextBfcPicture, &procBfcParams);
         LOGD("rkxcam_proc mContextBfcPicture ret:%d", ret);
         if (ret != 0) {
             LOGE("Failed to call rkxcam_proc() face %d, Please check the API parameters!\n", ret);
             return false;
         }
-        /*std::string outFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcPictureProcIdx - 1) + "_out_bfc.rgb";
+        std::string outFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcPictureProcIdx - 1) + "_out_bfc.rgb";
         LOGD("outFilePath:%s", outFilePath.c_str());
-        saveRGBToFile(rkBfcData.bfcOutVirtualAddress, rkBfcData.width, rkBfcData.height, outFilePath);*/
+        saveRGBToFile(rkBfcData.bfcOutVirtualAddress, rkBfcData.width, rkBfcData.height, outFilePath);
     }
     return true;
 }

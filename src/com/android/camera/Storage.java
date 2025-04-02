@@ -234,22 +234,22 @@ public class Storage {
             uri = resolver.insert(Media.EXTERNAL_CONTENT_URI, values);
             boolean watermarkEnable = mSettingsManager == null ?
                     false : Keys.isWatermarkEnable(mSettingsManager);
-            boolean beautyEffectEnabled = mSettingsManager == null ?
+            boolean portraitEnabled = mSettingsManager == null ?
                     false : mSettingsManager.getBoolean(
-                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_EFFECT_ENABLED);
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
             boolean beautyFaceEnabled = mSettingsManager == null ?
                     false : mSettingsManager.getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
             boolean styleEnabled = mSettingsManager == null ?
                     false : mSettingsManager.getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
-            if (watermarkEnable || (beautyEffectEnabled && (beautyFaceEnabled || styleEnabled))){
+            if (watermarkEnable || (portraitEnabled && (beautyFaceEnabled || styleEnabled))){
                 BitmapFactory.Options options = new BitmapFactory.Options();
                 options.inPreferredConfig = Bitmap.Config.HARDWARE;
                 Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, options);
                 Bitmap copy = bitmap.copy(Bitmap.Config.ARGB_8888, true);
 
-                if (beautyEffectEnabled) {
+                if (portraitEnabled) {
                     copy = addBfc(copy, width, height, beautyFaceEnabled, styleEnabled);
                 }
 

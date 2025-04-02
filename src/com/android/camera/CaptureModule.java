@@ -397,7 +397,7 @@ public class CaptureModule extends CameraModule implements
     private SurfaceView mOverlayView;
     private OverSurfaceView mOverSurfaceView;
     public static boolean mBfcInitDone = false;
-    private boolean mBeautyEffectEnabled = false;
+    private boolean mPortraitEnabled = false;
     private boolean mBeautyFaceEnabled = false;
     private boolean mStyleEnabled = false;
     private boolean mFaceDetEnabled = false;
@@ -419,98 +419,76 @@ public class CaptureModule extends CameraModule implements
     public static long mRkCameraAlgoNativeHandle = 0;
     private long mBfcContext = 0;
     private int bfcNum = 0;
-    private Bitmap mBfcBitmap;
-    private Bitmap mFacedetBitmap;
-    private Bitmap mHandGstBitmap;
-    private int mFramecount = 0;
-    private int mLastFramecount = 0;
+    private Bitmap mOverlayBitmap;
+    private int mFrameCount = 0;
+    private int mLastFrameCount = 0;
 
     private Handler mPreviewOverlayHandler = new Handler() {
         @Override
         public void handleMessage(Message msg) {
             switch (msg.what) {
                 case MSG_UPDATE_OVERLAY_PREVIEW: {
-                    mBeautyEffectEnabled = mSettingsManager.getBoolean(
-                            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_EFFECT_ENABLED);
-                    mBeautyFaceEnabled = mSettingsManager.getBoolean(
-                            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
-                    mStyleEnabled = mSettingsManager.getBoolean(
-                            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
-                    mFaceSmooth = mSettingsManager.getInteger(
-                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_SMOOTH);
-                    mFaceWhitening = mSettingsManager.getInteger(
-                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_WHITENING);
-                    mFaceSlim = mSettingsManager.getInteger(
-                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_SLIM);
-                    mFaceEyeZoom = mSettingsManager.getInteger(
-                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_EYEZOOM);
-                    mFaceLipStick = mSettingsManager.getInteger(
-                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_LIPSTICK);
-                    mFaceBlusher = mSettingsManager.getInteger(
-                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_BLUSHER);
-                    mFaceDetEnabled = mSettingsManager.getBoolean(
-                            SettingsManager.SCOPE_GLOBAL, Keys.KEY_FACE_DETECTION_ENABLED);
-                    mFaceFocusEnabled = mSettingsManager.getBoolean(
-                            SettingsManager.SCOPE_GLOBAL, Keys.KEY_FACE_FOCUS_ENABLED);
-                    mHandGstEnabled = mSettingsManager.getBoolean(
-                            SettingsManager.SCOPE_GLOBAL, Keys.KEY_OK_TAKE_PICTURE);
-                    mStyleMode = mSettingsManager.getInteger(
-                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_MODE);
-                    String messageButton = String.format("mFaceDetEnabled:%b, mFaceFocusEnabled:%b, mHandGstEnabled:%b",
-                                           mFaceDetEnabled, mFaceFocusEnabled, mHandGstEnabled);
-
-                    //if (mFramecount <=1) {
-                        Log.d(TAG, messageButton);
-                    //}
-                    if (mBeautyEffectEnabled) {
-                        HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
-                        mOutHardwareBuffer = inHardwareBuffer;
+                    HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
+                    mOutHardwareBuffer = inHardwareBuffer;
+                    getPortraitParameters();
+                    if (mPortraitEnabled) {
                         if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
                             mTextureView.setVisibility(View.INVISIBLE);
                             mOverlayView.setVisibility(View.VISIBLE);
-                            if (!mBfcInitDone) {
+                            if (!mBfcInitDone && (mBeautyFaceEnabled || mStyleEnabled)) {
                                 mRkCameraAlgoManager.initBfc(result -> {
                                     mBfcInitDone = result;
                                 });
                             }
-                            if (mBfcInitDone) {
-                                RkFaceData rkBfcData = new RkFaceData(inHardwareBuffer,
-                                        inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
-                                        RkFaceData.RKXCAM_IMG_FMT_NV12, RkFaceData.RKXCAM_CLR_SPC_YUV_709_FULL,
-                                        RkFaceData.RKXCAM_BFC_MODE_NULL,
-                                        mFaceSmooth, mFaceWhitening, mFaceSlim,
-                                        mFaceEyeZoom, mFaceLipStick, mFaceBlusher,
-                                        mStyleMode, 128, 128, 128, 128);
-                                if (mBeautyFaceEnabled && !mStyleEnabled) {
-                                    rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_FACE_VIDEO);
-                                } else if (!mBeautyFaceEnabled && mStyleEnabled) {
-                                    rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_STYLE_FILTER);
-                                } else if (mBeautyFaceEnabled && mStyleEnabled) {
-                                    rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_FACE_VIDEO_STYLE_FILTER);
+                            if (!mFaceDetInitDone && (mFaceDetEnabled || mFaceFocusEnabled)) {
+                                mFaceDetInitDone = mRkCameraAlgoManager.native_init_faceDetect(
+                                        mContext.getFilesDir().getPath(), inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                            }
+                            if (!mHandGstInitDone) {
+                                mHandGstInitDone = mRkCameraAlgoManager.native_init_handGesture(
+                                        mContext.getFilesDir().getPath(), inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                            }
+                            if (mBfcInitDone && (mBeautyFaceEnabled || mStyleEnabled)) {
+                                mOutHardwareBuffer = procBfc(inHardwareBuffer);
+                            } else if (mFaceDetInitDone && (mFaceDetEnabled || mFaceFocusEnabled)) {
+                                RkFaceData rkFaceData = new RkFaceData(inHardwareBuffer,
+                                    inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
+                                    mFaceSmooth, mFaceWhitening, mFaceSlim, mFaceEyeZoom, mFaceLipStick, mFaceBlusher);
+                                mOutHardwareBuffer = mRkCameraAlgoManager.native_proc_faceDetect(rkFaceData);
+                                if (mFaceFocusEnabled) {
+                                    focusAndMeterAtFace(rkFaceData);
                                 }
-                                if (rkBfcData.getBfcMode() >= 0) {
-                                    //Log.d(TAG, "native_proc_bfc start");
-                                    try {
-                                        CompletableFuture<HardwareBuffer> futureBfc = mRkCameraAlgoManager.procBfc(rkBfcData);
-                                        mOutHardwareBuffer = futureBfc.get();
-                                    } catch (InterruptedException | ExecutionException e) {
-                                        e.printStackTrace();
-                                    }
-                                    //Log.d(TAG, "native_proc_bfc done");
+                                if (rkFaceData != null) {
+                                    rkFaceData = null;
+                                }
+                            } else if (mHandGstInitDone && mHandGstEnabled) {
+                                RkHandData rkHandData = new RkHandData(inHardwareBuffer,
+                                        inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                                mOutHardwareBuffer = mRkCameraAlgoManager.native_proc_handGesture(rkHandData);
+                                String message = String.format("handNum:%d, handGsture =%d]",
+                                        rkHandData.handNum, rkHandData.handGsture);
+                                //Log.d(TAG, message);
+                                boolean isOK_picture = false;
+                                if ((rkHandData.handNum >= 1) && (rkHandData.handGsture == 18) && (mFrameCount >= mLastFrameCount + 15)) {
+                                    isOK_picture = true;
+                                }
+                                if (isOK_picture) {
+                                    //Log.d(TAG, "mLastFrameCount: " + mLastFrameCount);
+                                    onShutterButtonClick();
+                                    // record last picture framenum
+                                    mLastFrameCount = mFrameCount;
                                 }
                             }
-
-                            //Log.d(TAG, "native_proc_face done");
-                            mBfcBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
-                            if (mBfcBitmap != null && mSurfaceHolder != null) {
+                            mOverlayBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
+                            if (mOverlayBitmap != null && mSurfaceHolder != null) {
                                 Canvas canvas = mSurfaceHolder.lockHardwareCanvas();
                                 if (canvas != null) {
                                     canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
                                     Matrix matrix = new Matrix();
                                     int viewWidth = mOverlayView.getWidth();
                                     int viewHeight = mOverlayView.getHeight();
-                                    int bitmapWidth = mBfcBitmap.getWidth();
-                                    int bitmapHeight = mBfcBitmap.getHeight();
+                                    int bitmapWidth = mOverlayBitmap.getWidth();
+                                    int bitmapHeight = mOverlayBitmap.getHeight();
                                     float viewAspectRatio = (float) viewWidth / viewHeight;
                                     float bitmapAspectRatio = (float) bitmapWidth / bitmapHeight;
                                     float scale;
@@ -534,201 +512,150 @@ public class CaptureModule extends CameraModule implements
                                     float translateY = (viewHeight - scaledHeight) / 2f;
                                     RectF previewRect = mAppController.getCameraAppUI().getPreviewRect();
                                     matrix.postTranslate(previewRect.left, translateY);
-                                    canvas.drawBitmap(mBfcBitmap, matrix, null);
+                                    canvas.drawBitmap(mOverlayBitmap, matrix, null);
                                     //Log.d(TAG, "unlockCanvasAndPost");
                                     mSurfaceHolder.unlockCanvasAndPost(canvas);
                                 }
                             }
+                        } else {
+                            Log.w(TAG, "View is not right");
                         }
                     } else {
                         mTextureView.setVisibility(View.VISIBLE);
                         mOverlayView.setVisibility(View.INVISIBLE);
                     }
-
-                    if (mFaceDetEnabled || mFaceFocusEnabled) {
-                        HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
-                        mOutHardwareBuffer = inHardwareBuffer;
-                        if (!mFaceDetInitDone) {
-                            Log.d(TAG, "native_init_faceDetect start!");
-                            mFaceDetInitDone = mRkCameraAlgoManager.native_init_faceDetect(mContext.getFilesDir().getPath(),
-                                    inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
-                        }
-                        if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
-                            mTextureView.setVisibility(View.INVISIBLE);
-                            mOverlayView.setVisibility(View.VISIBLE);
-
-                            //Log.d(TAG, "native_proc_faceDetect start!");
-                            if ((mFaceDetEnabled || mFaceFocusEnabled) && mFaceDetInitDone) {
-                                RkFaceData rkFaceData = new RkFaceData(inHardwareBuffer,
-                                        inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
-                                        mFaceSmooth, mFaceWhitening, mFaceSlim, mFaceEyeZoom, mFaceLipStick, mFaceBlusher);
-                                //Log.d(TAG, "native_proc_faceDetect start");
-                                mOutHardwareBuffer = mRkCameraAlgoManager.native_proc_faceDetect(rkFaceData);
-                                //Log.d(TAG, "rkFaceData.faceNum: "+rkFaceData.faceNum);
-                                String message = String.format("faceNum:%d,  [left=%d, top=%d, right=%d, bottom=%d]",
-                                                                rkFaceData.faceNum, rkFaceData.faceRect.left, rkFaceData.faceRect.top,
-                                                                rkFaceData.faceRect.right, rkFaceData.faceRect.bottom);
-                                if (rkFaceData.faceNum >=1 && (mFramecount%0x1f == 0))
-                                    Log.d(TAG, message);
-                                message = String.format("inHardwareBuffer [width=%d, Height=%d]", inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
-                                //Log.i(TAG, message);
-
-                                RectF previewRect = mAppController.getCameraAppUI().getPreviewRect();
-                                RectF bottomBarRect = mAppController.getCameraAppUI().getBottomBarRect();
-
-                                Rect faceRect = new Rect();
-                                faceRect.left = Math.round(previewRect.left + rkFaceData.faceRect.left * previewRect.width()/inHardwareBuffer.getWidth());
-                                faceRect.top = Math.round(previewRect.top + rkFaceData.faceRect.top * previewRect.height()/inHardwareBuffer.getHeight());
-                                faceRect.right = Math.round(previewRect.left + rkFaceData.faceRect.right * previewRect.width()/inHardwareBuffer.getHeight());
-                                faceRect.bottom = Math.round(previewRect.top + rkFaceData.faceRect.bottom * previewRect.height()/inHardwareBuffer.getHeight());
-
-                                String message0  = String.format("previewRect [%f,%f,%f,%f],wxh[%fx%f]",
-                                        previewRect.left, previewRect.top,
-                                        previewRect.right, previewRect.bottom,
-                                        previewRect.width(), previewRect.height());
-                                //Log.i(TAG, message0);
-                                message0  = String.format("bottomBarRect [%f,%f,%f,%f]",
-                                                bottomBarRect.left, bottomBarRect.top,
-                                                bottomBarRect.right, bottomBarRect.bottom);
-                                //Log.i(TAG, message0);
-
-                                message0  = String.format("faceRect [%d,%d,%d,%d]",
-                                                faceRect.left, faceRect.top,
-                                                faceRect.right, faceRect.bottom);
-                                //Log.i(TAG, message0);
-
-                                message0  = String.format("mPreviewArea [%f,%f,%f,%f]",
-                                        mPreviewArea.left, mPreviewArea.top,
-                                        mPreviewArea.width(), mPreviewArea.height());
-                                //Log.i(TAG, message0);
-
-                                // Normalize coordinates to [0,1] per CameraOne API.
-                                float faceCentorPoints[] = new float[2];
-                                faceCentorPoints[0] = (faceRect.left + faceRect.width()/2 - mPreviewArea.left) / mPreviewArea.width();
-                                faceCentorPoints[1] = (faceRect.top + faceRect.height()/2 - mPreviewArea.top) / mPreviewArea.height();
-
-                                message0 = String.format("faceCentorPoints[0]=%f faceCentorPoints[1]=%f",
-                                        faceCentorPoints[0], faceCentorPoints[1]);
-
-                                if (rkFaceData.faceNum >= 1 && mFaceFocusEnabled) {
-                                    if (mFramecount%0xf == 0) {
-                                        Log.v(TAG, message0);
-                                        mCamera.triggerFocusAndMeterAtFace(faceCentorPoints[0], faceCentorPoints[1], faceRect);
-                                    }
-                                }
-                                rkFaceData = null;
-                            }
-
-                            //Log.d(TAG, "native_proc_faceDetect done");
-                            mFacedetBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
-                            if (mFacedetBitmap != null && mSurfaceHolder != null) {
-                                Canvas canvas = mSurfaceHolder.lockHardwareCanvas();
-                                if (canvas != null) {
-                                    canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
-                                    Matrix matrix = new Matrix();
-                                    int viewWidth = mOverlayView.getWidth();
-                                    int viewHeight = mOverlayView.getHeight();
-                                    int bitmapWidth = mFacedetBitmap.getWidth();
-                                    int bitmapHeight = mFacedetBitmap.getHeight();
-                                    float viewAspectRatio = (float) viewWidth / viewHeight;
-                                    float bitmapAspectRatio = (float) bitmapWidth / bitmapHeight;
-                                    float scale;
-                                    if (bitmapAspectRatio > viewAspectRatio) {
-                                        scale = (float) viewWidth / bitmapWidth;
-                                    } else {
-                                        scale = (float) viewHeight / bitmapHeight;
-                                    }
-                                    matrix.postScale(scale, scale);
-                                    matrix.postTranslate((viewWidth - bitmapWidth * scale) / 2, (viewHeight - bitmapHeight * scale) / 2);
-                                    canvas.drawBitmap(mFacedetBitmap, matrix, null);
-                                    //Log.d(TAG, "unlockCanvasAndPost");
-                                    mSurfaceHolder.unlockCanvasAndPost(canvas);
-                                }
-                            }
-
-                        }
-                    }
-
-                    if (mHandGstEnabled) {
-                        HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
-                        mOutHardwareBuffer = inHardwareBuffer;
-                        if (!mHandGstInitDone) {
-                            Log.d(TAG, "native_init_handGesture start!");
-                            mHandGstInitDone = mRkCameraAlgoManager.native_init_handGesture(mContext.getFilesDir().getPath(),
-                                    inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
-                        }
-                        if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
-                            mTextureView.setVisibility(View.INVISIBLE);
-                            mOverlayView.setVisibility(View.VISIBLE);
-
-                            Log.d(TAG, "native_proc_handGesture start!");
-                            if (mHandGstEnabled && mHandGstInitDone) {
-                                RkHandData rkHandData = new RkHandData(inHardwareBuffer,
-                                        inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
-                                mOutHardwareBuffer = mRkCameraAlgoManager.native_proc_handGesture(rkHandData);
-                                String message = String.format("handNum:%d, handGsture =%d]",
-                                                                rkHandData.handNum, rkHandData.handGsture);
-                                Log.d(TAG, message);
-
-                                boolean isOK_picture = false;
-                                if ((rkHandData.handNum >=1) && (rkHandData.handGsture==18) && (mFramecount >= mLastFramecount+15)) {
-                                    isOK_picture = true;
-                                }
-                                if (isOK_picture) {
-                                    Log.d(TAG, "mLastFramecount: " + mLastFramecount);
-                                    onShutterButtonClick();
-                                    // record last picture framenum
-                                    mLastFramecount = mFramecount;
-                                }
-                                rkHandData = null;
-                            }
-
-                            Log.d(TAG, "native_proc_handGesture done");
-                            mHandGstBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
-                            if (mHandGstBitmap != null && mSurfaceHolder != null) {
-                                Canvas canvas = mSurfaceHolder.lockHardwareCanvas();
-                                if (canvas != null) {
-                                    canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
-                                    Matrix matrix = new Matrix();
-                                    int viewWidth = mOverlayView.getWidth();
-                                    int viewHeight = mOverlayView.getHeight();
-                                    int bitmapWidth = mHandGstBitmap.getWidth();
-                                    int bitmapHeight = mHandGstBitmap.getHeight();
-                                    float viewAspectRatio = (float) viewWidth / viewHeight;
-                                    float bitmapAspectRatio = (float) bitmapWidth / bitmapHeight;
-                                    float scale;
-                                    if (bitmapAspectRatio > viewAspectRatio) {
-                                        scale = (float) viewWidth / bitmapWidth;
-                                    } else {
-                                        scale = (float) viewHeight / bitmapHeight;
-                                    }
-                                    float centerX = bitmapWidth / 2f;
-                                    float centerY = bitmapHeight / 2f;
-                                    if (mCameraFacing != Facing.BACK) {
-                                        matrix.setScale(-1, 1, centerX, centerY);
-                                    }
-                                    int rotateDegree = mAppController.getOrientationManager().getDeviceOrientation()
-                                            .getDegrees();
-                                    Log.d(TAG, "rotateDegree: " + rotateDegree);
-                                    //matrix.postRotate(rotateDegree, centerX, centerY);
-                                    matrix.postScale(scale, scale);
-                                    matrix.postTranslate((viewWidth - bitmapWidth * scale) / 2, (viewHeight - bitmapHeight * scale) / 2);
-                                    canvas.drawBitmap(mHandGstBitmap, matrix, null);
-                                    //Log.d(TAG, "unlockCanvasAndPost");
-                                    mSurfaceHolder.unlockCanvasAndPost(canvas);
-                                }
-                            }
-                        }
-                    }
-
+                    mFrameCount++;
                     break;
                 }
                 default:
                     break;
             }
-            mFramecount++;
         }
     };
+
+    public void getPortraitParameters() {
+        mPortraitEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
+        mBeautyFaceEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
+        mStyleEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
+        mFaceSmooth = mSettingsManager.getInteger(
+            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_SMOOTH);
+        mFaceWhitening = mSettingsManager.getInteger(
+            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_WHITENING);
+        mFaceSlim = mSettingsManager.getInteger(
+            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_SLIM);
+        mFaceEyeZoom = mSettingsManager.getInteger(
+            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_EYEZOOM);
+        mFaceLipStick = mSettingsManager.getInteger(
+            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_LIPSTICK);
+        mFaceBlusher = mSettingsManager.getInteger(
+            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_BLUSHER);
+        mFaceDetEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_FACE_DETECTION_ENABLED);
+        mFaceFocusEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_FACE_FOCUS_ENABLED);
+        mHandGstEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_OK_TAKE_PICTURE);
+        mStyleMode = mSettingsManager.getInteger(
+            SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_MODE);
+        String messageButton = 
+                String.format("mPortraitEnabled:%b,mBeautyFaceEnabled:%b,mStyleEnabled:%b,mFaceDetEnabled:%b, mFaceFocusEnabled:%b, mHandGstEnabled:%b",
+                mPortraitEnabled, mBeautyFaceEnabled, mStyleEnabled, mFaceDetEnabled, mFaceFocusEnabled, mHandGstEnabled);
+        if (mFrameCount <= 1) {
+            Log.d(TAG, messageButton);
+        }
+    }
+
+    public HardwareBuffer procBfc(HardwareBuffer buffer) {
+        RkFaceData rkBfcData = new RkFaceData(buffer,
+                buffer.getWidth(), buffer.getHeight(),
+                RkFaceData.RKXCAM_IMG_FMT_NV12, RkFaceData.RKXCAM_CLR_SPC_YUV_709_FULL,
+                RkFaceData.RKXCAM_BFC_MODE_NULL,
+                mFaceSmooth, mFaceWhitening, mFaceSlim,
+                mFaceEyeZoom, mFaceLipStick, mFaceBlusher,
+                mStyleMode, 128, 128, 128, 128);
+        if (mBeautyFaceEnabled && !mStyleEnabled) {
+            rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_FACE_VIDEO);
+        } else if (!mBeautyFaceEnabled && mStyleEnabled) {
+            rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_STYLE_FILTER);
+        } else if (mBeautyFaceEnabled && mStyleEnabled) {
+            rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_FACE_VIDEO_STYLE_FILTER);
+        }
+        if (rkBfcData.getBfcMode() >= 0) {
+            try {
+                //Log.d(TAG, "native_proc_bfc start");
+                CompletableFuture<HardwareBuffer> futureBfc = mRkCameraAlgoManager.procBfc(rkBfcData);
+                //Log.d(TAG, "native_proc_bfc done");
+                return futureBfc.get();
+            } catch (InterruptedException | ExecutionException e) {
+                e.printStackTrace();
+                Log.e(TAG, "procBfc failed");
+                return buffer;
+            }
+        } else {
+            Log.w(TAG, "rkBfcData getBfcMode() < 0");
+            return buffer;
+        }
+    }
+
+    public void focusAndMeterAtFace(RkFaceData rkFaceData) {
+        //Log.d(TAG, "rkFaceData.faceNum: "+rkFaceData.faceNum);
+        String message = String.format("faceNum:%d,  [left=%d, top=%d, right=%d, bottom=%d]",
+                rkFaceData.faceNum, rkFaceData.faceRect.left, rkFaceData.faceRect.top,
+                rkFaceData.faceRect.right, rkFaceData.faceRect.bottom);
+        if (rkFaceData.faceNum >= 1 && (mFrameCount%0x1f == 0))
+            Log.d(TAG, message);
+        message = String.format("inHardwareBuffer [width=%d, Height=%d]",
+                rkFaceData.getWidth(), rkFaceData.getHeight());
+        //Log.i(TAG, message);
+        RectF previewRect = mAppController.getCameraAppUI().getPreviewRect();
+        RectF bottomBarRect = mAppController.getCameraAppUI().getBottomBarRect();
+
+        Rect faceRect = new Rect();
+        faceRect.left = Math.round(previewRect.left + rkFaceData.faceRect.left * previewRect.width() / rkFaceData.getWidth());
+        faceRect.top = Math.round(previewRect.top + rkFaceData.faceRect.top * previewRect.height() / rkFaceData.getHeight());
+        faceRect.right = Math.round(previewRect.left + rkFaceData.faceRect.right * previewRect.width() / rkFaceData.getHeight());
+        faceRect.bottom = Math.round(previewRect.top + rkFaceData.faceRect.bottom * previewRect.height() / rkFaceData.getHeight());
+
+        String message0  = String.format("previewRect [%f,%f,%f,%f],wxh[%fx%f]",
+                previewRect.left, previewRect.top,
+                previewRect.right, previewRect.bottom,
+                previewRect.width(), previewRect.height());
+        //Log.i(TAG, message0);
+        message0  = String.format("bottomBarRect [%f,%f,%f,%f]",
+                        bottomBarRect.left, bottomBarRect.top,
+                        bottomBarRect.right, bottomBarRect.bottom);
+        //Log.i(TAG, message0);
+
+        message0  = String.format("faceRect [%d,%d,%d,%d]",
+                        faceRect.left, faceRect.top,
+                        faceRect.right, faceRect.bottom);
+        //Log.i(TAG, message0);
+
+        message0  = String.format("mPreviewArea [%f,%f,%f,%f]",
+                mPreviewArea.left, mPreviewArea.top,
+                mPreviewArea.width(), mPreviewArea.height());
+        //Log.i(TAG, message0);
+
+        // Normalize coordinates to [0,1] per CameraOne API.
+        float faceCentorPoints[] = new float[2];
+        faceCentorPoints[0] = (faceRect.left + faceRect.width()/2 - mPreviewArea.left) / mPreviewArea.width();
+        faceCentorPoints[1] = (faceRect.top + faceRect.height()/2 - mPreviewArea.top) / mPreviewArea.height();
+
+        message0 = String.format("faceCentorPoints[0]=%f faceCentorPoints[1]=%f",
+                faceCentorPoints[0], faceCentorPoints[1]);
+
+        if (rkFaceData.faceNum >= 1) {
+            if (mFrameCount%0xf == 0) {
+                Log.v(TAG, message0);
+                mCamera.triggerFocusAndMeterAtFace(faceCentorPoints[0], faceCentorPoints[1], faceRect);
+            }
+        } else {
+            Log.w(TAG, "not get face");
+        }
+    }
 
     public class OverSurfaceView extends SurfaceView implements SurfaceHolder.Callback {
 
@@ -865,8 +792,8 @@ public class CaptureModule extends CameraModule implements
         mRkCameraAlgoManager.init(mContext.getFilesDir().getPath(), nativeHandle -> {
             mRkCameraAlgoNativeHandle = nativeHandle;
         });
-        mBeautyEffectEnabled = mSettingsManager.getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_EFFECT_ENABLED);
+        mPortraitEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
         mBeautyFaceEnabled = mSettingsManager.getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
         mStyleEnabled = mSettingsManager.getBoolean(

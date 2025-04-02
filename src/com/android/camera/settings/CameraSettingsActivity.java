@@ -252,7 +252,7 @@ public class CameraSettingsActivity extends FragmentActivity {
         private ManagedSwitchPreference mLocation;
         private ManagedSwitchPreference mPreviewFullSize;
         private ManagedSwitchPreference mFaceDetection;
-        private ListPreference mCaptrueQualityListPreference;
+        private ListPreference mCaptureQualityListPreference;
         private ListPreference mCountDownListPreference;
         private ListPreference mNewCameraBackPictureSizeListPreference;
         private ListPreference mNewCameraFrontPictureSizeListPreference;
@@ -260,6 +260,7 @@ public class CameraSettingsActivity extends FragmentActivity {
         private ListPreference mNewCameraFrontVideoSizeListPreference;
         private Preference mSettingExitButtonPreference;
         private EditTextPreference mCustomTextEditTextPreference;
+        private List<ManagedSwitchPreference> mPortraitModulePreferences;
         private String[] mAntiBandingNames;
         private boolean mFaceDetectionSupported;
 
@@ -369,13 +370,13 @@ public class CameraSettingsActivity extends FragmentActivity {
 
             // Load the camera sizes.
             loadSizes();
-            mCaptrueQualityListPreference = (ListPreference) findPreference(Keys.KEY_CAPTURE_QUALITY);
-            if (mCaptrueQualityListPreference != null) {
-                if (null == mCaptrueQualityListPreference.getEntry()) {
-                    mCaptrueQualityListPreference.setSummary(R.string.pref_capture_quality_large);
-                    mCaptrueQualityListPreference.setValue(getResources().getString(R.string.pref_capture_quality_entry_value_defalut));
+            mCaptureQualityListPreference = (ListPreference) findPreference(Keys.KEY_CAPTURE_QUALITY);
+            if (mCaptureQualityListPreference != null) {
+                if (null == mCaptureQualityListPreference.getEntry()) {
+                    mCaptureQualityListPreference.setSummary(R.string.pref_capture_quality_large);
+                    mCaptureQualityListPreference.setValue(getResources().getString(R.string.pref_capture_quality_entry_value_defalut));
                 } else {
-                    mCaptrueQualityListPreference.setSummary(mCaptrueQualityListPreference.getEntry());
+                    mCaptureQualityListPreference.setSummary(mCaptureQualityListPreference.getEntry());
                 }
             }
             mCountDownListPreference = (ListPreference) findPreference(Keys.KEY_COUNTDOWN_DURATION);
@@ -394,7 +395,7 @@ public class CameraSettingsActivity extends FragmentActivity {
             mNewCameraBackVideoSizeListPreference =  (ListPreference) findPreference(Keys.KEY_NEW_VIDEO_QUALITY_BACK);
             mNewCameraFrontVideoSizeListPreference = (ListPreference) findPreference(Keys.KEY_NEW_VIDEO_QUALITY_FRONT);
             PreferenceGroup parent = mNewCameraBackPictureSizeListPreference.getParent();
-            if ( backCameraId != -1){
+            if (backCameraId != -1){
                 setPictureSizeListPreference(mNewCameraBackPictureSizeListPreference, mBackCameraSizes);
                 setVideoQualitiesListPreference(mNewCameraBackVideoSizeListPreference, mVideoQualitiesBack);
             }else{
@@ -417,6 +418,17 @@ public class CameraSettingsActivity extends FragmentActivity {
                     return true;
                 }
             });
+
+            mPortraitModulePreferences = new ArrayList<>();
+            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_beauty_face_enable_key"));
+            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_style_enable_key"));
+            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_ok_take_picture"));
+            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_face_detection_enabled_key"));
+            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_face_focus_enabled_key"));
+
+            for (ManagedSwitchPreference preference : mPortraitModulePreferences) {
+                preference.setOnPreferenceChangeListener(mPortraitModuleChangeListener);
+            }
             // Send loaded sizes to additional preferences.
            /* CameraSettingsActivityHelper.onSizesLoaded(this, mPictureSizes.backCameraSizes,
                     new ListPreferenceFiller() {
@@ -500,6 +512,20 @@ public class CameraSettingsActivity extends FragmentActivity {
 
             //registerMediaMountListener();
         }
+
+        private Preference.OnPreferenceChangeListener mPortraitModuleChangeListener = new Preference.OnPreferenceChangeListener() {
+            @Override
+            public boolean onPreferenceChange(Preference preference, Object newValue) {
+                if ((boolean) newValue) {
+                    for (ManagedSwitchPreference otherPreference : mPortraitModulePreferences) {
+                        if (!otherPreference.getKey().equals(preference.getKey())) {
+                            otherPreference.setChecked(false);
+                        }
+                    }
+                }
+                return true;
+            }
+        };
 
         private void restoreUI() {
             mCameraSound.setChecked(true);
