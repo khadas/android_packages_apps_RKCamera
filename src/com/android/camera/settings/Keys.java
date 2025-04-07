@@ -143,6 +143,7 @@ public class Keys {
     public static final String KEY_BEAUTY_FACE_BLUSHER = "pref_beauty_face_blusher_key";
     public static final String KEY_BEAUTY_STYLE_ENABLED = "pref_style_enable_key";
     public static final String KEY_BEAUTY_STYLE_MODE = "pref_style_mode_key";
+    public static final String KEY_DMR_TAKE_PICTURE = "pref_dmr_take_picture";
 
     /**
      * Set some number of defaults for the defined keys.
@@ -325,6 +326,7 @@ public class Keys {
         settingsManager.setDefaults(KEY_PORTRAIT_ENABLED, false);
         settingsManager.setDefaults(KEY_BEAUTY_FACE_ENABLED, false);
         settingsManager.setDefaults(KEY_BEAUTY_STYLE_ENABLED, false);
+        settingsManager.setDefaults(KEY_DMR_TAKE_PICTURE, false);
     }
 
     /**
@@ -511,6 +513,10 @@ public class Keys {
         if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_BEAUTY_STYLE_ENABLED))
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
                 KEY_BEAUTY_STYLE_ENABLED);
+
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_DMR_TAKE_PICTURE))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
+                    KEY_DMR_TAKE_PICTURE);
 
     }
 

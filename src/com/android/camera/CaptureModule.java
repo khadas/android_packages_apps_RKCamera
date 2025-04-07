@@ -397,6 +397,7 @@ public class CaptureModule extends CameraModule implements
     private SurfaceView mOverlayView;
     private OverSurfaceView mOverSurfaceView;
     public static boolean mBfcInitDone = false;
+    public static boolean mDmrInitDone = false;
     private boolean mPortraitEnabled = false;
     private boolean mBeautyFaceEnabled = false;
     private boolean mStyleEnabled = false;
@@ -447,6 +448,11 @@ public class CaptureModule extends CameraModule implements
                             if (!mHandGstInitDone) {
                                 mHandGstInitDone = mRkCameraAlgoManager.native_init_handGesture(
                                         mContext.getFilesDir().getPath(), inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                            }
+                            if (!mDmrInitDone) {
+                                mRkCameraAlgoManager.initDmr(result -> {
+                                    mDmrInitDone = result;
+                                });
                             }
                             if (mBfcInitDone && (mBeautyFaceEnabled || mStyleEnabled)) {
                                 mOutHardwareBuffer = procBfc(inHardwareBuffer);
@@ -1202,6 +1208,7 @@ public class CaptureModule extends CameraModule implements
         mRkCameraAlgoManager.destroyBfc(result -> {});
         mRkCameraAlgoManager.native_destroy_faceDetect();
         mRkCameraAlgoManager.native_destroy_handGesture();
+        mRkCameraAlgoManager.destroyDmr(result -> {});
         mRkCameraAlgoManager.exit(result -> {});
     }
 

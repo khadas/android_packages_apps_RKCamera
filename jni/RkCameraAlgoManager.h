@@ -121,6 +121,42 @@ class RkBfcData {
         }
 };
 
+class RkDmrData {
+    public:
+        void* dmrInVirtualAddress;
+        int dmrInFd;
+        void* dmrOutVirtualAddress;
+        int dmrOutFd;
+        int width;
+        int height;
+        rkxcam_img_fmt format;
+        rkxcam_clr_spc color;
+
+        // Constructor to initialize all members
+        RkDmrData(void* dmrInVirtualAddress = nullptr, int dmrInFd = 0,
+                void* dmrOutVirtualAddress = nullptr, int dmrOutFd = 0,
+                int width = 0, int height = 0, rkxcam_img_fmt format = RKXCAM_IMG_FMT_NV12,
+                rkxcam_clr_spc color = RKXCAM_CLR_SPC_YUV_709_FULL)
+            : dmrInVirtualAddress(dmrInVirtualAddress), dmrInFd(dmrInFd),
+                    dmrOutVirtualAddress(dmrOutVirtualAddress), dmrOutFd(dmrOutFd),
+                    width(width), height(height), format(format), color(color) {}
+
+        std::string toString() const {
+            std::ostringstream oss;
+            oss << "RkDmrData {\n"
+                << "  dmrInVirtualAddress: " << dmrInVirtualAddress << ",\n"
+                << "  dmrInFd: " << dmrInFd << ",\n"
+                << "  dmrOutVirtualAddress: " << dmrOutVirtualAddress << ",\n"
+                << "  dmrOutFd: " << dmrOutFd << ",\n"
+                << "  width: " << width << ",\n"
+                << "  height: " << height << ",\n"
+                << "  format: " << format << ",\n"
+                << "  color: " << color << ",\n"
+                << "}";
+            return oss.str();
+        }
+};
+
 class RkCameraAlgoManager {
     public:
         RkCameraAlgoManager(const char* modelsPath);
@@ -128,6 +164,9 @@ class RkCameraAlgoManager {
         bool initBfc();
         bool procBfc(RkBfcData rkBfcData);
         bool destroyBfc();
+        bool initDmr();
+        bool procDmr(RkDmrData rkDmrData);
+        bool destroyDmr();
         void saveNV12ToFile(void* outAddress, int width, int height, const std::string& filePath);
         void saveRGBToFile(void* outAddress, int width, int height, const std::string& filePath);
         void convertNV12ToNV21(void* outVirtualAddress, int width, int height);
@@ -135,7 +174,9 @@ class RkCameraAlgoManager {
         const char* mModelsPath = nullptr;
         rkxcam_context mContextBfcPreview = 0;
         rkxcam_context mContextBfcPicture = 0;
+        rkxcam_context mContextDmr = 0;
         int nBfcPreviewProcIdx = 0;
         int nBfcPictureProcIdx = 0;
+        int nDmrProcIdx = 0;
         void exit();
 };

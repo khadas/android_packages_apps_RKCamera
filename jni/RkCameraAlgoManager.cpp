@@ -171,13 +171,12 @@ bool RkCameraAlgoManager::procBfc(RkBfcData rkBfcData) {
         procBfcParams.nProcIdx = nBfcPictureProcIdx;
         nBfcPictureProcIdx++;
     }
-    
+
     procBfcParams.bEnablePropControl = 0;
     procBfcParams.bEnableSliderControl = 0;
-    
+
     if (rkBfcData.format == RKXCAM_IMG_FMT_NV12) {
-        /*std::string inFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcPreviewProcIdx - 1) + "_in_bfc_nv12.yuv";
-        LOGD("inFilePath:%s", inFilePath.c_str());
+        /*std::string inFilePath = mModelsPath + std::to_string(nBfcPreviewProcIdx - 1) + "_in_bfc_nv12.yuv";
         saveNV12ToFile(rkBfcData.bfcInVirtualAddress, rkBfcData.width, rkBfcData.height, inFilePath);*/
         ret = rkxcam_proc(mContextBfcPreview, &procBfcParams);
         LOGD("rkxcam_proc mContextBfcPreview ret:%d", ret);
@@ -185,23 +184,20 @@ bool RkCameraAlgoManager::procBfc(RkBfcData rkBfcData) {
             LOGE("Failed to call rkxcam_proc() face %d, Please check the API parameters!\n", ret);
             return false;
         }
-        /*std::string faceFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcPreviewProcIdx - 1) + "_out_bfc_nv12.yuv";
-        LOGD("faceFilePath:%s", faceFilePath.c_str());
+        /*std::string faceFilePath = mModelsPath + std::to_string(nBfcPreviewProcIdx - 1) + "_out_bfc_nv12.yuv";
         saveNV12ToFile(rkBfcData.bfcOutVirtualAddress, rkBfcData.width, rkBfcData.height, faceFilePath);*/
         convertNV12ToNV21(rkBfcData.bfcOutVirtualAddress, rkBfcData.width, rkBfcData.height);
     } else if (rkBfcData.format == RKXCAM_IMG_FMT_RGB) {
-        std::string inFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcPictureProcIdx - 1) + "_in_bfc.rgb";
-        LOGD("inFilePath:%s", inFilePath.c_str());
-        saveRGBToFile(rkBfcData.bfcInVirtualAddress, rkBfcData.width, rkBfcData.height, inFilePath);
+        /*std::string inFilePath = mModelsPath + std::to_string(nBfcPictureProcIdx - 1) + "_in_bfc.rgb";
+        saveRGBToFile(rkBfcData.bfcInVirtualAddress, rkBfcData.width, rkBfcData.height, inFilePath);*/
         ret = rkxcam_proc(mContextBfcPicture, &procBfcParams);
         LOGD("rkxcam_proc mContextBfcPicture ret:%d", ret);
         if (ret != 0) {
             LOGE("Failed to call rkxcam_proc() face %d, Please check the API parameters!\n", ret);
             return false;
         }
-        std::string outFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nBfcPictureProcIdx - 1) + "_out_bfc.rgb";
-        LOGD("outFilePath:%s", outFilePath.c_str());
-        saveRGBToFile(rkBfcData.bfcOutVirtualAddress, rkBfcData.width, rkBfcData.height, outFilePath);
+        /*std::string outFilePath = mModelsPath + std::to_string(nBfcPictureProcIdx - 1) + "_out_bfc.rgb";
+        saveRGBToFile(rkBfcData.bfcOutVirtualAddress, rkBfcData.width, rkBfcData.height, outFilePath);*/
     }
     return true;
 }
@@ -217,6 +213,125 @@ bool RkCameraAlgoManager::destroyBfc() {
         return false;
     }
     LOGD("destroyBfc success");
+    return true;
+}
+
+bool RkCameraAlgoManager::initDmr() {
+    LOGD("initDmr");
+    int ret = -1;
+    ret = rkxcam_set_cache_path(mContextDmr, mModelsPath, 2);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_set_cache_path() Face %d, Please check the API parameters!\n", ret);
+        return false;
+    }
+
+    rkxcam_init_params initDmrParams;
+    initDmrParams.nInitFlag = RKXCAM_FLAG_DEFAULT;
+    initDmrParams.nExtenFlag = 0;
+    int order = 0;
+    initDmrParams.aModPipeOrder[order] = RKXCAM_MODULE_AI_DMR;
+    initDmrParams.nModNumInPipe = 1;
+    LOGD("rkxcam_init dmr");
+    ret = rkxcam_init(&mContextDmr, &initDmrParams);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_init() dmr %d, Please check the API parameters!\n", ret);
+        return false;
+    }
+    LOGD("rkxcam_init dmr success");
+    return true;
+}
+
+bool RkCameraAlgoManager::procDmr(RkDmrData rkDmrData) {
+    LOGD("procDmr RkDmrData:%s", rkDmrData.toString().c_str());
+    int ret = -1;
+    rkxcam_proc_params procDmrParams;
+    rkxcam_imgbuf_info &srcDmrBufInfo = procDmrParams.stSrcImgInfos[0];
+    rkxcam_imgbuf_info &dstDmrBufInfo = procDmrParams.stDstImgInfos[0];
+    rkxcam_dmr_cfg  *configDmr = nullptr;
+
+    configDmr = (rkxcam_dmr_cfg *)rkxcam_get_default_cfg(mContextDmr, 0, RKXCAM_MODULE_AI_DMR);
+    configDmr->bEnableDMR  = 1;
+
+    srcDmrBufInfo.nColorSpace = rkDmrData.color;
+    srcDmrBufInfo.nPixFmt = rkDmrData.format;
+    srcDmrBufInfo.nPixWid = rkDmrData.width;
+    srcDmrBufInfo.nPixHgt = rkDmrData.height;
+    srcDmrBufInfo.nEleDepth = 8;
+    srcDmrBufInfo.nAlignment = 1;
+    srcDmrBufInfo.nPlaneNum = 2;
+    srcDmrBufInfo.aWidStrides[0] = rkDmrData.width;
+    srcDmrBufInfo.aWidStrides[1] = rkDmrData.width / 2;
+    srcDmrBufInfo.aHgtStrides[0] = rkDmrData.height;
+    srcDmrBufInfo.aHgtStrides[1] = rkDmrData.height / 2;
+    srcDmrBufInfo.nFdValue = rkDmrData.dmrInFd;
+    srcDmrBufInfo.nFdIndex++;
+    srcDmrBufInfo.nBufferSize = rkDmrData.width * rkDmrData.height * 3 / 2;
+    srcDmrBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkDmrData.dmrInVirtualAddress);
+    srcDmrBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(rkDmrData.dmrInVirtualAddress) +
+            rkDmrData.width * rkDmrData.height;
+    if (rkDmrData.format == RKXCAM_IMG_FMT_RGB) {
+        srcDmrBufInfo.nPlaneNum = 1;
+        srcDmrBufInfo.aPlaneElems[0] = 3;
+        srcDmrBufInfo.aWidStrides[0] = rkDmrData.width * 3;
+        srcDmrBufInfo.aHgtStrides[0] = rkDmrData.height;
+        srcDmrBufInfo.nBufferSize = rkDmrData.width * rkDmrData.height * 3;
+        srcDmrBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkDmrData.dmrInVirtualAddress);
+        srcDmrBufInfo.aPlaneAddrs[1] = 0x0;
+    }
+    rkxcam_query(NULL, RKXCAM_QUERY_IMG_BUF_INFO, sizeof(rkxcam_imgbuf_info), &srcDmrBufInfo);
+    memcpy(&dstDmrBufInfo, &srcDmrBufInfo, sizeof(rkxcam_imgbuf_info));
+
+    dstDmrBufInfo.nFdValue = rkDmrData.dmrOutFd;
+    dstDmrBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkDmrData.dmrOutVirtualAddress);
+    dstDmrBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(rkDmrData.dmrOutVirtualAddress) +
+            rkDmrData.width * rkDmrData.height;
+
+    procDmrParams.nSrcImgNum = 1;
+    procDmrParams.nDstImgNum = 1;
+    procDmrParams.nProcIdx = nDmrProcIdx;
+    nDmrProcIdx++;
+
+    procDmrParams.bEnablePropControl = 0;
+    procDmrParams.bEnableSliderControl = 0;
+
+    if (rkDmrData.format == RKXCAM_IMG_FMT_NV12) {
+        /*std::string inFilePath = mModelsPath + std::to_string(nDmrProcIdx - 1) + "_in_dmr_nv12.yuv";
+        saveNV12ToFile(rkDmrData.dmrInVirtualAddress, rkDmrData.width, rkDmrData.height, inFilePath);*/
+        ret = rkxcam_proc(mContextDmr, &procDmrParams);
+        LOGD("rkxcam_proc mContextDmr ret:%d", ret);
+        if (ret != 0) {
+            LOGE("Failed to call rkxcam_proc() dmr %d, Please check the API parameters!\n", ret);
+            return false;
+        }
+        /*std::string faceFilePath = mModelsPath + std::to_string(nDmrProcIdx - 1) + "_out_dmr_nv12.yuv";
+        LOGD("faceFilePath:%s", faceFilePath.c_str());
+        saveNV12ToFile(rkDmrData.dmrOutVirtualAddress, rkDmrData.width, rkDmrData.height, faceFilePath);*/
+        convertNV12ToNV21(rkDmrData.dmrOutVirtualAddress, rkDmrData.width, rkDmrData.height);
+    } else if (rkDmrData.format == RKXCAM_IMG_FMT_RGB) {
+        /*std::string inFilePath = mModelsPath + std::to_string(nDmrProcIdx - 1) + "_in_dmr.rgb";
+        saveRGBToFile(rkDmrData.dmrInVirtualAddress, rkDmrData.width, rkDmrData.height, inFilePath);*/
+        ret = rkxcam_proc(mContextDmr, &procDmrParams);
+        LOGD("rkxcam_proc mContextDmr ret:%d", ret);
+        if (ret != 0) {
+            LOGE("Failed to call rkxcam_proc() dmr %d, Please check the API parameters!\n", ret);
+            return false;
+        }
+        /*std::string outFilePath = mModelsPath + std::to_string(nDmrProcIdx - 1) + "_out_dmr.rgb";
+        saveRGBToFile(rkDmrData.dmrOutVirtualAddress, rkDmrData.width, rkDmrData.height, outFilePath);*/
+    }
+    return true;
+}
+
+
+bool RkCameraAlgoManager::destroyDmr() {
+    LOGD("destroyDmr");
+    int ret = -1;
+    ret = rkxcam_deinit(mContextDmr);
+    if (ret) {
+        LOGE("Failed to call rkxcam_deinit() dmr %d\n", ret);
+        return false;
+    }
+    LOGD("destroyDmr success");
     return true;
 }
 

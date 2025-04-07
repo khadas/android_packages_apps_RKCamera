@@ -20,6 +20,7 @@ import android.hardware.HardwareBuffer;
 import android.os.Handler;
 import android.os.HandlerThread;
 import com.android.camera.debug.Log;
+import com.android.camera.model.RkDmrData;
 import com.android.camera.model.RkFaceData;
 import com.android.camera.model.RkHandData;
 import java.util.concurrent.CompletableFuture;
@@ -30,6 +31,7 @@ public class RkCameraAlgoManager {
     private Handler mHandler;
     private long mNativeHandle;
     private boolean mIsBfcInitDone = false;
+    private boolean mIsDmrInitDone = false;
 
     public RkCameraAlgoManager() {
         getClassLoader();
@@ -83,6 +85,55 @@ public class RkCameraAlgoManager {
         return future;
     }
 
+    public void destroyBfc(OnDestroyBfcListener listener) {
+        mHandler.post(() -> {
+            boolean result = native_destroy_bfc(mNativeHandle);
+            if (listener != null) {
+                listener.onDestroyBfcComplete(result);
+            }
+        });
+    }
+
+    public void initDmr(OnInitDmrListener listener) {
+        if (mIsDmrInitDone) {
+            return;
+        }
+        mHandler.post(() -> {
+            while(!mIsDmrInitDone) {
+                boolean result = native_init_dmr(mNativeHandle);
+                if (result) {
+                    mIsDmrInitDone = true;
+                    if (listener != null) {
+                        listener.onInitDmrComplete(result);
+                    }
+                    break;
+                }
+            }
+        });
+    }
+
+    public CompletableFuture<HardwareBuffer> procDmr(RkDmrData rkDmrData) {
+        CompletableFuture<HardwareBuffer> future = new CompletableFuture<>();
+        mHandler.post(() -> {
+            try {
+                HardwareBuffer buffer = native_proc_dmr(mNativeHandle, rkDmrData);
+                future.complete(buffer);
+            } catch (Exception e) {
+                future.completeExceptionally(e);
+            }
+        });
+        return future;
+    }
+
+    public void destroyDmr(OnDestroyDmrListener listener) {
+        mHandler.post(() -> {
+            boolean result = native_destroy_dmr(mNativeHandle);
+            if (listener != null) {
+                listener.onDestroyDmrComplete(result);
+            }
+        });
+    }
+
     public void exit(OnExitListener listener) {
         mHandler.post(() -> {
             boolean result = native_exit(mNativeHandle);
@@ -90,15 +141,6 @@ public class RkCameraAlgoManager {
                 listener.onExitComplete(result);
             }
             mHandlerThread.quitSafely();
-        });
-    }
-
-    public void destroyBfc(OnDestroyBfcListener listener) {
-        mHandler.post(() -> {
-            boolean result = native_destroy_bfc(mNativeHandle);
-            if (listener != null) {
-                listener.onDestroyBfcComplete(result);
-            }
         });
     }
 
@@ -116,6 +158,18 @@ public class RkCameraAlgoManager {
 
     public interface OnDestroyBfcListener {
         void onDestroyBfcComplete(boolean result);
+    }
+
+    public interface OnInitDmrListener {
+        void onInitDmrComplete(boolean result);
+    }
+
+    public interface OnProcDmrListener {
+        void onProcDmrComplete(HardwareBuffer buffer);
+    }
+
+    public interface OnDestroyDmrListener {
+        void onDestroyDmrComplete(boolean result);
     }
 
     public interface OnExitListener {
@@ -141,6 +195,12 @@ public class RkCameraAlgoManager {
     public native HardwareBuffer native_proc_handGesture(RkHandData RkHandData);
 
     public native boolean native_destroy_handGesture();
+
+    public native boolean native_init_dmr(long nativeHandle);
+
+    public native HardwareBuffer native_proc_dmr(long nativeHandle, RkDmrData rkDmrData);
+
+    public native boolean native_destroy_dmr(long nativeHandle);
 
     public native boolean native_exit(long nativeHandle);
 }

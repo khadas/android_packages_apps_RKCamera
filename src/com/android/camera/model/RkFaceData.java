@@ -17,8 +17,6 @@
 package com.android.camera.model;
 
 import android.hardware.HardwareBuffer;
-import android.view.Surface;
-import java.io.FileDescriptor;
 import com.android.camera.debug.Log;
 import android.graphics.Rect;
 

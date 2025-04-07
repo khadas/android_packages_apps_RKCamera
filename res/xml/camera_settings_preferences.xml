@@ -43,6 +43,13 @@
         android:title="@string/pref_face_focus_enabled_title"
         android:dependency="pref_portrait_key" />
 
+    <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_child_switch_layout"
+        android:key="pref_dmr_take_picture"
+        android:title="@string/pref_dmr_take_picture_title"
+        android:dependency="pref_portrait_key" />
+
     <!-- Camera Sound -->
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="true"

@@ -45,6 +45,7 @@ import com.android.camera.data.FilmstripItemData;
 import com.android.camera.debug.Log;
 import com.android.camera.exif.ExifInterface;
 import com.android.camera.jni.RkCameraAlgoManager;
+import com.android.camera.model.RkDmrData;
 import com.android.camera.model.RkFaceData;
 import com.android.camera.settings.Keys;
 import com.android.camera.settings.SettingsManager;
@@ -243,6 +244,9 @@ public class Storage {
             boolean styleEnabled = mSettingsManager == null ?
                     false : mSettingsManager.getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
+            boolean dmrEnabled = mSettingsManager == null ?
+                    false : mSettingsManager.getBoolean(
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_DMR_TAKE_PICTURE);
             if (watermarkEnable || (portraitEnabled && (beautyFaceEnabled || styleEnabled))){
                 BitmapFactory.Options options = new BitmapFactory.Options();
                 options.inPreferredConfig = Bitmap.Config.HARDWARE;
@@ -250,7 +254,12 @@ public class Storage {
                 Bitmap copy = bitmap.copy(Bitmap.Config.ARGB_8888, true);
 
                 if (portraitEnabled) {
-                    copy = addBfc(copy, width, height, beautyFaceEnabled, styleEnabled);
+                    if(beautyFaceEnabled || styleEnabled) {
+                        copy = addBfc(copy, width, height, beautyFaceEnabled, styleEnabled);
+                    }
+                    if (dmrEnabled) {
+                        copy = addDmr(copy, width, height);
+                    }
                 }
 
                 if (watermarkEnable) {
@@ -378,6 +387,44 @@ public class Storage {
             return copy;
         } else {
             Log.e(TAG, "native_init_bfc failed");
+        }
+        return bitmap;
+    }
+
+    private Bitmap addDmr(Bitmap bitmap, int width, int height) {
+        Log.d(TAG, "addDmr");
+        long usageFlags = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE | HardwareBuffer.USAGE_CPU_WRITE_RARELY;
+        ImageReader dmrInReader = ImageReader.newInstance(width, height,
+                PixelFormat.RGBA_8888, 1, usageFlags);
+        Surface surface = dmrInReader.getSurface();
+        Canvas canvas = surface.lockCanvas(null);
+        canvas.drawBitmap(bitmap, 0, 0, null);
+        surface.unlockCanvasAndPost(canvas);
+        Image image = dmrInReader.acquireLatestImage();
+        HardwareBuffer dmrInHardwareBuffer = image.getHardwareBuffer();
+        image.close();
+        dmrInReader.close();
+        surface.release();
+        HardwareBuffer dmrOutHardwareBuffer = dmrInHardwareBuffer;
+        if (CaptureModule.mDmrInitDone) {
+            RkDmrData rkDmrData = new RkDmrData(dmrInHardwareBuffer,
+                dmrInHardwareBuffer.getWidth(), dmrInHardwareBuffer.getHeight(),
+                RkDmrData.RKXCAM_IMG_FMT_RGB, RkDmrData.RKXCAM_CLR_SPC_RGB_FULL);
+            //Log.d(TAG, "procDmr start");
+            try {
+                CompletableFuture<HardwareBuffer> futureBfc = CaptureModule.mRkCameraAlgoManager.procDmr(rkDmrData);
+                dmrOutHardwareBuffer = futureBfc.get();
+            } catch (InterruptedException | ExecutionException e) {
+                e.printStackTrace();
+            }
+            //Log.d(TAG, "procDmr done");
+            Bitmap warp = Bitmap.wrapHardwareBuffer(dmrOutHardwareBuffer, null);
+            Bitmap copy =  warp.copy(Bitmap.Config.ARGB_8888, true);
+            dmrInHardwareBuffer.close();
+            dmrOutHardwareBuffer.close();
+            return copy;
+        } else {
+            Log.e(TAG, "native_init_dmr failed");
         }
         return bitmap;
     }

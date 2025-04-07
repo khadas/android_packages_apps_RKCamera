@@ -492,5 +492,6 @@
     <string name="style_emboss">浮雕</string>
     <string name="style_sketch">素描</string>
     <string name="style_crystal">水晶球</string>
+    <string name="pref_dmr_take_picture_title">拍照去除摩尔纹</string>
     <!-- rkxcam -->
 </resources>

@@ -1106,5 +1106,6 @@
     <string name="style_emboss">Emboss</string>
     <string name="style_sketch">Sketch</string>
     <string name="style_crystal">Crystal</string>
+    <string name="pref_dmr_take_picture_title">Demoire for take picture</string>
     <!-- rkxcam -->
  </resources>
