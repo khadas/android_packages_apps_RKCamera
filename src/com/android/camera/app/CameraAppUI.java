@@ -26,6 +26,7 @@ import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
 import android.hardware.Camera;
 import android.hardware.display.DisplayManager;
+import android.os.SystemProperties;
 import android.util.CameraPerformanceTracker;
 import android.view.GestureDetector;
 import android.view.Gravity;
@@ -2752,6 +2753,11 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
                 key.equals(Keys.KEY_BEAUTY_STYLE_ENABLED)) {
             boolean portraitEnabled = mController.getSettingsManager().getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
+            if (portraitEnabled) {
+                SystemProperties.set("sys.rkai.performance.enable", "1");
+            } else {
+                SystemProperties.set("sys.rkai.performance.enable", "0");
+            }
             boolean beautyFaceEnabled = mController.getSettingsManager().getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
             boolean styleEnabled = mController.getSettingsManager().getBoolean(

@@ -43,6 +43,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Message;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.view.GestureDetector;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -1161,6 +1162,11 @@ public class CaptureModule extends CameraModule implements
         guard.mark();
         mHeadingSensor.activate();
         guard.stop("mHeadingSensor.activate()");
+        if (mPortraitEnabled) {
+            SystemProperties.set("sys.rkai.performance.enable", "1");
+        } else {
+            SystemProperties.set("sys.rkai.performance.enable", "0");
+        }
     }
 
     @Override
@@ -1188,6 +1194,7 @@ public class CaptureModule extends CameraModule implements
             mSoundPlayer.release();
             mSoundPlayerLoaded = false;
         }
+        SystemProperties.set("sys.rkai.performance.enable", "0");
     }
 
     @Override
