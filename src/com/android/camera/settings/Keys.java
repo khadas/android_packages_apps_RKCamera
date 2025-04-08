@@ -278,7 +278,10 @@ public class Keys {
 
         //settingsManager.setDefaults(KEY_BURST_CAPTURE_ON, false);
 
-        settingsManager.setDefaults(KEY_FACE_DETECTION_ENABLED, true);
+        settingsManager.setDefaults(KEY_FACE_DETECTION_ENABLED, false);
+        settingsManager.setDefaults(KEY_FACE_FOCUS_ENABLED, false);
+        settingsManager.setDefaults(KEY_TOUCH_TAKE_PICTURE, false);
+        settingsManager.setDefaults(KEY_OK_TAKE_PICTURE, false);
         settingsManager.setDefaults(KEY_SMILE_SHUTTER_ON, false);
 
         settingsManager.setDefaults(KEY_PREVIEW_FULL_SIZE_ENABLE, DebugPropertyHelper.isPreviewFullSizeOn());
@@ -458,6 +461,12 @@ public class Keys {
 
         if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_FACE_DETECTION_ENABLED))
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_FACE_DETECTION_ENABLED);
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_FACE_FOCUS_ENABLED))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_FACE_FOCUS_ENABLED);
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_TOUCH_TAKE_PICTURE))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_TOUCH_TAKE_PICTURE);
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_OK_TAKE_PICTURE))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_OK_TAKE_PICTURE);
         if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_SMILE_SHUTTER_ON))
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_SMILE_SHUTTER_ON);
 
