@@ -106,9 +106,10 @@ public class BasicCameraFactory {
                 CaptureRequest.CONTROL_AWB_MODE, new WhiteBalanceMode(wbSetting));
         requestTemplate.setParam(
               CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, exposure);
+        /*
         requestTemplate.setParam(
               CaptureRequest.STATISTICS_FACE_DETECT_MODE, new StatisticsFaceDetectMode(faceDetectSetting));
-
+        */
         Supplier<FaceDetectMode> faceDetectMode = Suppliers.ofInstance(
               FaceDetect.getHighestFaceDetectMode(cameraCharacteristics));
         //Supplier<Boolean> isfaceDetectEnabled = faceDetectSetting;
