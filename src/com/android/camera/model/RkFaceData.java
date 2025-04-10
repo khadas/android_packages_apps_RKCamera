@@ -111,6 +111,7 @@ public class RkFaceData {
         this.contrast = contrast;
         this.brightness = brightness;
         this.temperature = temperature;
+        calculateBfcMode();
     }
 
     public HardwareBuffer getInHardwareBuffer() {
@@ -263,5 +264,20 @@ public class RkFaceData {
 
     public void setFaceRect(Rect faceRect) {
         this.faceRect = faceRect;
+    }
+
+    private void calculateBfcMode()  {
+        boolean beautyFaceEnabled = smooth > 0 || faceWhitening > 0 || faceSlim > 0 ||
+                eyeZoom > 0 || lipStick > 0 || blusher > 0;
+        boolean styleEnabled = styleMode > 0;
+        if (beautyFaceEnabled && !styleEnabled) {
+            bfcMode = format == RKXCAM_IMG_FMT_RGB ? RKXCAM_BFC_MODE_FACE_PICTURE : RKXCAM_BFC_MODE_FACE_VIDEO;
+        } else if (!beautyFaceEnabled && styleEnabled) {
+            bfcMode = RKXCAM_BFC_MODE_STYLE_FILTER;
+        } else if (beautyFaceEnabled && styleEnabled) {
+            bfcMode = format == RKXCAM_IMG_FMT_RGB ? RKXCAM_BFC_MODE_FACE_PICTURE_STYLE_FILTER : RKXCAM_BFC_MODE_FACE_VIDEO_STYLE_FILTER;
+        } else {
+            bfcMode = RKXCAM_BFC_MODE_NULL;
+        }
     }
 }

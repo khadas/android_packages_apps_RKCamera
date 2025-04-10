@@ -11,15 +11,8 @@
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_child_switch_layout"
-        android:key="pref_beauty_face_enable_key"
-        android:title="@string/pref_beauty_face_title"
-        android:dependency="pref_portrait_key" />
-
-    <com.android.camera.settings.ManagedSwitchPreference
-        android:defaultValue="false"
-        android:layout="@layout/settings_child_switch_layout"
-        android:key="pref_style_enable_key"
-        android:title="@string/pref_beauty_style_title"
+        android:key="pref_bfc_enable_key"
+        android:title="@string/pref_bfc_title"
         android:dependency="pref_portrait_key" />
 
     <com.android.camera.settings.ManagedSwitchPreference

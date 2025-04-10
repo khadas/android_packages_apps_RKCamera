@@ -238,24 +238,21 @@ public class Storage {
             boolean portraitEnabled = mSettingsManager == null ?
                     false : mSettingsManager.getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
-            boolean beautyFaceEnabled = mSettingsManager == null ?
+            boolean bfcEnabled = mSettingsManager == null ?
                     false : mSettingsManager.getBoolean(
-                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
-            boolean styleEnabled = mSettingsManager == null ?
-                    false : mSettingsManager.getBoolean(
-                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
             boolean dmrEnabled = mSettingsManager == null ?
                     false : mSettingsManager.getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_DMR_TAKE_PICTURE);
-            if (watermarkEnable || (portraitEnabled && (beautyFaceEnabled || styleEnabled))){
+            if (watermarkEnable || portraitEnabled){
                 BitmapFactory.Options options = new BitmapFactory.Options();
                 options.inPreferredConfig = Bitmap.Config.HARDWARE;
                 Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, options);
                 Bitmap copy = bitmap.copy(Bitmap.Config.ARGB_8888, true);
 
                 if (portraitEnabled) {
-                    if(beautyFaceEnabled || styleEnabled) {
-                        copy = addBfc(copy, width, height, beautyFaceEnabled, styleEnabled);
+                    if(bfcEnabled) {
+                        copy = addBfc(copy, width, height);
                     }
                     if (dmrEnabled) {
                         copy = addDmr(copy, width, height);
@@ -267,7 +264,7 @@ public class Storage {
                 }
 
                 writeBitmap(uri, exif, copy, resolver);
-            }else{
+            } else {
                 writeFile(path, uri, exif, jpeg, resolver);
             }
         } catch (Throwable th)  {
@@ -319,7 +316,7 @@ public class Storage {
         watermarkTemplateLayout.draw(canvas);
     }
 
-    private Bitmap addBfc(Bitmap bitmap, int width, int height, boolean beautyFaceEnabled, boolean styleEnabled) {
+    private Bitmap addBfc(Bitmap bitmap, int width, int height) {
         Log.d(TAG, "addBfc");
         int faceSmooth = mSettingsManager.getInteger(
             SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_SMOOTH);
@@ -361,13 +358,6 @@ public class Storage {
                 faceSmooth, faceWhitening, faceSlim,
                 faceEyeZoom, faceLipStick, faceBlusher,
                 styleMode, 128, 128, 128, 128);
-            if (beautyFaceEnabled && !styleEnabled) {
-                rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_FACE_PICTURE);
-            } else if (!beautyFaceEnabled && styleEnabled) {
-                rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_STYLE_FILTER);
-            } else if (beautyFaceEnabled && styleEnabled) {
-                rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_FACE_PICTURE_STYLE_FILTER);
-            }
             if (rkBfcData.getBfcMode() >= 0) {
                 //Log.d(TAG, "native_proc_bfc start");
                 try {

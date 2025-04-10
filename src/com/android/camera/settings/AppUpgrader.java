@@ -294,11 +294,11 @@ public class AppUpgrader extends SettingsUpgrader {
                     Keys.KEY_PORTRAIT_ENABLED, portraitEnabled);
         }
 
-        if (defaultPreferences.contains(Keys.KEY_BEAUTY_FACE_ENABLED)) {
-            boolean beautyFaceEnabled = removeBoolean(defaultPreferences,
-                    Keys.KEY_BEAUTY_FACE_ENABLED);
+        if (defaultPreferences.contains(Keys.KEY_BFC_ENABLED)) {
+            boolean bfcEnabled = removeBoolean(defaultPreferences,
+                    Keys.KEY_BFC_ENABLED);
             settingsManager.set(SettingsManager.SCOPE_GLOBAL,
-                    Keys.KEY_BEAUTY_FACE_ENABLED, beautyFaceEnabled);
+                    Keys.KEY_BFC_ENABLED, bfcEnabled);
         }
     }
 

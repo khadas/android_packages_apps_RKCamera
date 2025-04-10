@@ -400,13 +400,13 @@ public class CaptureModule extends CameraModule implements
     public static boolean mBfcInitDone = false;
     public static boolean mDmrInitDone = false;
     private boolean mPortraitEnabled = false;
-    private boolean mBeautyFaceEnabled = false;
-    private boolean mStyleEnabled = false;
+    private boolean mBfcEnabled = false;
     private boolean mFaceDetEnabled = false;
     private boolean mFaceFocusEnabled = false;
     private boolean mFaceDetInitDone = false;
     private boolean mHandGstEnabled = false;
     private boolean mHandGstInitDone = false;
+    private boolean mDmrEnabled = false;
     private int mFaceSmooth;
     private int mFaceWhitening;
     private int mFaceSlim;
@@ -437,7 +437,7 @@ public class CaptureModule extends CameraModule implements
                         if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
                             mTextureView.setVisibility(View.INVISIBLE);
                             mOverlayView.setVisibility(View.VISIBLE);
-                            if (!mBfcInitDone && (mBeautyFaceEnabled || mStyleEnabled)) {
+                            if (!mBfcInitDone && mBfcEnabled) {
                                 mRkCameraAlgoManager.initBfc(result -> {
                                     mBfcInitDone = result;
                                 });
@@ -446,16 +446,16 @@ public class CaptureModule extends CameraModule implements
                                 mFaceDetInitDone = mRkCameraAlgoManager.native_init_faceDetect(
                                         mContext.getFilesDir().getPath(), inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
                             }
-                            if (!mHandGstInitDone) {
+                            if (!mHandGstInitDone && mHandGstEnabled) {
                                 mHandGstInitDone = mRkCameraAlgoManager.native_init_handGesture(
                                         mContext.getFilesDir().getPath(), inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
                             }
-                            if (!mDmrInitDone) {
+                            if (!mDmrInitDone && mDmrEnabled) {
                                 mRkCameraAlgoManager.initDmr(result -> {
                                     mDmrInitDone = result;
                                 });
                             }
-                            if (mBfcInitDone && (mBeautyFaceEnabled || mStyleEnabled)) {
+                            if (mBfcInitDone && mBfcEnabled) {
                                 mOutHardwareBuffer = procBfc(inHardwareBuffer);
                             } else if (mFaceDetInitDone && (mFaceDetEnabled || mFaceFocusEnabled)) {
                                 RkFaceData rkFaceData = new RkFaceData(inHardwareBuffer,
@@ -543,10 +543,8 @@ public class CaptureModule extends CameraModule implements
     public void getPortraitParameters() {
         mPortraitEnabled = mSettingsManager.getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
-        mBeautyFaceEnabled = mSettingsManager.getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
-        mStyleEnabled = mSettingsManager.getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
+        mBfcEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
         mFaceSmooth = mSettingsManager.getInteger(
             SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_SMOOTH);
         mFaceWhitening = mSettingsManager.getInteger(
@@ -567,9 +565,11 @@ public class CaptureModule extends CameraModule implements
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_OK_TAKE_PICTURE);
         mStyleMode = mSettingsManager.getInteger(
             SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_MODE);
-        String messageButton = 
-                String.format("mPortraitEnabled:%b,mBeautyFaceEnabled:%b,mStyleEnabled:%b,mFaceDetEnabled:%b, mFaceFocusEnabled:%b, mHandGstEnabled:%b",
-                mPortraitEnabled, mBeautyFaceEnabled, mStyleEnabled, mFaceDetEnabled, mFaceFocusEnabled, mHandGstEnabled);
+        mDmrEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_DMR_TAKE_PICTURE);
+        String messageButton =
+                String.format("mPortraitEnabled:%b,mBfcEnabled:%b,mFaceDetEnabled:%b,mFaceFocusEnabled:%b,mHandGstEnabled:%b,mStyleMode:%d,mDmrEnabled:%b",
+                mPortraitEnabled, mBfcEnabled, mFaceDetEnabled, mFaceFocusEnabled, mHandGstEnabled, mStyleMode, mDmrEnabled);
         if (mFrameCount <= 1) {
             Log.d(TAG, messageButton);
         }
@@ -583,13 +583,6 @@ public class CaptureModule extends CameraModule implements
                 mFaceSmooth, mFaceWhitening, mFaceSlim,
                 mFaceEyeZoom, mFaceLipStick, mFaceBlusher,
                 mStyleMode, 128, 128, 128, 128);
-        if (mBeautyFaceEnabled && !mStyleEnabled) {
-            rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_FACE_VIDEO);
-        } else if (!mBeautyFaceEnabled && mStyleEnabled) {
-            rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_STYLE_FILTER);
-        } else if (mBeautyFaceEnabled && mStyleEnabled) {
-            rkBfcData.setBfcMode(RkFaceData.RKXCAM_BFC_MODE_FACE_VIDEO_STYLE_FILTER);
-        }
         if (rkBfcData.getBfcMode() >= 0) {
             try {
                 //Log.d(TAG, "native_proc_bfc start");
@@ -801,10 +794,8 @@ public class CaptureModule extends CameraModule implements
         });
         mPortraitEnabled = mSettingsManager.getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
-        mBeautyFaceEnabled = mSettingsManager.getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
-        mStyleEnabled = mSettingsManager.getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
+        mBfcEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
         if (mTextureView == null) {
             mTextureView = mAppController.getCameraAppUI().getTextureView();
         }

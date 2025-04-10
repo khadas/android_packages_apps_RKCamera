@@ -1760,14 +1760,10 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         mStyleToggle = mCameraRootView.findViewById(R.id.style_options_toggle);
         boolean portraitEnabled = mController.getSettingsManager().getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
-        boolean beautyFaceEnabled = mController.getSettingsManager().getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
-        boolean styleEnabled = mController.getSettingsManager().getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
-        if (portraitEnabled) {
-            mFaceBeautyToggle.setVisibility(beautyFaceEnabled ? View.VISIBLE : View.INVISIBLE);
-            mStyleToggle.setVisibility(styleEnabled ? View.VISIBLE : View.INVISIBLE);
-        }
+        boolean bfcEnabled = mController.getSettingsManager().getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
+        mFaceBeautyToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+        mStyleToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
 
         mFaceSmoothBar = mCameraRootView.findViewById(R.id.face_smooth_seekbar);
         setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_SMOOTH, mFaceSmoothBar);
@@ -2749,8 +2745,7 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
             }
         }
 
-        if (key.equals(Keys.KEY_PORTRAIT_ENABLED) || key.equals(Keys.KEY_BEAUTY_FACE_ENABLED) ||
-                key.equals(Keys.KEY_BEAUTY_STYLE_ENABLED)) {
+        if (key.equals(Keys.KEY_PORTRAIT_ENABLED) || key.equals(Keys.KEY_BFC_ENABLED)) {
             boolean portraitEnabled = mController.getSettingsManager().getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
             if (portraitEnabled) {
@@ -2758,15 +2753,12 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
             } else {
                 SystemProperties.set("sys.rkai.performance.enable", "0");
             }
-            boolean beautyFaceEnabled = mController.getSettingsManager().getBoolean(
-                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_ENABLED);
-            boolean styleEnabled = mController.getSettingsManager().getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_ENABLED);
+            boolean bfcEnabled = mController.getSettingsManager().getBoolean(
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
             Log.v(TAG, "onSettingChanged portraitEnabled:" + portraitEnabled +
-                    ",beautyFaceEnabled:" + beautyFaceEnabled +
-                    ",styleEnabled:" + styleEnabled);
-            mFaceBeautyToggle.setVisibility(portraitEnabled && beautyFaceEnabled ? View.VISIBLE : View.INVISIBLE);
-            mStyleToggle.setVisibility(portraitEnabled && styleEnabled ? View.VISIBLE : View.INVISIBLE);
+                    ",bfcEnabled:" + bfcEnabled);
+            mFaceBeautyToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+            mStyleToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
         }
     }
 

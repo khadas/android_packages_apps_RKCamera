@@ -134,14 +134,13 @@ public class Keys {
     public static final String KEY_WATERMARK_DEVICE_CUSTOM_TEXT = "pref_watermark_custom_text";
 
     public static final String KEY_PORTRAIT_ENABLED = "pref_portrait_key";
-    public static final String KEY_BEAUTY_FACE_ENABLED = "pref_beauty_face_enable_key";
+    public static final String KEY_BFC_ENABLED = "pref_bfc_enable_key";
     public static final String KEY_BEAUTY_FACE_SMOOTH = "pref_beauty_face_smooth_key";
     public static final String KEY_BEAUTY_FACE_WHITENING = "pref_beauty_face_whitening_key";
     public static final String KEY_BEAUTY_FACE_SLIM = "pref_beauty_face_slim_key";
     public static final String KEY_BEAUTY_FACE_EYEZOOM = "pref_beauty_face_eyezoom_key";
     public static final String KEY_BEAUTY_FACE_LIPSTICK = "pref_beauty_face_lipstick_key";
     public static final String KEY_BEAUTY_FACE_BLUSHER = "pref_beauty_face_blusher_key";
-    public static final String KEY_BEAUTY_STYLE_ENABLED = "pref_style_enable_key";
     public static final String KEY_BEAUTY_STYLE_MODE = "pref_style_mode_key";
     public static final String KEY_DMR_TAKE_PICTURE = "pref_dmr_take_picture";
 
@@ -327,8 +326,7 @@ public class Keys {
         settingsManager.setDefaults(KEY_KEYCODE_VOLUME_TAKE_PICTURE, true);
 
         settingsManager.setDefaults(KEY_PORTRAIT_ENABLED, false);
-        settingsManager.setDefaults(KEY_BEAUTY_FACE_ENABLED, false);
-        settingsManager.setDefaults(KEY_BEAUTY_STYLE_ENABLED, false);
+        settingsManager.setDefaults(KEY_BFC_ENABLED, false);
         settingsManager.setDefaults(KEY_DMR_TAKE_PICTURE, false);
     }
 
@@ -512,16 +510,12 @@ public class Keys {
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
                 KEY_PORTRAIT_ENABLED);
 
-        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_BEAUTY_FACE_ENABLED))
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_BFC_ENABLED))
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
-                KEY_BEAUTY_FACE_ENABLED);
+                KEY_BFC_ENABLED);
 
         if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_OK_TAKE_PICTURE))
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_OK_TAKE_PICTURE);
-
-        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_BEAUTY_STYLE_ENABLED))
-            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
-                KEY_BEAUTY_STYLE_ENABLED);
 
         if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_DMR_TAKE_PICTURE))
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
