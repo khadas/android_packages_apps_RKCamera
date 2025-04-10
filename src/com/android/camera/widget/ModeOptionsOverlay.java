@@ -204,18 +204,28 @@ public class ModeOptionsOverlay extends FrameLayout
 
     @Override
     public void onPreviewTouched(MotionEvent ev) {
-        closeModeOptions();
-        closeFaceBeautyOptions();
-        closeStyleOptions();
-        closeFaceBeautySeekBar();
+        if (mModeOptions.getVisibility() == View.VISIBLE ||
+                mModeOptionsScreenEffects.getVisibility() == View.VISIBLE ||
+                mFaceBeautyOptions.getVisibility() == View.VISIBLE ||
+                mStyleOptions.getVisibility() == View.VISIBLE) {
+            closeModeOptions();
+            closeFaceBeautyOptions();
+            closeStyleOptions();
+            closeFaceBeautySeekBar();
+        }
     }
 
     @Override
     public void onShutterButtonClick() {
-        closeModeOptions();
-        closeFaceBeautyOptions();
-        closeStyleOptions();
-        closeFaceBeautySeekBar();
+        if (mModeOptions.getVisibility() == View.VISIBLE ||
+                mModeOptionsScreenEffects.getVisibility() == View.VISIBLE ||
+                mFaceBeautyOptions.getVisibility() == View.VISIBLE ||
+                mStyleOptions.getVisibility() == View.VISIBLE) {
+            closeModeOptions();
+            closeFaceBeautyOptions();
+            closeStyleOptions();
+            closeFaceBeautySeekBar();
+        }
     }
 
     @Override
@@ -231,10 +241,15 @@ public class ModeOptionsOverlay extends FrameLayout
     @Override
     public void onShutterButtonLongPressed() {
         // TODO Auto-generated method stub
-        closeModeOptions();
-        closeFaceBeautyOptions();
-        closeStyleOptions();
-        closeFaceBeautySeekBar();
+        if (mModeOptions.getVisibility() == View.VISIBLE ||
+                mModeOptionsScreenEffects.getVisibility() == View.VISIBLE ||
+                mFaceBeautyOptions.getVisibility() == View.VISIBLE ||
+                mStyleOptions.getVisibility() == View.VISIBLE) {
+            closeModeOptions();
+            closeFaceBeautyOptions();
+            closeStyleOptions();
+            closeFaceBeautySeekBar();
+        }
     }
 
     @Override
