@@ -701,4 +701,20 @@
         <item>@string/pref_media_save_path_flash</item>
         <item>@string/pref_media_save_path_external_sd</item>
     </string-array>
+
+    <integer name="pro_mode_zero">68</integer>
+    <integer name="pro_mode_one">98</integer>
+    <integer name="pro_mode_two">128</integer>
+    <integer name="pro_mode_three">158</integer>
+    <integer name="pro_mode_four">188</integer>
+    <integer name="pro_mode_five">218</integer>
+
+    <integer-array name="pro_mode_array">
+        <item>@integer/pro_mode_zero</item>
+        <item>@integer/pro_mode_one</item>
+        <item>@integer/pro_mode_two</item>
+        <item>@integer/pro_mode_three</item>
+        <item>@integer/pro_mode_four</item>
+        <item>@integer/pro_mode_five</item>
+    </integer-array>
 </resources>

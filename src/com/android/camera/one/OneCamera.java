@@ -406,6 +406,40 @@ public interface OneCamera {
             }
         }
 
+        /**
+         * Pro Mode.
+         * <p>
+         */
+        public static class ProMode {
+            private final Boolean mEnabled;
+            private final int mBrightness;
+            private final int mContrast;
+            private final int mSaturation;
+
+            ProMode(Boolean enabled, int brightness, int contrast, int saturation) {
+                mEnabled = enabled;
+                mBrightness = brightness;
+                mContrast = contrast;
+                mSaturation = saturation;
+            }
+
+            public Boolean getEnabled() {
+                return mEnabled;
+            }
+
+            public int getBrightness() {
+                return mBrightness;
+            }
+
+            public int getContrast() {
+                return mContrast;
+            }
+
+            public int getSaturation() {
+                return mSaturation;
+            }
+        }
+
         public static enum WhiteBalance {
             /**
              * @see {@link android.hardware.Camera.Parameters#WHITE_BALANCE_AUTO}.

@@ -63,7 +63,7 @@ public class FaceBeautyOptions extends FrameLayout {
     private SeekBar mEyeZoomSeekBar;
     private SeekBar mLipStickSeekBar;
     private SeekBar mBlusherSeekBar;
-    private FrameLayout mSeekbarLayout;
+    private FrameLayout mSeekBarLayout;
 
     private AnimatorSet mVisibleAnimator;
     private AnimatorSet mHiddenAnimator;
@@ -145,7 +145,7 @@ public class FaceBeautyOptions extends FrameLayout {
         return false;
     }
 
-    public void setFaceBeautySeekbarList(List<SeekBar> list) {
+    public void setFaceBeautySeekBarList(List<SeekBar> list) {
         mSmoothSeekBar = list.get(0);
         mWhiteningSeekBar = list.get(1);
         mFaceSlimSeekBar = list.get(2);
@@ -154,8 +154,8 @@ public class FaceBeautyOptions extends FrameLayout {
         mBlusherSeekBar = list.get(5);
     }
 
-    public void setFaceBeautySeekbarLayout(FrameLayout layout) {
-        mSeekbarLayout = layout;
+    public void setFaceBeautySeekBarLayout(FrameLayout layout) {
+        mSeekBarLayout = layout;
     }
 
     public void setScreenEffectOptionsEnabled(boolean enable) {
@@ -200,8 +200,8 @@ public class FaceBeautyOptions extends FrameLayout {
 
     private void handleImageButtonClick(String tag) {
         mMainBar.setVisibility(View.INVISIBLE);
-        setSeekBarLayoutVisibility(mSeekbarLayout, true);
-        ViewGroup viewGroup = (ViewGroup) mSeekbarLayout;
+        setSeekBarLayoutVisibility(mSeekBarLayout, true);
+        ViewGroup viewGroup = (ViewGroup) mSeekBarLayout;
         for (int i = 0; i < viewGroup.getChildCount(); i++) {
             View childView = viewGroup.getChildAt(i);
             if (childView instanceof SeekBar) {

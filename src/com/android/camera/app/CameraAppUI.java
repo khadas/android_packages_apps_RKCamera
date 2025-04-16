@@ -666,12 +666,16 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
     private View mModeOptionsToggle;
     private View mFaceBeautyToggle;
     private View mStyleToggle;
+    private View mProModeToggle;
     private VerticalSeekBar mFaceSmoothBar;
     private VerticalSeekBar mFaceWhiteningBar;
     private VerticalSeekBar mFaceSlimBar;
     private VerticalSeekBar mFaceEyeZoomBar;
     private VerticalSeekBar mFaceLipStickBar;
     private VerticalSeekBar mFaceBlusherBar;
+    private VerticalSeekBar mProModeBrightnessBar;
+    private VerticalSeekBar mProModeContrastBar;
+    private VerticalSeekBar mProModeSaturationBar;
     private List<Button> mStyleModeBtnList;
     private Button mStyleGrayBtn;
     private Button mStyleSoftColdBtn;
@@ -1758,12 +1762,16 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
 
         mFaceBeautyToggle = mCameraRootView.findViewById(R.id.face_beauty_options_toggle);
         mStyleToggle = mCameraRootView.findViewById(R.id.style_options_toggle);
+        mProModeToggle = mCameraRootView.findViewById(R.id.pro_mode_options_toggle);
         boolean portraitEnabled = mController.getSettingsManager().getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
         boolean bfcEnabled = mController.getSettingsManager().getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
+        boolean proModeEnabled = mController.getSettingsManager().getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_PRO_MODE_ENABLED);
         mFaceBeautyToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
         mStyleToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+        mProModeToggle.setVisibility(proModeEnabled ? View.VISIBLE : View.INVISIBLE);
 
         mFaceSmoothBar = mCameraRootView.findViewById(R.id.face_smooth_seekbar);
         setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_SMOOTH, mFaceSmoothBar);
@@ -1818,6 +1826,18 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         mStyleModeBtnList.add(mStyleCrystalBtn);
         setStyleModeUI();
 
+        mProModeBrightnessBar = mCameraRootView.findViewById(R.id.pro_mode_brightness_seekbar);
+        setSeekBarProgressFromKeyAndArray(Keys.KEY_BRIGHTNESS, mProModeBrightnessBar);
+        mProModeBrightnessBar.setOnSeekBarChangeListener(mProModeSeekbarChangeListener);
+
+        mProModeContrastBar = mCameraRootView.findViewById(R.id.pro_mode_contrast_seekbar);
+        setSeekBarProgressFromKeyAndArray(Keys.KEY_CONTRAST, mProModeContrastBar);
+        mProModeContrastBar.setOnSeekBarChangeListener(mProModeSeekbarChangeListener);
+
+        mProModeSaturationBar = mCameraRootView.findViewById(R.id.pro_mode_saturation_seekbar);
+        setSeekBarProgressFromKeyAndArray(Keys.KEY_SATURATION, mProModeSaturationBar);
+        mProModeSaturationBar.setOnSeekBarChangeListener(mProModeSeekbarChangeListener);
+
     }
 
     private OnSeekBarChangeListener mFaceSeekbarChangeListener = new OnSeekBarChangeListener() {
@@ -1837,22 +1857,22 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
                 boolean fromUser) {
             switch (seekBar.getId()) {
                 case R.id.face_smooth_seekbar:
-                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_SMOOTH, progress);
+                    setParameter(Keys.KEY_BEAUTY_FACE_SMOOTH, progress);
                     break;
                 case R.id.face_whitening_seekbar:
-                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_WHITENING, progress);
+                    setParameter(Keys.KEY_BEAUTY_FACE_WHITENING, progress);
                     break;
                 case R.id.face_slim_seekbar:
-                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_SLIM, progress);
+                    setParameter(Keys.KEY_BEAUTY_FACE_SLIM, progress);
                     break;
                 case R.id.face_eyezoom_seekbar:
-                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_EYEZOOM, progress);
+                    setParameter(Keys.KEY_BEAUTY_FACE_EYEZOOM, progress);
                     break;
                 case R.id.face_lipstick_seekbar:
-                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_LIPSTICK, progress);
+                    setParameter(Keys.KEY_BEAUTY_FACE_LIPSTICK, progress);
                     break;
                 case R.id.face_blusher_seekbar:
-                    setFaceBeautyParameter(Keys.KEY_BEAUTY_FACE_BLUSHER, progress);
+                    setParameter(Keys.KEY_BEAUTY_FACE_BLUSHER, progress);
                     break;
             }
         }
@@ -1924,7 +1944,39 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         }
     };
 
-    private void setFaceBeautyParameter(String key, int value) {
+    private OnSeekBarChangeListener mProModeSeekbarChangeListener = new OnSeekBarChangeListener() {
+
+        @Override
+        public void onStopTrackingTouch(SeekBar seekBar) {
+            // TODO Auto-generated method stub
+        }
+
+        @Override
+        public void onStartTrackingTouch(SeekBar seekBar) {
+            // TODO Auto-generated method stub
+        }
+
+        @Override
+        public void onProgressChanged(SeekBar seekBar, int progress,
+                boolean fromUser) {
+            int[] proModeArrays = mController.getAndroidContext().getResources().getIntArray(R.array.pro_mode_array);
+            int fixedProgress = Math.min(Math.max(progress, 0), 5);
+            seekBar.setProgress(fixedProgress);
+            switch (seekBar.getId()) {
+                case R.id.pro_mode_brightness_seekbar:
+                    setParameter(Keys.KEY_BRIGHTNESS, proModeArrays[fixedProgress]);
+                    break;
+                case R.id.pro_mode_contrast_seekbar:
+                    setParameter(Keys.KEY_CONTRAST, proModeArrays[fixedProgress]);
+                    break;
+                case R.id.pro_mode_saturation_seekbar:
+                    setParameter(Keys.KEY_SATURATION, proModeArrays[fixedProgress]);
+                    break;
+            }
+        }
+    };
+
+    private void setParameter(String key, int value) {
         mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
                 key, value);
     }
@@ -1933,6 +1985,24 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         int value = mController.getSettingsManager().getInteger(SettingsManager.SCOPE_GLOBAL,
                 key);
         seekBar.setProgress(value);
+    }
+
+    private void setSeekBarProgressFromKeyAndArray(String key, SeekBar seekBar) {
+        int[] arrays = mController.getAndroidContext().getResources().getIntArray(R.array.pro_mode_array);
+        int value = mController.getSettingsManager().getInteger(SettingsManager.SCOPE_GLOBAL,
+                key);
+        int index = -1;
+        for (int i = 0; i < arrays.length; i++) {
+            if (arrays[i] == value) {
+                index = i;
+                break;
+            }
+        }
+        if (index != -1) {
+            seekBar.setProgress(index);
+        } else {
+            seekBar.setProgress(2);
+        }
     }
 
     private void setStyleModeUI() {
@@ -2745,7 +2815,8 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
             }
         }
 
-        if (key.equals(Keys.KEY_PORTRAIT_ENABLED) || key.equals(Keys.KEY_BFC_ENABLED)) {
+        if (key.equals(Keys.KEY_PORTRAIT_ENABLED) || key.equals(Keys.KEY_BFC_ENABLED) ||
+                key.equals(Keys.KEY_PRO_MODE_ENABLED)) {
             boolean portraitEnabled = mController.getSettingsManager().getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
             if (portraitEnabled) {
@@ -2755,10 +2826,13 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
             }
             boolean bfcEnabled = mController.getSettingsManager().getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
+            boolean proModeEnabled = mController.getSettingsManager().getBoolean(
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_PRO_MODE_ENABLED);
             Log.v(TAG, "onSettingChanged portraitEnabled:" + portraitEnabled +
-                    ",bfcEnabled:" + bfcEnabled);
+                    ",bfcEnabled:" + bfcEnabled + ",proModeEnabled:" + proModeEnabled);
             mFaceBeautyToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
             mStyleToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+            mProModeToggle.setVisibility(proModeEnabled ? View.VISIBLE : View.INVISIBLE);
         }
     }
 

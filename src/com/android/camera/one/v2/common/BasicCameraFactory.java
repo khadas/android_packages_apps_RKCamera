@@ -47,6 +47,7 @@ import com.android.camera.debug.Log;
 
 import java.util.concurrent.Executors;
 import com.android.camera.one.v2.rkface.RkFaceCameraMetaData;
+import com.android.camera.one.v2.rkpromode.RkProModeMetaData;
 
 /**
  * Wires together functionality common to all cameras:
@@ -92,6 +93,7 @@ public class BasicCameraFactory {
             Observable<Boolean> hdrSceneSetting,
             Observable<OneCamera.PhotoCaptureParameters.FaceDetectMode> faceDetectSetting,
             Observable<OneCamera.PhotoCaptureParameters.FaceFocusMode> faceFocusSetting,
+            Observable<OneCamera.PhotoCaptureParameters.ProMode> proModeSetting,
             int templateType) {
         RequestTemplate requestTemplate = new RequestTemplate(rootTemplate);
         if (cameraCharacteristics.isContinuousPictureAutoFocusSupported()) {
@@ -119,6 +121,11 @@ public class BasicCameraFactory {
         requestTemplate.setParam(
               RkFaceCameraMetaData.RKFACE_FOCUS_MODE, new StatisticsFaceFocusMode(faceFocusSetting));
         Log.d(TAG, "RKFACE_FOCUS_MODE set:" + faceFocusSetting.get());
+
+        requestTemplate.setParam(RkProModeMetaData.CONTROL_APP_MODE, new StatisticsProMode(proModeSetting));
+        requestTemplate.setParam(RkProModeMetaData.CONTROL_BRIGHTNESS_MODE, new StatisticsProModeBrightness(proModeSetting));
+        requestTemplate.setParam(RkProModeMetaData.CONTROL_CONTRAST_MODE, new StatisticsProModeContrast(proModeSetting));
+        requestTemplate.setParam(RkProModeMetaData.CONTROL_SATURATION_MODE, new StatisticsProModeSaturation(proModeSetting));
 
         requestTemplate.setParam(CaptureRequest.CONTROL_MODE,
               new ControlModeSelector(hdrSceneSetting,

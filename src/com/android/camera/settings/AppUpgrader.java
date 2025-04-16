@@ -300,6 +300,13 @@ public class AppUpgrader extends SettingsUpgrader {
             settingsManager.set(SettingsManager.SCOPE_GLOBAL,
                     Keys.KEY_BFC_ENABLED, bfcEnabled);
         }
+
+        if (defaultPreferences.contains(Keys.KEY_PRO_MODE_ENABLED)) {
+            boolean proModeEnabled = removeBoolean(defaultPreferences,
+                    Keys.KEY_PRO_MODE_ENABLED);
+            settingsManager.set(SettingsManager.SCOPE_GLOBAL,
+                    Keys.KEY_PRO_MODE_ENABLED, proModeEnabled);
+        }
     }
 
     /**

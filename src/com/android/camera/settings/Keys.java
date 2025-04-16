@@ -144,6 +144,7 @@ public class Keys {
     public static final String KEY_BEAUTY_FACE_BLUSHER = "pref_beauty_face_blusher_key";
     public static final String KEY_BEAUTY_STYLE_MODE = "pref_style_mode_key";
     public static final String KEY_DMR_TAKE_PICTURE = "pref_dmr_take_picture";
+    public static final String KEY_PRO_MODE_ENABLED = "pref_pro_mode_enabled_key";
 
     /**
      * Set some number of defaults for the defined keys.
@@ -286,21 +287,9 @@ public class Keys {
 
         settingsManager.setDefaults(KEY_PREVIEW_FULL_SIZE_ENABLE, DebugPropertyHelper.isPreviewFullSizeOn());
 
-        settingsManager.setDefaults(KEY_SATURATION,
-            context.getString(R.string.pref_camera_saturation_default), 
-            context.getResources().getStringArray(R.array.pref_camera_saturation_entry));
-
-        settingsManager.setDefaults(KEY_CONTRAST,
-            context.getString(R.string.pref_camera_contrast_default),
-            context.getResources().getStringArray(R.array.pref_camera_contrast_entry));
-
         settingsManager.setDefaults(KEY_SHARPNESS,
             context.getString(R.string.pref_camera_sharpness_default),
             context.getResources().getStringArray(R.array.pref_camera_sharpness_entry));
-
-        settingsManager.setDefaults(KEY_BRIGHTNESS,
-            context.getString(R.string.pref_camera_brightness_default),
-            context.getResources().getStringArray(R.array.pref_camera_brightness_entry));
 
         settingsManager.setDefaults(KEY_HUE,
             context.getString(R.string.pref_camera_hue_default),
@@ -329,6 +318,16 @@ public class Keys {
         settingsManager.setDefaults(KEY_PORTRAIT_ENABLED, false);
         settingsManager.setDefaults(KEY_BFC_ENABLED, false);
         settingsManager.setDefaults(KEY_DMR_TAKE_PICTURE, false);
+        settingsManager.setDefaults(KEY_PRO_MODE_ENABLED, false);
+        settingsManager.setDefaults(KEY_BRIGHTNESS,
+                context.getResources().getInteger(R.integer.pro_mode_two),
+                context.getResources().getIntArray(R.array.pro_mode_array));
+        settingsManager.setDefaults(KEY_CONTRAST,
+                context.getResources().getInteger(R.integer.pro_mode_two),
+                context.getResources().getIntArray(R.array.pro_mode_array));
+        settingsManager.setDefaults(KEY_SATURATION,
+                context.getResources().getInteger(R.integer.pro_mode_two),
+                context.getResources().getIntArray(R.array.pro_mode_array));
     }
 
     /**
@@ -373,17 +372,8 @@ public class Keys {
                 if (settingsManager.isSet(cameraScope, KEY_COLOR_EFFECT))
                     settingsManager.setToDefault(cameraScope, KEY_COLOR_EFFECT);
 
-                if (settingsManager.isSet(cameraScope, KEY_SATURATION))
-                    settingsManager.setToDefault(cameraScope, KEY_SATURATION);
-
-                if (settingsManager.isSet(cameraScope, KEY_CONTRAST))
-                    settingsManager.setToDefault(cameraScope, KEY_CONTRAST);
-
                 if (settingsManager.isSet(cameraScope, KEY_SHARPNESS))
                     settingsManager.setToDefault(cameraScope, KEY_SHARPNESS);
-
-                if (settingsManager.isSet(cameraScope, KEY_BRIGHTNESS))
-                    settingsManager.setToDefault(cameraScope, KEY_BRIGHTNESS);
 
                 if (settingsManager.isSet(cameraScope, KEY_HUE))
                     settingsManager.setToDefault(cameraScope, KEY_HUE);
@@ -524,6 +514,22 @@ public class Keys {
 
         if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_HUMAN_BG_BLUR_ENABLE))
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_HUMAN_BG_BLUR_ENABLE);
+
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_PRO_MODE_ENABLED))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
+                    KEY_PRO_MODE_ENABLED);
+
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_BRIGHTNESS))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
+                    KEY_BRIGHTNESS);
+
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_CONTRAST))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
+                    KEY_CONTRAST);
+
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_SATURATION))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
+                    KEY_SATURATION);
     }
 
     /** Helper functions for some defined keys. */

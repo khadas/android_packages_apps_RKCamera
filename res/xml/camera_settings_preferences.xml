@@ -43,6 +43,12 @@
         android:title="@string/pref_dmr_take_picture_title"
         android:dependency="pref_portrait_key" />
 
+    <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_switch_layout"
+        android:key="pref_pro_mode_enabled_key"
+        android:title="@string/pref_pro_mode_title" />
+
     <!-- Camera Sound -->
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="true"

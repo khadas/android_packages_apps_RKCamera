@@ -1106,6 +1106,12 @@
     <string name="style_sketch">Sketch</string>
     <string name="style_crystal">Crystal</string>
     <string name="pref_dmr_take_picture_title">Demoire for take picture</string>
+    <string name="pref_pro_mode_title">Pro Mode</string>
+    <string name="pro_mode_3dnr">3DNR</string>
+    <string name="pro_mode_brightness">Brightness</string>
+    <string name="pro_mode_contrast">Contrast</string>
+    <string name="pro_mode_saturation">Saturation</string>
+    <string name="pro_mode_iso">ISO</string>
     <!-- rkxcam -->
     <string name="pref_human_bg_blur_enable_title">portrait backgroud blur</string>
  </resources>

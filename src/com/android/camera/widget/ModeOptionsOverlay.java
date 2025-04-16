@@ -29,7 +29,10 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 
+import com.android.camera.app.CameraServicesImpl;
 import com.android.camera.CaptureLayoutHelper;
+import com.android.camera.settings.Keys;
+import com.android.camera.settings.SettingsManager;
 import com.android.camera.ShutterButton;
 import com.android.camera.debug.Log;
 import com.android.camera.ui.PreviewOverlay;
@@ -54,14 +57,19 @@ public class ModeOptionsOverlay extends FrameLayout
     private static final int BOTTOM_RIGHT = Gravity.BOTTOM | Gravity.RIGHT;
     private static final int TOP_RIGHT = Gravity.TOP | Gravity.RIGHT;
 
+    private SettingsManager mSettingsManager;
+
     private ModeOptions mModeOptions;
     private FaceBeautyOptions mFaceBeautyOptions;
     private StyleOptions mStyleOptions;
+    private ProModeOptions mProModeOptions;
     // need a reference to set the onClickListener and fix the layout gravity on orientation change
     private LinearLayout mModeOptionsToggle;
     private LinearLayout mFaceBeautyOptionsToggle;
     private LinearLayout mStyleOptionsToggle;
+    private LinearLayout mProModeOptionsToggle;
     private FrameLayout mFaceBeautySeekBarLayout;
+    private FrameLayout mProModeSeekBarLayout;
     // need a reference to fix the rotation on orientation change
     private ImageView mThreeDots;
     private CaptureLayoutHelper mCaptureLayoutHelper = null;
@@ -75,7 +83,9 @@ public class ModeOptionsOverlay extends FrameLayout
     private SeekBar mEyeZoomSeekBar;
     private SeekBar mLipStickSeekBar;
     private SeekBar mBlusherSeekBar;
-
+    private SeekBar mBrightnessSeekBar;
+    private SeekBar mContrastSeekBar;
+    private SeekBar mSaturationSeekBar;
 
     public ModeOptionsOverlay(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -146,6 +156,14 @@ public class ModeOptionsOverlay extends FrameLayout
                 closeStyleOptions();
             }
         });
+        mProModeOptions = (ProModeOptions) findViewById(R.id.pro_mode_options);
+        mProModeOptions.setClickable(true);
+        mProModeOptions.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                closeProModeOptions();
+            }
+        });
         mModeOptionsToggle = (LinearLayout) findViewById(R.id.mode_options_toggle);
         mModeOptionsToggle.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -157,8 +175,10 @@ public class ModeOptionsOverlay extends FrameLayout
         mFaceBeautyOptionsToggle.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                Log.e(TAG, "mFaceBeautyOptionsToggle onClick");
                 mFaceBeautyOptions.animateVisible();
                 mStyleOptionsToggle.setVisibility(View.INVISIBLE);
+                mProModeOptionsToggle.setVisibility(View.INVISIBLE);
             }
         });
         mStyleOptionsToggle = (LinearLayout) findViewById(R.id.style_options_toggle);
@@ -167,11 +187,23 @@ public class ModeOptionsOverlay extends FrameLayout
             public void onClick(View v) {
                 mStyleOptions.animateVisible();
                 mFaceBeautyOptionsToggle.setVisibility(View.INVISIBLE);
+                mProModeOptionsToggle.setVisibility(View.INVISIBLE);
+            }
+        });
+        mProModeOptionsToggle = (LinearLayout) findViewById(R.id.pro_mode_options_toggle);
+        mProModeOptionsToggle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Log.e(TAG, "mProModeOptionsToggle onClick");
+                mProModeOptions.animateVisible();
+                mFaceBeautyOptionsToggle.setVisibility(View.INVISIBLE);
+                mStyleOptionsToggle.setVisibility(View.INVISIBLE);
             }
         });
         mModeOptions.setViewToShowHide(mModeOptionsToggle);
         mFaceBeautyOptions.setViewToShowHide(mFaceBeautyOptionsToggle);
         mStyleOptions.setViewToShowHide(mStyleOptionsToggle);
+        mProModeOptions.setViewToShowHide(mProModeOptionsToggle);
         mModeOptionsToggle.setVisibility(View.GONE);
 
         mModeOptionsScreenEffects = (ModeOptionsScreenEffects) findViewById(R.id.mode_options_screen);
@@ -196,36 +228,49 @@ public class ModeOptionsOverlay extends FrameLayout
         faceSeekBarList.add(mEyeZoomSeekBar);
         faceSeekBarList.add(mLipStickSeekBar);
         faceSeekBarList.add(mBlusherSeekBar);
-        mFaceBeautyOptions.setFaceBeautySeekbarList(faceSeekBarList);
-        mFaceBeautyOptions.setFaceBeautySeekbarLayout(mFaceBeautySeekBarLayout);
+        mFaceBeautyOptions.setFaceBeautySeekBarList(faceSeekBarList);
+        mFaceBeautyOptions.setFaceBeautySeekBarLayout(mFaceBeautySeekBarLayout);
+
+        mProModeSeekBarLayout = (FrameLayout) findViewById(R.id.pro_mode_seekbar_layout);
+        mBrightnessSeekBar = (SeekBar) findViewById(R.id.pro_mode_brightness_seekbar);
+        mContrastSeekBar = (SeekBar) findViewById(R.id.pro_mode_contrast_seekbar);
+        mSaturationSeekBar = (SeekBar) findViewById(R.id.pro_mode_saturation_seekbar);
+        List<SeekBar> proModeSeekBarList = new ArrayList<>();
+        proModeSeekBarList.add(mBrightnessSeekBar);
+        proModeSeekBarList.add(mContrastSeekBar);
+        proModeSeekBarList.add(mSaturationSeekBar);
+        mProModeOptions.setFaceBeautySeekBarList(proModeSeekBarList);
+        mProModeOptions.setFaceBeautySeekBarLayout(mProModeSeekBarLayout);
 
         checkOrientation(getResources().getConfiguration().orientation);
+
+        mSettingsManager = CameraServicesImpl.instance().getSettingsManager();
     }
 
     @Override
     public void onPreviewTouched(MotionEvent ev) {
         if (mModeOptions.getVisibility() == View.VISIBLE ||
-                mModeOptionsScreenEffects.getVisibility() == View.VISIBLE ||
-                mFaceBeautyOptions.getVisibility() == View.VISIBLE ||
-                mStyleOptions.getVisibility() == View.VISIBLE) {
+                mModeOptionsScreenEffects.getVisibility() == View.VISIBLE) {
             closeModeOptions();
-            closeFaceBeautyOptions();
-            closeStyleOptions();
-            closeFaceBeautySeekBar();
         }
+        closeFaceBeautyOptions();
+        closeStyleOptions();
+        closeFaceBeautySeekBar();
+        closeProModeOptions();
+        closeProModeSeekBar();
     }
 
     @Override
     public void onShutterButtonClick() {
         if (mModeOptions.getVisibility() == View.VISIBLE ||
-                mModeOptionsScreenEffects.getVisibility() == View.VISIBLE ||
-                mFaceBeautyOptions.getVisibility() == View.VISIBLE ||
-                mStyleOptions.getVisibility() == View.VISIBLE) {
+                mModeOptionsScreenEffects.getVisibility() == View.VISIBLE) {
             closeModeOptions();
-            closeFaceBeautyOptions();
-            closeStyleOptions();
-            closeFaceBeautySeekBar();
         }
+        closeFaceBeautyOptions();
+        closeStyleOptions();
+        closeFaceBeautySeekBar();
+        closeProModeOptions();
+        closeProModeSeekBar();
     }
 
     @Override
@@ -242,14 +287,14 @@ public class ModeOptionsOverlay extends FrameLayout
     public void onShutterButtonLongPressed() {
         // TODO Auto-generated method stub
         if (mModeOptions.getVisibility() == View.VISIBLE ||
-                mModeOptionsScreenEffects.getVisibility() == View.VISIBLE ||
-                mFaceBeautyOptions.getVisibility() == View.VISIBLE ||
-                mStyleOptions.getVisibility() == View.VISIBLE) {
+                mModeOptionsScreenEffects.getVisibility() == View.VISIBLE) {
             closeModeOptions();
-            closeFaceBeautyOptions();
-            closeStyleOptions();
-            closeFaceBeautySeekBar();
         }
+        closeFaceBeautyOptions();
+        closeStyleOptions();
+        closeFaceBeautySeekBar();
+        closeProModeOptions();
+        closeProModeSeekBar();
     }
 
     @Override
@@ -258,14 +303,14 @@ public class ModeOptionsOverlay extends FrameLayout
     }
 
     public boolean onBackPressed() {
+        closeFaceBeautyOptions();
+        closeStyleOptions();
+        closeFaceBeautySeekBar();
+        closeProModeOptions();
+        closeProModeSeekBar();
         if (mModeOptions.getVisibility() == View.VISIBLE ||
-                mModeOptionsScreenEffects.getVisibility() == View.VISIBLE ||
-                mFaceBeautyOptions.getVisibility() == View.VISIBLE ||
-                mStyleOptions.getVisibility() == View.VISIBLE) {
+                mModeOptionsScreenEffects.getVisibility() == View.VISIBLE) {
             closeModeOptions();
-            closeFaceBeautyOptions();
-            closeStyleOptions();
-            closeFaceBeautySeekBar();
             return true;
         }
         return false;
@@ -288,16 +333,28 @@ public class ModeOptionsOverlay extends FrameLayout
 
     public void closeFaceBeautyOptions() {
         mFaceBeautyOptions.animateHidden();
-        mFaceBeautyOptionsToggle.setVisibility(View.VISIBLE);
+        boolean bfcEnabled = mSettingsManager.getBoolean(SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
+        mFaceBeautyOptionsToggle.setVisibility(bfcEnabled ? View.VISIBLE : View.INVISIBLE);
     }
 
     public void closeStyleOptions() {
         mStyleOptions.animateHidden();
-        mStyleOptionsToggle.setVisibility(View.VISIBLE);
+        boolean bfcEnabled = mSettingsManager.getBoolean(SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
+        mStyleOptionsToggle.setVisibility(bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+    }
+
+    public void closeProModeOptions() {
+        mProModeOptions.animateHidden();
+        boolean proModeEnabled = mSettingsManager.getBoolean(SettingsManager.SCOPE_GLOBAL, Keys.KEY_PRO_MODE_ENABLED);
+        mProModeOptionsToggle.setVisibility(proModeEnabled ? View.VISIBLE : View.INVISIBLE);
     }
 
     public void closeFaceBeautySeekBar() {
         mFaceBeautySeekBarLayout.setVisibility(View.INVISIBLE);
+    }
+
+    public void closeProModeSeekBar() {
+        mProModeSeekBarLayout.setVisibility(View.INVISIBLE);
     }
 
     public void closeManualFocusBar() {

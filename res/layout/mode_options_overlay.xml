@@ -43,4 +43,8 @@
      <include layout="@layout/style_options" />
      <include layout="@layout/style_options_toggle" />
 
+     <include layout="@layout/pro_mode_options" />
+     <include layout="@layout/pro_mode_options_toggle" />
+     <include layout="@layout/pro_mode_seek"/>
+
 </com.android.camera.widget.ModeOptionsOverlay>

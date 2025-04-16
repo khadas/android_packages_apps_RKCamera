@@ -144,6 +144,7 @@ public class ZslOneCameraFactory implements OneCameraFactory {
             final Observable<Boolean> hdrSceneSetting,
             final Observable<OneCamera.PhotoCaptureParameters.FaceDetectMode> faceDetectSetting,
             final Observable<OneCamera.PhotoCaptureParameters.FaceFocusMode> faceFocusSetting,
+            final Observable<OneCamera.PhotoCaptureParameters.ProMode> proModeSetting,
             final BurstFacade burstFacade,
             final FatalErrorHandler fatalErrorHandler,
             final Activity activity,
@@ -250,6 +251,7 @@ public class ZslOneCameraFactory implements OneCameraFactory {
                         hdrSceneSetting,
                         faceDetectSetting,
                         faceFocusSetting,
+                        proModeSetting,
                         CameraDevice.TEMPLATE_ZERO_SHUTTER_LAG);
 
                 lifetime.add(cameraCommandExecutor);

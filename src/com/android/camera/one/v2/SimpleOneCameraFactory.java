@@ -126,6 +126,7 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
             final Observable<Boolean> hdrSceneSetting,
             final Observable<OneCamera.PhotoCaptureParameters.FaceDetectMode> faceDetectSetting,
             final Observable<OneCamera.PhotoCaptureParameters.FaceFocusMode> faceFocusSetting,
+            final Observable<OneCamera.PhotoCaptureParameters.ProMode> proModeSetting,
             final BurstFacade burstFacade,
             final FatalErrorHandler fatalErrorHandler,
             final Activity activity,
@@ -227,6 +228,7 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
                         hdrSceneSetting,
                         faceDetectSetting,
                         faceFocusSetting,
+                        proModeSetting,
                         CameraDevice.TEMPLATE_PREVIEW);
 
                 // Register the dynamic updater via orientation supplier

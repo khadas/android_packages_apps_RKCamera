@@ -62,7 +62,7 @@ public class OneCameraCreator {
             SoundPlayer soundPlayer,
             FatalErrorHandler fatalErrorHandler,
             Activity activity,
-            Handler previewOverlayHander) throws OneCameraAccessException {
+            Handler previewOverlayHandler) throws OneCameraAccessException {
         // TODO: Might want to switch current camera to vendor HDR.
 
         CaptureSupportLevel captureSupportLevel = featureConfig
@@ -135,9 +135,10 @@ public class OneCameraCreator {
                 captureSetting.getHdrSceneSetting(),
                 captureSetting.getFaceDetectSetting(),
                 captureSetting.getFaceFocusSetting(),
+                captureSetting.getProModeSetting(),
                 burstController,
                 fatalErrorHandler,
                 activity,
-                previewOverlayHander);
+                previewOverlayHandler);
     }
 }
