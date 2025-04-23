@@ -332,6 +332,9 @@ public class CaptureModule extends CameraModule implements
                             Log.d(TAG, "PictureSaverCallback");
                             mAppController.getServices().getRemoteShutterListener()
                                     .onPictureTaken(jpegImage);
+                            mShutterDone = true;
+                            //record last picture framenum
+                            mLastFrameCount = mFrameCount;
                         }
                     });
                 }
@@ -406,6 +409,7 @@ public class CaptureModule extends CameraModule implements
     private boolean mFaceDetInitDone = false;
     private boolean mHandGstEnabled = false;
     private boolean mHandGstInitDone = false;
+    private boolean mShutterDone = true;
     private boolean mDmrEnabled = false;
     private int mFaceSmooth;
     private int mFaceWhitening;
@@ -479,11 +483,14 @@ public class CaptureModule extends CameraModule implements
                                 if ((rkHandData.handNum >= 1) && (rkHandData.handGsture == 18) && (mFrameCount >= mLastFrameCount + 15)) {
                                     isOK_picture = true;
                                 }
-                                if (isOK_picture) {
+                                if (isOK_picture && mShutterDone) {
                                     //Log.d(TAG, "mLastFrameCount: " + mLastFrameCount);
-                                    onShutterButtonClick();
+                                    onGesturePicture(3);
+                                    //onShutterButtonClick();
                                     // record last picture framenum
-                                    mLastFrameCount = mFrameCount;
+                                   //mLastFrameCount = mFrameCount;
+                                   /* is do picture now */
+                                   mShutterDone = false;
                                 }
                             }
                             mOverlayBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
@@ -870,6 +877,22 @@ public class CaptureModule extends CameraModule implements
             // Will take picture later via listener callback.
         } else {
             takePictureNow();
+        }
+    }
+
+    public void onGesturePicture(int countDownDuration) {
+        if (mCamera == null || mPaused || !mReadyForCapture) {
+            return;
+        }
+        Log.d(TAG, "onGesturePicture: " + countDownDuration);
+
+        if (countDownDuration > 0) {
+            // Start count down.
+            mAppController.getCameraAppUI().transitionToCancel();
+            mAppController.getCameraAppUI().hideModeOptions();
+            mUI.setCountdownFinishedListener(this);
+            mUI.startCountdown(countDownDuration);
+            // Will take picture later via listener callback.
         }
     }
 
