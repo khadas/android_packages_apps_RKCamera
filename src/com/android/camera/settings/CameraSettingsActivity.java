@@ -409,7 +409,6 @@ public class CameraSettingsActivity extends FragmentActivity {
             mNewCameraFrontVideoSizeListPreference = (ListPreference) findPreference(Keys.KEY_NEW_VIDEO_QUALITY_FRONT);
 
             PreferenceScreen preferenceScreen = getPreferenceScreen();
-            PreferenceGroup parent = mNewCameraBackPictureSizeListPreference.getParent();
 
             if (backCameraId != -1){
                 setPictureSizeListPreference(mNewCameraBackPictureSizeListPreference, mBackCameraSizes);

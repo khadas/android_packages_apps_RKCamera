@@ -38,6 +38,7 @@ import android.hardware.HardwareBuffer;
 import android.location.Location;
 import android.media.MediaActionSound;
 import android.net.Uri;
+import android.os.Looper;
 import android.os.AsyncTask;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -208,7 +209,8 @@ public class CaptureModule extends CameraModule implements
     private CameraActivity mCameraActivity;
     private CaptureSession mSession;
 	private boolean mReadyForCapture = false;
-
+    private static final int MSG_TASK_PROCESS_HUMAN_BLUR = 1;
+    private static final int MSG_TASK_UPDATE_HUMAN_BLUR_PREVIEW = 2;
     /** The listener to listen events from the CaptureModuleUI. */
     private final CaptureModuleUI.CaptureModuleUIListener mUIListener =
             new CaptureModuleUI.CaptureModuleUIListener() {
@@ -300,6 +302,7 @@ public class CaptureModule extends CameraModule implements
             synchronized (mSurfaceTextureLock) {
                 mPreviewSurfaceTexture = null;
             }
+            quitBackgroundThread();
             closeCamera();
             return true;
         }
@@ -428,7 +431,9 @@ public class CaptureModule extends CameraModule implements
     private Bitmap mOverlayBitmap;
     private int mFrameCount = 0;
     private int mLastFrameCount = 0;
-
+    private boolean mHumanBgBlurEnabled = false;
+    private FaceDetector mFaceDetector;
+    private PreviewHumanBlur mPreviewHumanBlur;
     private Handler mPreviewOverlayHandler = new Handler() {
         @Override
         public void handleMessage(Message msg) {
@@ -437,7 +442,11 @@ public class CaptureModule extends CameraModule implements
                     HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
                     mOutHardwareBuffer = inHardwareBuffer;
                     getPortraitParameters();
-                    if (mPortraitEnabled) {
+                    mHumanBgBlurEnabled = mSettingsManager.getBoolean(
+                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_HUMAN_BG_BLUR_ENABLE);
+                    if (mHumanBgBlurEnabled) {
+                        postBackgroundTask(inHardwareBuffer);
+                    } else if (mPortraitEnabled) {
                         if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
                             mTextureView.setVisibility(View.INVISIBLE);
                             mOverlayView.setVisibility(View.VISIBLE);
@@ -527,7 +536,6 @@ public class CaptureModule extends CameraModule implements
                                     RectF previewRect = mAppController.getCameraAppUI().getPreviewRect();
                                     matrix.postTranslate(previewRect.left, translateY);
                                     canvas.drawBitmap(mOverlayBitmap, matrix, null);
-                                    //Log.d(TAG, "unlockCanvasAndPost");
                                     mSurfaceHolder.unlockCanvasAndPost(canvas);
                                 }
                             }
@@ -539,6 +547,53 @@ public class CaptureModule extends CameraModule implements
                         mOverlayView.setVisibility(View.INVISIBLE);
                     }
                     mFrameCount++;
+                    break;
+                }
+                case MSG_TASK_UPDATE_HUMAN_BLUR_PREVIEW: {
+                    mOutHardwareBuffer = (HardwareBuffer) msg.obj;
+                    mHumanBgBlurEnabled = mSettingsManager.getBoolean(
+                        SettingsManager.SCOPE_GLOBAL, Keys.KEY_HUMAN_BG_BLUR_ENABLE);
+                    if (mHumanBgBlurEnabled && mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
+                        mTextureView.setVisibility(View.INVISIBLE);
+                        mOverlayView.setVisibility(View.VISIBLE);
+                        mOverlayBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
+                        if (mOverlayBitmap != null && mSurfaceHolder != null) {
+                            Canvas canvas = mSurfaceHolder.lockHardwareCanvas();
+                            if (canvas != null) {
+                                canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
+                                Matrix matrix = new Matrix();
+                                int viewWidth = mOverlayView.getWidth();
+                                int viewHeight = mOverlayView.getHeight();
+                                int bitmapWidth = mOverlayBitmap.getWidth();
+                                int bitmapHeight = mOverlayBitmap.getHeight();
+                                float viewAspectRatio = (float) viewWidth / viewHeight;
+                                float bitmapAspectRatio = (float) bitmapWidth / bitmapHeight;
+                                float scale;
+                                if (bitmapAspectRatio > viewAspectRatio) {
+                                    scale = (float) viewWidth / bitmapWidth;
+                                } else {
+                                    scale = (float) viewHeight / bitmapHeight;
+                                }
+                                float centerX = bitmapWidth / 2f;
+                                float centerY = bitmapHeight / 2f;
+                                if (mCameraFacing != Facing.BACK) {
+                                    matrix.setScale(-1, 1, centerX, centerY);
+                                }
+                                int rotateDegree = mAppController.getOrientationManager().getDeviceOrientation()
+                                        .getDegrees();
+                                //matrix.postRotate(180, centerX, centerY);
+                                matrix.postScale(scale, scale);
+                                float scaledWidth = bitmapWidth * scale;
+                                float scaledHeight = bitmapHeight * scale;
+                                float translateX = (viewWidth - scaledWidth) / 2f;
+                                float translateY = (viewHeight - scaledHeight) / 2f;
+                                RectF previewRect = mAppController.getCameraAppUI().getPreviewRect();
+                                matrix.postTranslate(previewRect.left, translateY);
+                                canvas.drawBitmap(mOverlayBitmap, matrix, null);
+                                mSurfaceHolder.unlockCanvasAndPost(canvas);
+                            }
+                        }
+                    }
                     break;
                 }
                 default:
@@ -707,7 +762,10 @@ public class CaptureModule extends CameraModule implements
         mLocationManager = mAppController.getLocationManager();
         mPreviewTransformCalculator = new PreviewTransformCalculator(
                 mAppController.getOrientationManager());
+        initBackgroundThread(this);
 
+        mFaceDetector = new FaceDetector(mContext);
+        mPreviewHumanBlur = new PreviewHumanBlur(mContext);
         mBurstController = BurstFacadeFactory.create(mContext,
                 new OrientationLockController() {
                     @Override
@@ -1087,6 +1145,12 @@ public class CaptureModule extends CameraModule implements
             if (mPreviewSurfaceTexture != null) {
                 mPreviewSurfaceTexture.setDefaultBufferSize(mPreviewBufferWidth,
                         mPreviewBufferHeight);
+            }
+            if(mFaceDetector != null){
+                mFaceDetector.init();
+            }
+            if(mPreviewHumanBlur != null){
+                mPreviewHumanBlur.init();
             }
         }
     }
@@ -1990,6 +2054,7 @@ public class CaptureModule extends CameraModule implements
                           @Override
                           public void run() {
                               closeCamera();
+                              quitBackgroundThread();
                           }
                       });
                   }
@@ -1999,6 +2064,8 @@ public class CaptureModule extends CameraModule implements
                       Log.d(TAG, "onCameraClosed");
                       mCamera = null;
                       mCameraOpenCloseLock.release();
+                      quitBackgroundThread();
+
                   }
 
                   @Override
@@ -2129,6 +2196,12 @@ public class CaptureModule extends CameraModule implements
             mCameraOpenCloseLock.release();
             Log.d(TAG, "closeCamera end");
         }
+        if(mFaceDetector != null){
+            mFaceDetector.deinit();
+        }
+        if(mPreviewHumanBlur != null){
+            mPreviewHumanBlur.deinit();
+        }
         profile.stop();
     }
 
@@ -2229,5 +2302,90 @@ public class CaptureModule extends CameraModule implements
     @Override
     public void onOrientationChanged(int orientation) {
         // TODO Auto-generated method stub
+    }
+
+    private static class BackgroundTaskHandler extends Handler {
+        private static final Tag TAG = new Tag("BackgroundTaskHandler");
+        private CaptureModule mCaptureModule;
+        public BackgroundTaskHandler(Looper looper, CaptureModule captureModule) {
+            super(looper);
+            mCaptureModule = captureModule;
+        }
+
+        @Override
+        public void handleMessage(Message msg) {
+            long startTime = SystemClock.elapsedRealtime();
+            try {
+                switch (msg.what) {
+                    case MSG_TASK_PROCESS_HUMAN_BLUR:
+                        HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
+                        mCaptureModule.getFaceDetector().detectFaces(inHardwareBuffer);
+                        // Check the system property before processing preview
+                        int faceNum = SystemProperties.getInt("persist.sys.camera.humanblur.facenum", 0);
+                        HardwareBuffer outHardwareBuffer = null;
+                        if (faceNum > 0) {
+                           outHardwareBuffer =  mCaptureModule.getPreviewHumanBlur().processPreview(inHardwareBuffer);
+                            SystemProperties.set("persist.sys.camera.humanblur.dynamic", String.valueOf(1));
+                        }else{
+                            outHardwareBuffer = inHardwareBuffer;
+                        }
+                        Message message = new Message();
+                        message.what = MSG_TASK_UPDATE_HUMAN_BLUR_PREVIEW;
+                        message.obj = outHardwareBuffer;
+                        mCaptureModule.getOverlayHandler().sendMessage(message);
+                        break;
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Error processing task: " + e.toString());
+            }
+
+            long executionTime = SystemClock.elapsedRealtime() - startTime;
+            if (executionTime > 100) {
+                Log.d(TAG, "Task " + msg.what + " took " + executionTime + "ms");
+            }
+        }
+    }
+
+    private HandlerThread mBackgroundThread;
+    private BackgroundTaskHandler mBackgroundHandler;
+
+    private void initBackgroundThread(CaptureModule captureModule) {
+        Log.d(TAG, "initBackgroundThread");
+        mBackgroundThread = new HandlerThread("CameraBackground");
+        mBackgroundThread.start();
+        mBackgroundHandler = new BackgroundTaskHandler(mBackgroundThread.getLooper(), captureModule);
+    }
+
+    private void quitBackgroundThread() {
+        Log.d(TAG, "quitBackgroundThread");
+        if (mBackgroundThread != null) {
+            mBackgroundThread.quitSafely();
+            try {
+                mBackgroundThread.join();
+                mBackgroundThread = null;
+                mBackgroundHandler = null;
+            } catch (InterruptedException e) {
+                Log.e(TAG, "Failed to stop background thread", e);
+            }
+        }
+    }
+
+    private void postBackgroundTask(HardwareBuffer inHardwareBuffer) {
+        if (mBackgroundHandler != null) {
+            Message msg = Message.obtain();
+            msg.what = MSG_TASK_PROCESS_HUMAN_BLUR;
+            msg.obj = inHardwareBuffer;
+            mBackgroundHandler.sendMessage(msg);
+        }
+    }
+
+    public Handler getOverlayHandler(){
+        return mPreviewOverlayHandler;
+    }
+    public PreviewHumanBlur getPreviewHumanBlur(){
+        return mPreviewHumanBlur;
+    }
+    public FaceDetector getFaceDetector(){
+        return mFaceDetector;
     }
 }

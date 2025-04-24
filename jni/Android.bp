@@ -96,26 +96,6 @@ cc_prebuilt_library_shared {
     },
     check_elf_files: false
 }
-cc_prebuilt_library_shared {
-    name: "libhumanblur",
-    compile_multilib: "both",
-    sdk_version: "current",
-    arch: {
-        arm64: {
-            srcs: ["libs/arm64-v8a/libhumanblur.so"],
-        },
-        arm: {
-            srcs: ["libs/armeabi-v7a/libhumanblur.so"],
-        },
-    },
-    export_include_dirs: [
-        "libs/include",
-    ],
-    strip: {
-        none: true,
-    },
-    check_elf_files: false
-}
 
 cc_library_shared {
     name: "librkcamalgo",
@@ -164,6 +144,27 @@ cc_library_shared {
     header_libs: ["jni_headers"],
 }
 
+cc_prebuilt_library_shared {
+    name: "libhumanblur",
+    compile_multilib: "both",
+    sdk_version: "current",
+    arch: {
+        arm64: {
+            srcs: ["libs/arm64-v8a/libhumanblur.so"],
+        },
+        arm: {
+            srcs: ["libs/armeabi-v7a/libhumanblur.so"],
+        },
+    },
+    export_include_dirs: [
+        "libs/include",
+    ],
+    strip: {
+        none: true,
+    },
+    check_elf_files: false
+}
+
 cc_library_shared {
     name: "libhumanblur_jni",
     sdk_version: "current",
@@ -180,12 +181,37 @@ cc_library_shared {
         "-ffast-math",
         "-O3",
         "-funroll-loops",
-    ] + [
         "-Wall",
         "-Wextra",
         "-Wno-error",
     ],
 
+    // for including the jni.h file
+    header_libs: ["jni_headers"],
+}
+
+cc_library_shared {
+    name: "libfacedetector_jni",
+    sdk_version: "current",
+    stl: "c++_shared",
+    srcs: [
+        "facedetectornative.cpp",
+    ],
+    shared_libs: [
+        "liblog",
+        "libandroid",
+        "libhumanblur",
+    ],
+    export_include_dirs: ["libs/include"],
+    cflags: [
+        "-Wall",
+        "-Wno-error",
+    ],
+    target: {
+        android: {
+            cppflags: ["-std=c++11"],
+        },
+    },
     // for including the jni.h file
     header_libs: ["jni_headers"],
 }

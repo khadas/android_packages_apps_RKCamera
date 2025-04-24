@@ -43,6 +43,7 @@ import android.view.Surface;
 import android.view.View;
 import android.os.Build;
 import android.hardware.HardwareBuffer;
+import android.os.SystemProperties;
 
 import com.android.camera.app.CameraServices;
 import com.android.camera.app.CameraServicesImpl;
@@ -270,23 +271,45 @@ public class Storage {
                     }
                 }
                 if (isHumanBgBlurEnable){
-                    long usage = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE;
-                    usage |= HardwareBuffer.USAGE_CPU_WRITE_RARELY;
-                    HardwareBuffer hwBuffer = HardwareBuffer.create(width, height, HardwareBuffer.RGBA_8888,
-                            1, usage);
-                    Bitmap warp = Bitmap.wrapHardwareBuffer(hwBuffer, ColorSpace.get(Named.SRGB));
+                    int dynamicBlur = SystemProperties.getInt("persist.sys.camera.humanblur.dynamic", 0);
+                    int faceNum = SystemProperties.getInt("persist.sys.camera.humanblur.facenum", 0);
+                    if(dynamicBlur == 1 ){
+                        if(faceNum > 0){
+                            long usage = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE;
+                            usage |= HardwareBuffer.USAGE_CPU_WRITE_RARELY;
+                            HardwareBuffer hwBuffer = HardwareBuffer.create(width, height, HardwareBuffer.RGBA_8888,
+                                    1, usage);
+                            Bitmap warp = Bitmap.wrapHardwareBuffer(hwBuffer, ColorSpace.get(Named.SRGB));
 
-                    final int pixSize = copy.getRowBytes() * copy.getHeight();
-                    ByteBuffer byteBuf = ByteBuffer.allocate(pixSize);
-                    copy.copyPixelsToBuffer(byteBuf);
-                    byte[] array = byteBuf.array();
-//                    warp.copyPixelsFromBuffer(byteBuf);
-                    HardwareBuffer hardwareBuffer = warp.getHardwareBuffer();
-                    mHumanBlur = new HumanBlur(AndroidContext.instance().get());
-                    mHumanBlur.init();
-                    mHumanBlur.process(hardwareBuffer,array);
-                    mHumanBlur.deinit();
-                    copy =  warp.copy(Bitmap.Config.ARGB_8888, true);
+                            final int pixSize = copy.getRowBytes() * copy.getHeight();
+                            ByteBuffer byteBuf = ByteBuffer.allocate(pixSize);
+                            copy.copyPixelsToBuffer(byteBuf);
+                            byte[] array = byteBuf.array();
+                            HardwareBuffer hardwareBuffer = warp.getHardwareBuffer();
+                            mHumanBlur = new HumanBlur(AndroidContext.instance().get());
+                            mHumanBlur.init();
+                            mHumanBlur.process(hardwareBuffer,array);
+                            mHumanBlur.deinit();
+                            copy =  warp.copy(Bitmap.Config.ARGB_8888, true);
+                        }
+                    }else{
+                        long usage = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE;
+                        usage |= HardwareBuffer.USAGE_CPU_WRITE_RARELY;
+                        HardwareBuffer hwBuffer = HardwareBuffer.create(width, height, HardwareBuffer.RGBA_8888,
+                                1, usage);
+                        Bitmap warp = Bitmap.wrapHardwareBuffer(hwBuffer, ColorSpace.get(Named.SRGB));
+
+                        final int pixSize = copy.getRowBytes() * copy.getHeight();
+                        ByteBuffer byteBuf = ByteBuffer.allocate(pixSize);
+                        copy.copyPixelsToBuffer(byteBuf);
+                        byte[] array = byteBuf.array();
+                        HardwareBuffer hardwareBuffer = warp.getHardwareBuffer();
+                        mHumanBlur = new HumanBlur(AndroidContext.instance().get());
+                        mHumanBlur.init();
+                        mHumanBlur.process(hardwareBuffer,array);
+                        mHumanBlur.deinit();
+                        copy =  warp.copy(Bitmap.Config.ARGB_8888, true);
+                    }
                 }
 
                 if (watermarkEnable) {

@@ -58,7 +58,9 @@ android_app {
         "libjni_tinyplanet",
         "libjni_jpegutil",
         "libhumanblur_jni",
+        "libfacedetector_jni",
         "librknnrt",
+        "librockx",
         "librkcamalgo",
     ],
 }
