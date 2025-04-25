@@ -496,6 +496,7 @@
     <string name="pro_mode_brightness">亮度</string>
     <string name="pro_mode_contrast">对比度</string>
     <string name="pro_mode_saturation">饱和度</string>
+    <string name="pref_doc_enhance_enabled_title">文档增强</string>
     <!-- rkxcam -->
     <string name="pref_human_bg_blur_enable_title">拍照人像背景模糊</string>
 

@@ -42,6 +42,13 @@
         android:key="pref_dmr_take_picture"
         android:title="@string/pref_dmr_take_picture_title"
         android:dependency="pref_portrait_key" />
+    
+    <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_child_switch_layout"
+        android:key="pref_doc_enhance_enabled_key"
+        android:title="@string/pref_doc_enhance_enabled_title"
+        android:dependency="pref_portrait_key" />
 
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"

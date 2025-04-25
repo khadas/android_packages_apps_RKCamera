@@ -145,6 +145,7 @@ public class Keys {
     public static final String KEY_BEAUTY_STYLE_MODE = "pref_style_mode_key";
     public static final String KEY_DMR_TAKE_PICTURE = "pref_dmr_take_picture";
     public static final String KEY_PRO_MODE_ENABLED = "pref_pro_mode_enabled_key";
+    public static final String KEY_DOC_ENHANCE_ENABLED = "pref_doc_enhance_enabled_key";
 
     /**
      * Set some number of defaults for the defined keys.
@@ -328,6 +329,7 @@ public class Keys {
         settingsManager.setDefaults(KEY_SATURATION,
                 context.getResources().getInteger(R.integer.pro_mode_two),
                 context.getResources().getIntArray(R.array.pro_mode_array));
+        settingsManager.setDefaults(KEY_DOC_ENHANCE_ENABLED, false);
     }
 
     /**
@@ -530,6 +532,10 @@ public class Keys {
         if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_SATURATION))
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
                     KEY_SATURATION);
+
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_DOC_ENHANCE_ENABLED))
+            settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
+                    KEY_DOC_ENHANCE_ENABLED);
     }
 
     /** Helper functions for some defined keys. */

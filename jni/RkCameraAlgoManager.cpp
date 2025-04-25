@@ -322,7 +322,6 @@ bool RkCameraAlgoManager::procDmr(RkDmrData rkDmrData) {
     return true;
 }
 
-
 bool RkCameraAlgoManager::destroyDmr() {
     LOGD("destroyDmr");
     int ret = -1;
@@ -332,6 +331,227 @@ bool RkCameraAlgoManager::destroyDmr() {
         return false;
     }
     LOGD("destroyDmr success");
+    return true;
+}
+
+bool RkCameraAlgoManager::initDocEnhance() {
+    LOGD("initDocEnhance");
+    int ret = -1;
+    ret = rkxcam_set_cache_path(mContextDD, mModelsPath, 2);
+    ret = rkxcam_set_cache_path(mContextDE, mModelsPath, 2);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_set_cache_path() Face %d, Please check the API parameters!\n", ret);
+        return false;
+    }
+
+    int order = 0;
+    rkxcam_init_params initDDParams;
+    initDDParams.nInitFlag = RKXCAM_FLAG_DEFAULT;
+    initDDParams.nExtenFlag = 0;
+    initDDParams.aModPipeOrder[order] = RKXCAM_MODULE_AI_DD;
+    initDDParams.nModNumInPipe = 1;
+    rkxcam_init_params initDEParams;
+    initDEParams.nInitFlag = RKXCAM_FLAG_DEFAULT;
+    initDEParams.nExtenFlag = 0;
+    initDEParams.aModPipeOrder[order] = RKXCAM_MODULE_AI_DE;
+    initDEParams.nModNumInPipe = 1;
+    LOGD("rkxcam_init docEnhance");
+    ret = rkxcam_init(&mContextDD, &initDDParams);
+    ret = rkxcam_init(&mContextDE, &initDEParams);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_init() docEnhance %d, Please check the API parameters!\n", ret);
+        return false;
+    }
+    LOGD("rkxcam_init docEnhance success");
+    return true;
+}
+
+RkDdFrameData RkCameraAlgoManager::procDD(RkDocEnhanceData rkDocEnhanceData) {
+    LOGD("procDD rkDocEnhanceData:%s", rkDocEnhanceData.toString().c_str());
+    int ret = -1;
+    rkxcam_proc_params procParams;
+    rkxcam_imgbuf_info &srcBufInfo = procParams.stSrcImgInfos[0];
+    rkxcam_imgbuf_info &dstBufInfo = procParams.stDstImgInfos[0];
+    rkxcam_dd_cfg  *config = nullptr;
+
+    config = (rkxcam_dd_cfg *)rkxcam_get_default_cfg(mContextDD, 0, RKXCAM_MODULE_AI_DD);
+    config->bEnableDD  = 1;
+    config->bDrawLines = 0;
+
+    srcBufInfo.nColorSpace = rkDocEnhanceData.color;
+    srcBufInfo.nPixFmt = rkDocEnhanceData.format;
+    srcBufInfo.nPixWid = rkDocEnhanceData.width;
+    srcBufInfo.nPixHgt = rkDocEnhanceData.height;
+    srcBufInfo.nEleDepth = 8;
+    srcBufInfo.nAlignment = 1;
+    srcBufInfo.nPlaneNum = 2;
+    srcBufInfo.aWidStrides[0] = rkDocEnhanceData.width;
+    srcBufInfo.aWidStrides[1] = rkDocEnhanceData.width / 2;
+    srcBufInfo.aHgtStrides[0] = rkDocEnhanceData.height;
+    srcBufInfo.aHgtStrides[1] = rkDocEnhanceData.height / 2;
+    srcBufInfo.nFdValue = rkDocEnhanceData.inFd;
+    srcBufInfo.nFdIndex++;
+    srcBufInfo.nBufferSize = rkDocEnhanceData.width * rkDocEnhanceData.height * 3 / 2;
+    srcBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkDocEnhanceData.inVirtualAddress);
+    srcBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(rkDocEnhanceData.inVirtualAddress) +
+        rkDocEnhanceData.width * rkDocEnhanceData.height;
+    if (rkDocEnhanceData.format == RKXCAM_IMG_FMT_RGB) {
+        srcBufInfo.nPlaneNum = 1;
+        srcBufInfo.aPlaneElems[0] = 3;
+        srcBufInfo.aWidStrides[0] = rkDocEnhanceData.width * 3;
+        srcBufInfo.aHgtStrides[0] = rkDocEnhanceData.height;
+        srcBufInfo.nBufferSize = rkDocEnhanceData.width * rkDocEnhanceData.height * 3;
+        srcBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkDocEnhanceData.inVirtualAddress);
+        srcBufInfo.aPlaneAddrs[1] = 0x0;
+    }
+    rkxcam_query(NULL, RKXCAM_QUERY_IMG_BUF_INFO, sizeof(rkxcam_imgbuf_info), &srcBufInfo);
+    memcpy(&dstBufInfo, &srcBufInfo, sizeof(rkxcam_imgbuf_info));
+
+    dstBufInfo.nFdValue = rkDocEnhanceData.outFd;
+    dstBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkDocEnhanceData.outVirtualAddress);
+    dstBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(rkDocEnhanceData.outVirtualAddress) +
+            rkDocEnhanceData.width * rkDocEnhanceData.height;
+
+    procParams.nSrcImgNum = 1;
+    procParams.nDstImgNum = 1;
+    procParams.nProcIdx = nDDProcIdx;
+    nDDProcIdx++;
+
+    procParams.bEnablePropControl = 0;
+    procParams.bEnableSliderControl = 0;
+
+    RkDdFrameData ddFrameData;
+    ddFrameData.frameIndex = rkDocEnhanceData.frameIndex;
+    ddFrameData.width = rkDocEnhanceData.width;
+    ddFrameData.height = rkDocEnhanceData.height;
+    if (rkDocEnhanceData.format == RKXCAM_IMG_FMT_NV12) {
+        /*std::string inFilePath = mModelsPath + std::to_string(nDDProcIdx - 1) + "_in_dd_nv12.yuv";
+        saveNV12ToFile(rkDocEnhanceData.inVirtualAddress, rkDocEnhanceData.width, rkDocEnhanceData.height, inFilePath);*/
+        ret = rkxcam_proc(mContextDD, &procParams);
+        LOGD("rkxcam_proc mContextDD ret:%d", ret);
+        if (ret != 0) {
+            LOGE("Failed to call rkxcam_proc() dd %d, Please check the API parameters!\n", ret);
+            return RkDdFrameData{};
+        }
+        /*std::string faceFilePath = mModelsPath + std::to_string(nDDProcIdx - 1) + "_out_dd_nv12.yuv";
+        saveNV12ToFile(rkDocEnhanceData.outVirtualAddress, rkDocEnhanceData.width, rkDocEnhanceData.height, faceFilePath);*/
+        convertNV12ToNV21(rkDocEnhanceData.outVirtualAddress, rkDocEnhanceData.width, rkDocEnhanceData.height);
+    } else if (rkDocEnhanceData.format == RKXCAM_IMG_FMT_RGB) {
+        /*std::string inFilePath = mModelsPath + std::to_string(nDDProcIdx - 1) + "_in_dd.rgb";
+        saveRGBToFile(rkDocEnhanceData.inVirtualAddress, rkDocEnhanceData.width, rkDocEnhanceData.height, inFilePath);*/
+        ret = rkxcam_proc(mContextDD, &procParams);
+        LOGD("rkxcam_proc mContextDD ret:%d", ret);
+        if (ret != 0) {
+            LOGE("Failed to call rkxcam_proc() dd %d, Please check the API parameters!\n", ret);
+            return RkDdFrameData{};
+        }
+        /*std::string outFilePath = mModelsPath + std::to_string(nDDProcIdx - 1) + "_out_dd.rgb";
+        saveRGBToFile(rkDocEnhanceData.outVirtualAddress, rkDocEnhanceData.width, rkDocEnhanceData.height, outFilePath);*/
+    }
+    ddFrameData.isDetected = config->bResultOK == 1 ? true : false;
+    for (int i = 0; i < 4; i++) {
+        ddFrameData.rectX[i] = config->aRectPointsX[i];
+        ddFrameData.rectY[i] = config->aRectPointsY[i];
+    }
+    return ddFrameData;
+}
+
+bool RkCameraAlgoManager::procDE(RkDocEnhanceData rkDocEnhanceData) {
+    LOGD("procDE rkDocEnhanceData:%s", rkDocEnhanceData.toString().c_str());
+    int ret = -1;
+    rkxcam_proc_params procParams;
+    rkxcam_imgbuf_info &srcBufInfo = procParams.stSrcImgInfos[0];
+    rkxcam_imgbuf_info &dstBufInfo = procParams.stDstImgInfos[0];
+    rkxcam_de_cfg  *config = nullptr;
+
+    config = (rkxcam_de_cfg *)rkxcam_get_default_cfg(mContextDE, 0, RKXCAM_MODULE_AI_DE);
+    config->bEnableDE  = 1;
+    for (int i = 0; i < 4; i++) {
+        config->aRectPointsX[i] = rkDocEnhanceData.rectX[i];
+        config->aRectPointsY[i] = rkDocEnhanceData.rectY[i];
+        LOGE("[DE] get result points[%d]: (%d, %d)...\n", i,
+                config->aRectPointsX[i], config->aRectPointsY[i]);
+    }
+
+    srcBufInfo.nColorSpace = rkDocEnhanceData.color;
+    srcBufInfo.nPixFmt = rkDocEnhanceData.format;
+    srcBufInfo.nPixWid = rkDocEnhanceData.width;
+    srcBufInfo.nPixHgt = rkDocEnhanceData.height;
+    srcBufInfo.nEleDepth = 8;
+    srcBufInfo.nAlignment = 1;
+    srcBufInfo.nPlaneNum = 2;
+    srcBufInfo.aWidStrides[0] = rkDocEnhanceData.width;
+    srcBufInfo.aWidStrides[1] = rkDocEnhanceData.width / 2;
+    srcBufInfo.aHgtStrides[0] = rkDocEnhanceData.height;
+    srcBufInfo.aHgtStrides[1] = rkDocEnhanceData.height / 2;
+    srcBufInfo.nFdValue = rkDocEnhanceData.inFd;
+    srcBufInfo.nFdIndex++;
+    srcBufInfo.nBufferSize = rkDocEnhanceData.width * rkDocEnhanceData.height * 3 / 2;
+    srcBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkDocEnhanceData.inVirtualAddress);
+    srcBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(rkDocEnhanceData.inVirtualAddress) +
+        rkDocEnhanceData.width * rkDocEnhanceData.height;
+    if (rkDocEnhanceData.format == RKXCAM_IMG_FMT_RGB) {
+        srcBufInfo.nPlaneNum = 1;
+        srcBufInfo.aPlaneElems[0] = 3;
+        srcBufInfo.aWidStrides[0] = rkDocEnhanceData.width * 3;
+        srcBufInfo.aHgtStrides[0] = rkDocEnhanceData.height;
+        srcBufInfo.nBufferSize = rkDocEnhanceData.width * rkDocEnhanceData.height * 3;
+        srcBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkDocEnhanceData.inVirtualAddress);
+        srcBufInfo.aPlaneAddrs[1] = 0x0;
+    }
+    rkxcam_query(NULL, RKXCAM_QUERY_IMG_BUF_INFO, sizeof(rkxcam_imgbuf_info), &srcBufInfo);
+    memcpy(&dstBufInfo, &srcBufInfo, sizeof(rkxcam_imgbuf_info));
+
+    dstBufInfo.nFdValue = rkDocEnhanceData.outFd;
+    dstBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkDocEnhanceData.outVirtualAddress);
+    dstBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(rkDocEnhanceData.outVirtualAddress) +
+            rkDocEnhanceData.width * rkDocEnhanceData.height;
+
+    procParams.nSrcImgNum = 1;
+    procParams.nDstImgNum = 1;
+    procParams.nProcIdx = nDDProcIdx;
+    nDDProcIdx++;
+
+    procParams.bEnablePropControl = 0;
+    procParams.bEnableSliderControl = 0;
+
+    if (rkDocEnhanceData.format == RKXCAM_IMG_FMT_NV12) {
+        /*std::string inFilePath = mModelsPath + std::to_string(nDEProcIdx - 1) + "_in_de_nv12.yuv";
+        saveNV12ToFile(rkDocEnhanceData.inVirtualAddress, rkDocEnhanceData.width, rkDocEnhanceData.height, inFilePath);*/
+        ret = rkxcam_proc(mContextDE, &procParams);
+        LOGD("rkxcam_proc mContextDE ret:%d", ret);
+        if (ret != 0) {
+            LOGE("Failed to call rkxcam_proc() de %d, Please check the API parameters!\n", ret);
+            return false;
+        }
+        /*std::string faceFilePath = mModelsPath + std::to_string(nDEProcIdx - 1) + "_out_de_nv12.yuv";
+        saveNV12ToFile(rkDocEnhanceData.outVirtualAddress, rkDocEnhanceData.width, rkDocEnhanceData.height, faceFilePath);*/
+        convertNV12ToNV21(rkDocEnhanceData.outVirtualAddress, rkDocEnhanceData.width, rkDocEnhanceData.height);
+    } else if (rkDocEnhanceData.format == RKXCAM_IMG_FMT_RGB) {
+        /*std::string inFilePath = mModelsPath + std::to_string(nDEProcIdx - 1) + "_in_de.rgb";
+        saveRGBToFile(rkDocEnhanceData.inVirtualAddress, rkDocEnhanceData.width, rkDocEnhanceData.height, inFilePath);*/
+        ret = rkxcam_proc(mContextDE, &procParams);
+        LOGD("rkxcam_proc mContextDE ret:%d", ret);
+        if (ret != 0) {
+            LOGE("Failed to call rkxcam_proc() de %d, Please check the API parameters!\n", ret);
+            return false;
+        }
+        /*std::string outFilePath = mModelsPath + std::to_string(nDEProcIdx - 1) + "_out_de.rgb";
+        saveRGBToFile(rkDocEnhanceData.outVirtualAddress, rkDocEnhanceData.width, rkDocEnhanceData.height, outFilePath);*/
+    }
+    return true;
+}
+
+bool RkCameraAlgoManager::destroyDocEnhance() {
+    LOGD("destroyDocEnhance");
+    int ret = -1;
+    ret = rkxcam_deinit(mContextDD);
+    ret = rkxcam_deinit(mContextDE);
+    if (ret) {
+        LOGE("Failed to call rkxcam_deinit() docEnhance %d\n", ret);
+        return false;
+    }
+    LOGD("destroyDocEnhance success");
     return true;
 }
 

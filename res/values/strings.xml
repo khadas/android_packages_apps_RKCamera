@@ -1112,6 +1112,7 @@
     <string name="pro_mode_contrast">Contrast</string>
     <string name="pro_mode_saturation">Saturation</string>
     <string name="pro_mode_iso">ISO</string>
+    <string name="pref_doc_enhance_enabled_title">Doc Enhance</string>
     <!-- rkxcam -->
     <string name="pref_human_bg_blur_enable_title">portrait backgroud blur</string>
  </resources>

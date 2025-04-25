@@ -20,7 +20,9 @@ import android.hardware.HardwareBuffer;
 import android.os.Handler;
 import android.os.HandlerThread;
 import com.android.camera.debug.Log;
+import com.android.camera.model.RkDdFrameData;
 import com.android.camera.model.RkDmrData;
+import com.android.camera.model.RkDocEnhanceData;
 import com.android.camera.model.RkFaceData;
 import com.android.camera.model.RkHandData;
 import java.util.concurrent.CompletableFuture;
@@ -32,6 +34,7 @@ public class RkCameraAlgoManager {
     private long mNativeHandle;
     private boolean mIsBfcInitDone = false;
     private boolean mIsDmrInitDone = false;
+    private boolean mIsDocEnhanceInitDone = false;
 
     public RkCameraAlgoManager() {
         getClassLoader();
@@ -134,6 +137,59 @@ public class RkCameraAlgoManager {
         });
     }
 
+    public void initDocEnhance(OnInitDocEnhanceListener listener) {
+        if (mIsDocEnhanceInitDone) {
+            return;
+        }
+        mHandler.post(() -> {
+            while(!mIsDocEnhanceInitDone) {
+                boolean result = native_init_doc_enhance(mNativeHandle);
+                if (result) {
+                    mIsDocEnhanceInitDone = true;
+                    if (listener != null) {
+                        listener.onInitDocEnhanceComplete(result);
+                    }
+                    break;
+                }
+            }
+        });
+    }
+
+    public CompletableFuture<RkDdFrameData> procDD(RkDocEnhanceData rkDocEnhanceData) {
+        CompletableFuture<RkDdFrameData> future = new CompletableFuture<>();
+        mHandler.post(() -> {
+            try {
+                RkDdFrameData rkDdFrameData = native_proc_dd(mNativeHandle, rkDocEnhanceData);
+                future.complete(rkDdFrameData);
+            } catch (Exception e) {
+                future.completeExceptionally(e);
+            }
+        });
+        return future;
+    }
+
+    public CompletableFuture<HardwareBuffer> procDE(RkDocEnhanceData rkDocEnhanceData) {
+        CompletableFuture<HardwareBuffer> future = new CompletableFuture<>();
+        mHandler.post(() -> {
+            try {
+                HardwareBuffer buffer = native_proc_de(mNativeHandle, rkDocEnhanceData);
+                future.complete(buffer);
+            } catch (Exception e) {
+                future.completeExceptionally(e);
+            }
+        });
+        return future;
+    }
+
+    public void destroyDocEnhance(OnDestroyDocEnhanceListener listener) {
+        mHandler.post(() -> {
+            boolean result = native_destroy_doc_enhance(mNativeHandle);
+            if (listener != null) {
+                listener.onDestroyDocEnhanceComplete(result);
+            }
+        });
+    }
+
     public void exit(OnExitListener listener) {
         mHandler.post(() -> {
             boolean result = native_exit(mNativeHandle);
@@ -172,6 +228,14 @@ public class RkCameraAlgoManager {
         void onDestroyDmrComplete(boolean result);
     }
 
+    public interface OnInitDocEnhanceListener {
+        void onInitDocEnhanceComplete(boolean result);
+    }
+
+    public interface OnDestroyDocEnhanceListener {
+        void onDestroyDocEnhanceComplete(boolean result);
+    }
+
     public interface OnExitListener {
         void onExitComplete(boolean result);
     }
@@ -201,6 +265,14 @@ public class RkCameraAlgoManager {
     public native HardwareBuffer native_proc_dmr(long nativeHandle, RkDmrData rkDmrData);
 
     public native boolean native_destroy_dmr(long nativeHandle);
+
+    public native boolean native_init_doc_enhance(long nativeHandle);
+
+    public native RkDdFrameData native_proc_dd(long nativeHandle, RkDocEnhanceData rkDocEnhanceData);
+
+    public native HardwareBuffer native_proc_de(long nativeHandle, RkDocEnhanceData rkDocEnhanceData);
+
+    public native boolean native_destroy_doc_enhance(long nativeHandle);
 
     public native boolean native_exit(long nativeHandle);
 }

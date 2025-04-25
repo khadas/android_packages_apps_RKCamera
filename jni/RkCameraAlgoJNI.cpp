@@ -884,6 +884,220 @@ JNIEXPORT jboolean JNICALL native_destroy_dmr(JNIEnv * env, jobject thiz, long n
     return true;
 }
 
+JNIEXPORT jboolean JNICALL native_init_doc_enhance(JNIEnv * env, jobject thiz, jlong nativeHandle)
+{
+    LOGD("native_init_doc_enhance nativeHandle:%lld", nativeHandle);
+    RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
+    if(!rkCameraAlgoManager->initDocEnhance()) {
+        LOGE("native_init_doc_enhance failed");
+        return false;
+    }
+    LOGD("native_init_doc_enhance success");
+    return true;
+}
+
+JNIEXPORT jobject JNICALL native_proc_dd(JNIEnv * env, jobject thiz, jlong nativeHandle, jobject rkDocEnhanceData) {
+    LOGD("native_proc_dd nativeHandle:%lld", nativeHandle);
+    RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
+    jclass clazz = env->GetObjectClass(rkDocEnhanceData);
+    jfieldID inHardwareBufferField = env->GetFieldID(clazz, "inHardwareBuffer", "Landroid/hardware/HardwareBuffer;");
+    int frameIndex = env->GetIntField(rkDocEnhanceData, env->GetFieldID(clazz, "frameIndex", "I"));
+    int width = env->GetIntField(rkDocEnhanceData, env->GetFieldID(clazz, "width", "I"));
+    int height = env->GetIntField(rkDocEnhanceData, env->GetFieldID(clazz, "height", "I"));
+    rkxcam_img_fmt format = static_cast<rkxcam_img_fmt>(env->GetIntField(rkDocEnhanceData, env->GetFieldID(clazz, "format", "I")));
+    rkxcam_clr_spc color = static_cast<rkxcam_clr_spc>(env->GetIntField(rkDocEnhanceData, env->GetFieldID(clazz, "color", "I")));
+
+    //get in AHardwareBuffer
+    jobject inHardwareBufferObj = env->GetObjectField(rkDocEnhanceData, inHardwareBufferField);
+    AHardwareBuffer* inBuffer = AHardwareBuffer_fromHardwareBuffer(env, inHardwareBufferObj);
+    if (inBuffer == nullptr) {
+        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+        return nullptr;
+    }
+    HardwareBufferInfo inInfo = getHardwareBufferInfo(inBuffer);
+    AHardwareBuffer* inRgbBuffer = nullptr;
+    android::sp<android::GraphicBuffer> inRgbGraphicBuffer = nullptr;
+
+    if (format == RKXCAM_IMG_FMT_RGB) {
+        inRgbGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_RGB_888,
+            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+        if (inRgbGraphicBuffer->initCheck() != android::NO_ERROR) {
+            LOGE("Failed to create GraphicBuffer");
+            return nullptr;
+        }
+        inRgbBuffer = AHardwareBuffer_from_GraphicBuffer(inRgbGraphicBuffer.get());
+        if (inRgbBuffer == nullptr) {
+            LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+            return nullptr;
+        }
+        convertRGBA8888ToRGB888(inBuffer, inRgbBuffer);
+        inInfo = getHardwareBufferInfo(inRgbBuffer);
+    }
+
+    //get out AHardwareBuffer
+    android::sp<android::GraphicBuffer> outGraphicBuffer = new android::GraphicBuffer(width, height,
+        format == RKXCAM_IMG_FMT_RGB ? HAL_PIXEL_FORMAT_RGB_888 : HAL_PIXEL_FORMAT_YCrCb_420_SP,
+        GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+    if (outGraphicBuffer->initCheck() != android::NO_ERROR) {
+        LOGE("Failed to create GraphicBuffer");
+        return nullptr;
+    }
+    AHardwareBuffer* outBuffer = AHardwareBuffer_from_GraphicBuffer(outGraphicBuffer.get());
+    if (outBuffer == nullptr) {
+        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+        return nullptr;
+    }
+    HardwareBufferInfo outInfo = getHardwareBufferInfo(outBuffer);
+
+    LOGD("inFd:%d, ouFd:%d,inVirtualAddress: %p, outVirtualAddress:%p", inInfo.fd, outInfo.fd, inInfo.virtualAddress, outInfo.virtualAddress);
+    RkDocEnhanceData docEnhanceData(inInfo.virtualAddress, inInfo.fd, outInfo.virtualAddress, outInfo.fd,
+            frameIndex, width, height, format, color);
+    RkDdFrameData ddFrameData = rkCameraAlgoManager->procDD(docEnhanceData);
+    LOGD("ddFrameData:%d, %d, %d, %d, %d, %d",
+            ddFrameData.frameIndex, ddFrameData.width, ddFrameData.height, ddFrameData.isDetected,
+            ddFrameData.rectX[0], ddFrameData.rectY[0]);
+
+    if (format == RKXCAM_IMG_FMT_RGB) {
+        android::sp<android::GraphicBuffer> outRgbaGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_RGBA_8888,
+            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+        if (outRgbaGraphicBuffer->initCheck() != android::NO_ERROR) {
+            LOGE("Failed to create GraphicBuffer");
+            return nullptr;
+        }
+        AHardwareBuffer* outRgbaBuffer = AHardwareBuffer_from_GraphicBuffer(outRgbaGraphicBuffer.get());
+        if (outRgbaBuffer == nullptr) {
+            LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+            return nullptr;
+        }
+        convertRGB888ToRGBA8888(outBuffer, outRgbaBuffer);
+    }
+
+    jclass ddFrameDataClass = env->FindClass("com/android/camera/model/RkDdFrameData");
+    jmethodID constructor = env->GetMethodID(ddFrameDataClass, "<init>", "(IIIZ[I[I)V");
+
+    jintArray ddRectPointsXArray = env->NewIntArray(4);
+    jintArray ddRectPointsYArray = env->NewIntArray(4);
+    if (ddRectPointsXArray == nullptr || ddRectPointsYArray == nullptr) {
+        LOGE("ddRectPointsXArray == nullptr || ddRectPointsYArray == nullptr");
+        if (ddRectPointsXArray) env->DeleteLocalRef(ddRectPointsXArray);
+        if (ddRectPointsYArray) env->DeleteLocalRef(ddRectPointsYArray);
+    }
+
+    env->SetIntArrayRegion(ddRectPointsXArray, 0, 4, ddFrameData.rectX);
+    env->SetIntArrayRegion(ddRectPointsYArray, 0, 4, ddFrameData.rectY);
+
+    jobject ddFrameDataObject = env->NewObject(ddFrameDataClass, constructor,
+            ddFrameData.frameIndex, ddFrameData.width, ddFrameData.height,
+            ddFrameData.isDetected, ddRectPointsXArray, ddRectPointsYArray);
+
+    env->DeleteLocalRef(ddRectPointsXArray);
+    env->DeleteLocalRef(ddRectPointsYArray);
+
+    return ddFrameDataObject;
+}
+
+JNIEXPORT jobject JNICALL native_proc_de(JNIEnv * env, jobject thiz, jlong nativeHandle, jobject rkDocEnhanceData) {
+    LOGD("native_proc_de nativeHandle:%lld", nativeHandle);
+    RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
+    jclass clazz = env->GetObjectClass(rkDocEnhanceData);
+    jfieldID inHardwareBufferField = env->GetFieldID(clazz, "inHardwareBuffer", "Landroid/hardware/HardwareBuffer;");
+    int frameIndex = env->GetIntField(rkDocEnhanceData, env->GetFieldID(clazz, "frameIndex", "I"));
+    int width = env->GetIntField(rkDocEnhanceData, env->GetFieldID(clazz, "width", "I"));
+    int height = env->GetIntField(rkDocEnhanceData, env->GetFieldID(clazz, "height", "I"));
+    jintArray rectXArray = static_cast<jintArray>(env->GetObjectField(rkDocEnhanceData, env->GetFieldID(clazz, "rectX", "[I")));
+    jintArray rectYArray = static_cast<jintArray>(env->GetObjectField(rkDocEnhanceData, env->GetFieldID(clazz, "rectY", "[I")));
+    jint* rectXElements = env->GetIntArrayElements(rectXArray, NULL);
+    jint* rectYElements = env->GetIntArrayElements(rectYArray, NULL);
+    int rectX[4];
+    int rectY[4];
+    std::copy(rectXElements, rectXElements + 4, rectX);
+    std::copy(rectYElements, rectYElements + 4, rectY);
+    env->ReleaseIntArrayElements(rectXArray, rectXElements, JNI_ABORT);
+    env->ReleaseIntArrayElements(rectYArray, rectYElements, JNI_ABORT);
+    rkxcam_img_fmt format = static_cast<rkxcam_img_fmt>(env->GetIntField(rkDocEnhanceData, env->GetFieldID(clazz, "format", "I")));
+    rkxcam_clr_spc color = static_cast<rkxcam_clr_spc>(env->GetIntField(rkDocEnhanceData, env->GetFieldID(clazz, "color", "I")));
+
+    //get in AHardwareBuffer
+    jobject inHardwareBufferObj = env->GetObjectField(rkDocEnhanceData, inHardwareBufferField);
+    AHardwareBuffer* inBuffer = AHardwareBuffer_fromHardwareBuffer(env, inHardwareBufferObj);
+    if (inBuffer == nullptr) {
+        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+        return nullptr;
+    }
+    HardwareBufferInfo inInfo = getHardwareBufferInfo(inBuffer);
+    AHardwareBuffer* inRgbBuffer = nullptr;
+    android::sp<android::GraphicBuffer> inRgbGraphicBuffer = nullptr;
+
+    if (format == RKXCAM_IMG_FMT_RGB) {
+        inRgbGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_RGB_888,
+            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+        if (inRgbGraphicBuffer->initCheck() != android::NO_ERROR) {
+            LOGE("Failed to create GraphicBuffer");
+            return nullptr;
+        }
+        inRgbBuffer = AHardwareBuffer_from_GraphicBuffer(inRgbGraphicBuffer.get());
+        if (inRgbBuffer == nullptr) {
+            LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+            return nullptr;
+        }
+        convertRGBA8888ToRGB888(inBuffer, inRgbBuffer);
+        inInfo = getHardwareBufferInfo(inRgbBuffer);
+    }
+
+    //get out AHardwareBuffer
+    android::sp<android::GraphicBuffer> outGraphicBuffer = new android::GraphicBuffer(width, height,
+        format == RKXCAM_IMG_FMT_RGB ? HAL_PIXEL_FORMAT_RGB_888 : HAL_PIXEL_FORMAT_YCrCb_420_SP,
+        GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+    if (outGraphicBuffer->initCheck() != android::NO_ERROR) {
+        LOGE("Failed to create GraphicBuffer");
+        return nullptr;
+    }
+    AHardwareBuffer* outBuffer = AHardwareBuffer_from_GraphicBuffer(outGraphicBuffer.get());
+    if (outBuffer == nullptr) {
+        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+        return nullptr;
+    }
+    HardwareBufferInfo outInfo = getHardwareBufferInfo(outBuffer);
+
+    LOGD("inFd:%d, ouFd:%d,inVirtualAddress: %p, outVirtualAddress:%p", inInfo.fd, outInfo.fd, inInfo.virtualAddress, outInfo.virtualAddress);
+    RkDocEnhanceData docEnhanceData(inInfo.virtualAddress, inInfo.fd, outInfo.virtualAddress, outInfo.fd,
+            frameIndex, width, height, rectX, rectY, format, color);
+    if(!rkCameraAlgoManager->procDE(docEnhanceData)) {
+        LOGE("procDE failed");
+        return nullptr;
+    }
+
+    if (format == RKXCAM_IMG_FMT_RGB) {
+        android::sp<android::GraphicBuffer> outRgbaGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_RGBA_8888,
+            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+        if (outRgbaGraphicBuffer->initCheck() != android::NO_ERROR) {
+            LOGE("Failed to create GraphicBuffer");
+            return nullptr;
+        }
+        AHardwareBuffer* outRgbaBuffer = AHardwareBuffer_from_GraphicBuffer(outRgbaGraphicBuffer.get());
+        if (outRgbaBuffer == nullptr) {
+            LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+            return nullptr;
+        }
+        convertRGB888ToRGBA8888(outBuffer, outRgbaBuffer);
+        return AHardwareBuffer_toHardwareBuffer(env, outRgbaBuffer);
+    }
+
+    return AHardwareBuffer_toHardwareBuffer(env, outBuffer);
+}
+
+
+JNIEXPORT jboolean JNICALL native_destroy_doc_enhance(JNIEnv * env, jobject thiz, long nativeHandle) {
+    LOGD("destroyDocEnhance");
+    RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
+    if(!rkCameraAlgoManager->destroyDocEnhance()) {
+        LOGE("destroyDocEnhance failed");
+        return false;
+    }
+    LOGD("destroyDocEnhance success");
+    return true;
+}
+
 JNIEXPORT jboolean JNICALL native_exit(JNIEnv * env, jobject thiz, long nativeHandle) {
     LOGD("native_exit");
     RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
@@ -908,6 +1122,10 @@ static JNINativeMethod gMethods[] = {
     { "native_init_dmr", "(J)Z", (void*) native_init_dmr },
     { "native_proc_dmr", "(JLcom/android/camera/model/RkDmrData;)Landroid/hardware/HardwareBuffer;", (void*) native_proc_dmr },
     { "native_destroy_dmr", "(J)Z", (void*) native_destroy_dmr },
+    { "native_init_doc_enhance", "(J)Z", (void*) native_init_doc_enhance },
+    { "native_proc_dd", "(JLcom/android/camera/model/RkDocEnhanceData;)Lcom/android/camera/model/RkDdFrameData;", (void*) native_proc_dd },
+    { "native_proc_de", "(JLcom/android/camera/model/RkDocEnhanceData;)Landroid/hardware/HardwareBuffer;", (void*) native_proc_de },
+    { "native_destroy_doc_enhance", "(J)Z", (void*) native_destroy_doc_enhance },
     { "native_exit", "(J)Z", (void*) native_exit }
 };
 

@@ -307,6 +307,13 @@ public class AppUpgrader extends SettingsUpgrader {
             settingsManager.set(SettingsManager.SCOPE_GLOBAL,
                     Keys.KEY_PRO_MODE_ENABLED, proModeEnabled);
         }
+
+        if (defaultPreferences.contains(Keys.KEY_DOC_ENHANCE_ENABLED)) {
+            boolean docEnhanceEnabled = removeBoolean(defaultPreferences,
+                    Keys.KEY_DOC_ENHANCE_ENABLED);
+            settingsManager.set(SettingsManager.SCOPE_GLOBAL,
+                    Keys.KEY_DOC_ENHANCE_ENABLED, docEnhanceEnabled);
+        }
     }
 
     /**

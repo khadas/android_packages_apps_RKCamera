@@ -83,12 +83,14 @@ typedef enum _rkxcam_module
 
     /* AI Modules, need RKNN support */
     RKXCAM_MODULE_AI_MIN  = 100,      /* please DO NOT use this item! */
+    RKXCAM_MODULE_AI_DD   = 104,      /* AI Doc Detection */
+    RKXCAM_MODULE_AI_DE   = 105,      /* AI Doc Enhance */
     RKXCAM_MODULE_AI_DMR  = 107,      /* AI Demoire */
     RKXCAM_MODULE_AI_BFC  = 108,      /* AI face beautify */
     RKXCAM_MODULE_AI_SNR  = 109,      /* AI single-image noise reduction */
-	RKXCAM_MODULE_AI_FCDET= 110,	  /* AI face detect */
-	RKXCAM_MODULE_AI_HDGST= 111,	  /* AI hand gesture */
-    RKXCAM_MODULE_AI_GAZE = 112,	  /* AI gaze estimation */
+	RKXCAM_MODULE_AI_FCDET= 110,      /* AI face detect */
+	RKXCAM_MODULE_AI_HDGST= 111,      /* AI hand gesture */
+    RKXCAM_MODULE_AI_GAZE = 112,      /* AI gaze estimation */
     RKXCAM_MODULE_AI_MAX,             /* please DO NOT use this item! */
 
     /* Mixture Modules, better performance for a specific scene */
@@ -289,6 +291,20 @@ typedef struct _rkxcam_rect
     uint32_t    h;     /* size of height, unit: pixel */
 }rkxcam_rect;
 
+typedef struct _rkxcam_gaze
+{
+    int32_t    x;     /* gaze point coordinate of x, unit: pixel */
+    int32_t    y;     /* gaze point coordinate of y, unit: pixel */
+    bool       vld;   /* gaze valid */
+}rkxcam_gaze;
+
+typedef enum _rkxcam_tablet_mode {
+    RKXCAM_TABLET_000  = 0,
+    RKXCAM_TABLET_090  = 1,
+    RKXCAM_TABLET_180  = 2,
+    RKXCAM_TABLET_270  = 3,
+} rkxcam_tablet_mode;
+
 /* initialization parameters */
 typedef struct _rkxcam_init_params
 {
@@ -379,7 +395,24 @@ typedef struct _rkxcam_dmr_cfg
     uint32_t    aReservedData[1];       // reserved for future use
 } rkxcam_dmr_cfg;
 
-/**/
+// /* bfc picture or video mode */
+// typedef enum _rkxcam_bfc_mode_E {
+//     // Bit flag definitions for the BFC (Beauty Filter Control) modes
+//     // These flags are used to configure the behavior of the beauty filter in the RKXCAM API
+//     // Each mode is represented by a unique bit position to allow for combination of settings
+//     // e.g.
+//     // 1. face + style + picture (RKXCAM_BFC_MODE_FACE+RKXCAM_BFC_MODE_STAYLE+RKXCAM_BFC_MODE_PICTURE)
+//     // 2. face + picture (RKXCAM_BFC_MODE_FACE+RKXCAM_BFC_MODE_PICTURE)
+//     // 3. style + video (RKXCAM_BFC_MODE_STYLE+RKXCAM_BFC_MODE_VIDEO)
+//     // ...
+//     RKXCAM_BFC_MODE_VIDEO        = (0<<0),      // BIT0 - Mode for video capture
+//     RKXCAM_BFC_MODE_PICTURE      = (1<<0),      // BIT0 - Mode for picture capture
+//     RKXCAM_BFC_MODE_FACE         = (1<<1),      // BIT1 - Mode to enhance face features
+//     RKXCAM_BFC_MODE_STYLE        = (1<<2)       // BIT2 - Mode to apply style effects
+
+// } rkxcam_bfc_mode;
+
+/* bfc picture or video mode */
 typedef enum _rkxcam_bfc_mode_E {
     RKXCAM_BFC_MODE_FACE_VIDEO   = 0,
     RKXCAM_BFC_MODE_FACE_PICTURE = 1,
@@ -387,6 +420,12 @@ typedef enum _rkxcam_bfc_mode_E {
     RKXCAM_BFC_MODE_FACE_VIDEO_STYLE_FILTER   = 3,
     RKXCAM_BFC_MODE_FACE_PICTURE_STYLE_FILTER = 4
 } rkxcam_bfc_mode;
+
+typedef enum _rkxcam_gaze_mode_E {
+    RKXCAM_GAZE_MODE_PREPARE_CALIBRATION   = 0,
+    RKXCAM_GAZE_MODE_PROCESS_CALIBRATION   = 1,
+    RKXCAM_GAZE_MODE_PROCESS_GAZE_ESTIMATION = 2
+} rkxcam_gaze_mode;
 
 typedef enum _rkxcam_bfc_style_E {
     RKXCAM_BFC_STYLE_USERDEFINED = 0,
@@ -446,11 +485,42 @@ typedef struct _rkxcam_bfc_cfg
 /* AI gaze configuration */
 typedef struct _rkxcam_gaze_cfg
 {
-    uint32_t                bEnableGaze;                 // [0, (1)]
-    float                   CamerMat[9];                 // camera matrix
-    float                   DistCoeffs[5];               // distortion matrix
+    uint32_t                bEnableGaze;                 // [i] [0, (1)]
+    float                   CameraMat[9];                // [i] camera matrix
+    float                   DistCoeffs[5];               // [i] distortion matrix
+    float       			ScreenRot[9];       		 // [i] screen rotation matrix
+    float       			ScreenTrs[3];       		 // [i] screen translation matrix
+    int32_t                 ScreenRes[2];                // [i] screen resolution wxh(pix)
+    float                   ScreenSize[2];               // [i] screen size wxh(mm)
+    rkxcam_tablet_mode      TabletMode;                  // [i] tablet direction
+    rkxcam_gaze             cGaze;                       // [i] gaze point of calib mode by manual
+    rkxcam_gaze_mode        eMode;                       // [i] gaze mode, prepare calibration, process calibration, process gaze estimation
+    rkxcam_gaze             aGaze;                       // [o] gaze type point on screen
+    uint32_t                bCalibFlag;                  // [o] calibration flag, 0: not calibrated, 1: calibrated
     uint32_t                aReservedData[1];            // reserved for future use
 } rkxcam_gaze_cfg;
+
+/* AI DocEnhance configuration */
+typedef struct _rkxcam_de_cfg
+{
+    uint32_t    bEnableDE;              // [0, (1)]
+    int32_t     aRectPointsX[4];        // LeftTop, RightTop, LeftBottom, RightBottom
+    int32_t     aRectPointsY[4];        // LeftTop, RightTop, LeftBottom, RightBottom
+
+    uint32_t    aReservedData[1];       // reserved for future use
+} rkxcam_de_cfg;
+
+/* AI DocDetection configuration */
+typedef struct _rkxcam_dd_cfg
+{
+    uint32_t    bEnableDD;              // [i] range: [0, (1)]
+    uint32_t    bDrawLines;             // [i] draw boundary lines, ONLY valid when RGB formats input
+    int32_t     aRectPointsX[4];        // [o] LeftTop, RightTop, LeftBottom, RightBottom
+    int32_t     aRectPointsY[4];        // [o] LeftTop, RightTop, LeftBottom, RightBottom
+    uint32_t    bResultOK;              // [o] detection result is valid or not
+
+    uint32_t    aReservedData[1];       // reserved for future use
+} rkxcam_dd_cfg;
 
 /* AI single-image noise reduction */
 typedef struct _rkxcam_snr_cfg

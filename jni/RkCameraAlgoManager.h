@@ -157,6 +157,75 @@ class RkDmrData {
         }
 };
 
+class RkDocEnhanceData {
+    public:
+        void* inVirtualAddress;
+        int inFd;
+        void* outVirtualAddress;
+        int outFd;
+        int frameIndex;
+        int width;
+        int height;
+        int rectX[4];
+        int rectY[4];
+        rkxcam_img_fmt format;
+        rkxcam_clr_spc color;
+
+        RkDocEnhanceData(void* inVirtualAddress = nullptr, int inFd = 0,
+            void* outVirtualAddress = nullptr, int outFd = 0,
+            int frameIndex = 0, int width = 0, int height = 0,
+            rkxcam_img_fmt format = RKXCAM_IMG_FMT_NV12,
+            rkxcam_clr_spc color = RKXCAM_CLR_SPC_YUV_709_FULL)
+        : inVirtualAddress(inVirtualAddress), inFd(inFd),
+                outVirtualAddress(outVirtualAddress), outFd(outFd),
+                frameIndex(frameIndex), width(width), height(height),
+                format(format), color(color) {}
+
+        RkDocEnhanceData(void* inVirtualAddress = nullptr, int inFd = 0,
+                void* outVirtualAddress = nullptr, int outFd = 0,
+                int frameIndex = 0, int width = 0, int height = 0,
+                const int* inRectX  = nullptr, const int* inRectY = nullptr,
+                rkxcam_img_fmt format = RKXCAM_IMG_FMT_NV12,
+                rkxcam_clr_spc color = RKXCAM_CLR_SPC_YUV_709_FULL)
+            : inVirtualAddress(inVirtualAddress), inFd(inFd),
+                    outVirtualAddress(outVirtualAddress), outFd(outFd),
+                    frameIndex(frameIndex), width(width), height(height),
+                    format(format), color(color) {
+                const int defaultRect[4] = {0, 0, 0, 0};
+                const int* srcX = inRectX ? inRectX : defaultRect;
+                const int* srcY = inRectY ? inRectY : defaultRect;
+                std::copy(srcX, srcX + 4, rectX);
+                std::copy(srcY, srcY + 4, rectY);
+            }
+
+        std::string toString() const {
+            std::ostringstream oss;
+            oss << "RkDocEnhanceData {\n"
+                << "  inVirtualAddress: " << inVirtualAddress << ",\n"
+                << "  inFd: " << inFd << ",\n"
+                << "  outVirtualAddress: " << outVirtualAddress << ",\n"
+                << "  outFd: " << outFd << ",\n"
+                << "  frameIndex: " << frameIndex << ",\n"
+                << "  width: " << width << ",\n"
+                << "  height: " << height << ",\n"
+                << "  rectX: [" << rectX[0] << ", " << rectX[1] << ", " << rectX[2] << ", " << rectX[3] << "],\n"
+                << "  rectY: [" << rectY[0] << ", " << rectY[1] << ", " << rectY[2] << ", " << rectY[3] << "],\n"
+                << "  format: " << format << ",\n"
+                << "  color: " << color << ",\n"
+                << "}";
+            return oss.str();
+        }
+};
+
+typedef struct {
+    int frameIndex;
+    bool isDetected;
+    int width;
+    int height;
+    int rectX[4];
+    int rectY[4];
+} RkDdFrameData;
+
 class RkCameraAlgoManager {
     public:
         RkCameraAlgoManager(const char* modelsPath);
@@ -167,6 +236,10 @@ class RkCameraAlgoManager {
         bool initDmr();
         bool procDmr(RkDmrData rkDmrData);
         bool destroyDmr();
+        bool initDocEnhance();
+        RkDdFrameData procDD(RkDocEnhanceData rkDocEnhanceData);
+        bool procDE(RkDocEnhanceData rkDocEnhanceData);
+        bool destroyDocEnhance();
         void saveNV12ToFile(void* outAddress, int width, int height, const std::string& filePath);
         void saveRGBToFile(void* outAddress, int width, int height, const std::string& filePath);
         void convertNV12ToNV21(void* outVirtualAddress, int width, int height);
@@ -175,8 +248,12 @@ class RkCameraAlgoManager {
         rkxcam_context mContextBfcPreview = 0;
         rkxcam_context mContextBfcPicture = 0;
         rkxcam_context mContextDmr = 0;
+        rkxcam_context mContextDD = 0;
+        rkxcam_context mContextDE = 0;
         int nBfcPreviewProcIdx = 0;
         int nBfcPictureProcIdx = 0;
         int nDmrProcIdx = 0;
+        int nDDProcIdx = 0;
+        int nDEProcIdx = 0;
         void exit();
 };

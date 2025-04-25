@@ -51,7 +51,9 @@ import com.android.camera.data.FilmstripItemData;
 import com.android.camera.debug.Log;
 import com.android.camera.exif.ExifInterface;
 import com.android.camera.jni.RkCameraAlgoManager;
+import com.android.camera.model.RkDdFrameData;
 import com.android.camera.model.RkDmrData;
+import com.android.camera.model.RkDocEnhanceData;
 import com.android.camera.model.RkFaceData;
 import com.android.camera.settings.Keys;
 import com.android.camera.settings.SettingsManager;
@@ -67,6 +69,7 @@ import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.UUID;
 import java.text.SimpleDateFormat;
@@ -255,7 +258,9 @@ public class Storage {
             boolean dmrEnabled = mSettingsManager == null ?
                     false : mSettingsManager.getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_DMR_TAKE_PICTURE);
-
+            boolean docEnhanceEnabled = mSettingsManager == null ?
+                    false : mSettingsManager.getBoolean(
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_DOC_ENHANCE_ENABLED);
             if (watermarkEnable || isHumanBgBlurEnable || portraitEnabled ){
                 BitmapFactory.Options options = new BitmapFactory.Options();
                 options.inPreferredConfig = Bitmap.Config.HARDWARE;
@@ -268,6 +273,9 @@ public class Storage {
                     }
                     if (dmrEnabled) {
                         copy = addDmr(copy, width, height);
+                    }
+                    if (docEnhanceEnabled) {
+                        copy = addDocEnhance(copy, width, height);
                     }
                 }
                 if (isHumanBgBlurEnable){
@@ -469,6 +477,70 @@ public class Storage {
             return copy;
         } else {
             Log.e(TAG, "native_init_dmr failed");
+        }
+        return bitmap;
+    }
+
+    private Bitmap addDocEnhance(Bitmap bitmap, int width, int height) {
+        Log.d(TAG, "addDocEnhance");
+        long usageFlags = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE | HardwareBuffer.USAGE_CPU_WRITE_RARELY;
+        ImageReader inReader = ImageReader.newInstance(width, height,
+                PixelFormat.RGBA_8888, 1, usageFlags);
+        Surface surface = inReader.getSurface();
+        Canvas canvas = surface.lockCanvas(null);
+        canvas.drawBitmap(bitmap, 0, 0, null);
+        surface.unlockCanvasAndPost(canvas);
+        Image image = inReader.acquireLatestImage();
+        HardwareBuffer inHardwareBuffer = image.getHardwareBuffer();
+        image.close();
+        inReader.close();
+        surface.release();
+        HardwareBuffer outHardwareBuffer = inHardwareBuffer;
+        if (CaptureModule.mDocEnhanceInitDone) {
+            boolean isDetected = false;
+            Deque<RkDdFrameData> deque = CaptureModule.mRkDdFrameDataDeque;
+            int[] rectX = new int[4];
+            int[] rectY = new int[4];
+            if (deque != null && !deque.isEmpty()) {
+                Log.d(TAG, "size:" + deque.size());
+                for (RkDdFrameData rkDdFrameData : deque) {
+                    if (rkDdFrameData.isDetected()) {
+                        Log.d(TAG, "isDetected");
+                        isDetected  = true;
+                        int[] sourceX = rkDdFrameData.getRectX();
+                        int[] sourceY = rkDdFrameData.getRectY();
+                        System.arraycopy(sourceX, 0, rectX, 0, sourceX.length);
+                        System.arraycopy(sourceY, 0, rectY, 0, sourceY.length);
+                        for (int i = 0; i < 4; i++) {
+                            rectX[i] = rectX[i] * inHardwareBuffer.getWidth() / rkDdFrameData.getWidth();
+                            rectY[i] = rectY[i] * inHardwareBuffer.getHeight() / rkDdFrameData.getHeight();
+                        }
+                        break;
+                    }
+                }
+            }
+            if (!isDetected) {
+                return bitmap;
+            }
+            RkDocEnhanceData rkDocEnhanceData = new RkDocEnhanceData(inHardwareBuffer,
+                    0, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
+                    RkDocEnhanceData.RKXCAM_IMG_FMT_RGB, RkDocEnhanceData.RKXCAM_CLR_SPC_RGB_FULL,
+                    rectX, rectY);
+            //Log.d(TAG, "procDE start");
+            try {
+                CompletableFuture<HardwareBuffer> futureBfc = CaptureModule.mRkCameraAlgoManager.procDE(rkDocEnhanceData);
+                outHardwareBuffer = futureBfc.get();
+            } catch (InterruptedException | ExecutionException e) {
+                e.printStackTrace();
+            }
+            //Log.d(TAG, "procDE done");
+            Bitmap warp = Bitmap.wrapHardwareBuffer(outHardwareBuffer, null);
+            Bitmap copy =  warp.copy(Bitmap.Config.ARGB_8888, true);
+            inHardwareBuffer.close();
+            outHardwareBuffer.close();
+            return copy;
+        } else {
+            Log.e(TAG, "native_init_docEnhance failed");
         }
         return bitmap;
     }

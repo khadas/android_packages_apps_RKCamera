@@ -24,11 +24,15 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Point;
 import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
+import android.graphics.Typeface;
 import android.media.Image;
 import android.view.TextureView;
 import android.hardware.camera2.CameraCharacteristics;
@@ -74,6 +78,8 @@ import com.android.camera.hardware.HeadingSensor;
 import com.android.camera.jni.RkCameraAlgoManager;
 import com.android.camera.model.RkFaceData;
 import com.android.camera.model.RkHandData;
+import com.android.camera.model.RkDocEnhanceData;
+import com.android.camera.model.RkDdFrameData;
 import com.android.camera.module.ModuleController;
 import com.android.camera.one.OneCamera;
 import com.android.camera.one.OneCamera.AutoFocusState;
@@ -116,9 +122,11 @@ import com.android.ex.camera2.portability.CameraAgent.CameraProxy;
 import com.google.common.logging.eventprotos;
 
 import java.io.File;
+import java.util.ArrayDeque;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import java.util.Deque;
 import android.hardware.Camera.CameraInfo;
 import android.provider.MediaStore;
 
@@ -405,6 +413,7 @@ public class CaptureModule extends CameraModule implements
     private OverSurfaceView mOverSurfaceView;
     public static boolean mBfcInitDone = false;
     public static boolean mDmrInitDone = false;
+    public static boolean mDocEnhanceInitDone = false;
     private boolean mPortraitEnabled = false;
     private boolean mBfcEnabled = false;
     private boolean mFaceDetEnabled = false;
@@ -414,6 +423,7 @@ public class CaptureModule extends CameraModule implements
     private boolean mHandGstInitDone = false;
     private boolean mShutterDone = true;
     private boolean mDmrEnabled = false;
+    private boolean mDocEnhanceEnabled = false;
     private int mFaceSmooth;
     private int mFaceWhitening;
     private int mFaceSlim;
@@ -426,6 +436,7 @@ public class CaptureModule extends CameraModule implements
     public static final int MSG_UPDATE_OVERLAY_PREVIEW = 0;
     public static RkCameraAlgoManager mRkCameraAlgoManager;
     public static long mRkCameraAlgoNativeHandle = 0;
+    public static Deque<RkDdFrameData> mRkDdFrameDataDeque = new ArrayDeque<>(5);
     private long mBfcContext = 0;
     private int bfcNum = 0;
     private Bitmap mOverlayBitmap;
@@ -434,12 +445,33 @@ public class CaptureModule extends CameraModule implements
     private boolean mHumanBgBlurEnabled = false;
     private FaceDetector mFaceDetector;
     private PreviewHumanBlur mPreviewHumanBlur;
+    private Paint mPaint = null;
+    private PorterDuffXfermode mPorterDuffXfermodeClear;
+    private PorterDuffXfermode mPorterDuffXfermodeSRC;
+
     private Handler mPreviewOverlayHandler = new Handler() {
         @Override
         public void handleMessage(Message msg) {
             switch (msg.what) {
                 case MSG_UPDATE_OVERLAY_PREVIEW: {
                     HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
+                    int frameIndex = msg.arg1;
+                    RkDdFrameData rkDdFrameData = new RkDdFrameData(
+                            frameIndex, 0, 0, false, new int[]{0, 0, 0, 0}, new int[]{0, 0, 0, 0});
+                    if (mPaint == null) {
+                        mPaint = new Paint();
+                        mPaint.setColor(Color.YELLOW);
+                        mPaint.setStrokeJoin(Paint.Join.ROUND);
+                        mPaint.setStrokeCap(Paint.Cap.ROUND);
+                        mPaint.setStrokeWidth(10);
+                        mPaint.setStyle(Paint.Style.STROKE);
+                        mPaint.setTextAlign(Paint.Align.LEFT);
+                        mPaint.setTextSize(10);
+                        mPaint.setTypeface(Typeface.SANS_SERIF);
+                        mPaint.setFakeBoldText(false);
+                        mPorterDuffXfermodeClear = new PorterDuffXfermode(PorterDuff.Mode.CLEAR);
+                        mPorterDuffXfermodeSRC = new PorterDuffXfermode(PorterDuff.Mode.SRC);
+                    }
                     mOutHardwareBuffer = inHardwareBuffer;
                     getPortraitParameters();
                     mHumanBgBlurEnabled = mSettingsManager.getBoolean(
@@ -466,6 +498,11 @@ public class CaptureModule extends CameraModule implements
                             if (!mDmrInitDone && mDmrEnabled) {
                                 mRkCameraAlgoManager.initDmr(result -> {
                                     mDmrInitDone = result;
+                                });
+                            }
+                            if (!mDocEnhanceInitDone && mDocEnhanceEnabled) {
+                                mRkCameraAlgoManager.initDocEnhance(result -> {
+                                    mDocEnhanceInitDone = result;
                                 });
                             }
                             if (mBfcInitDone && mBfcEnabled) {
@@ -500,6 +537,20 @@ public class CaptureModule extends CameraModule implements
                                    //mLastFrameCount = mFrameCount;
                                    /* is do picture now */
                                    mShutterDone = false;
+                                }
+                            } else if (mDocEnhanceInitDone && mDocEnhanceEnabled && frameIndex % 5 == 0) {
+                                RkDocEnhanceData rkDocEnhanceData = new RkDocEnhanceData(inHardwareBuffer,
+                                        frameIndex, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
+                                        RkDocEnhanceData.RKXCAM_IMG_FMT_NV12, RkDocEnhanceData.RKXCAM_CLR_SPC_YUV_709_FULL);
+                                try {
+                                    //Log.d(TAG, "procDD start");
+                                    CompletableFuture<RkDdFrameData> futureDD = mRkCameraAlgoManager.procDD(rkDocEnhanceData);
+                                    //Log.d(TAG, "procDD done");
+                                    rkDdFrameData = futureDD.get();
+                                    addRkDdFrameData(rkDdFrameData);
+                                } catch (InterruptedException | ExecutionException e) {
+                                    e.printStackTrace();
+                                    Log.e(TAG, "procDD failed");
                                 }
                             }
                             mOverlayBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
@@ -536,6 +587,21 @@ public class CaptureModule extends CameraModule implements
                                     RectF previewRect = mAppController.getCameraAppUI().getPreviewRect();
                                     matrix.postTranslate(previewRect.left, translateY);
                                     canvas.drawBitmap(mOverlayBitmap, matrix, null);
+                                    if (rkDdFrameData.isDetected()) {
+                                        mPaint.setXfermode(mPorterDuffXfermodeSRC);
+                                        Path path = new Path();
+                                        // 定义梯形的四个顶点
+                                        path.moveTo(rkDdFrameData.getRectX()[0], rkDdFrameData.getRectY()[0]);
+                                        path.lineTo(rkDdFrameData.getRectX()[1], rkDdFrameData.getRectY()[1]);
+                                        path.lineTo(rkDdFrameData.getRectX()[3], rkDdFrameData.getRectY()[3]);
+                                        path.lineTo(rkDdFrameData.getRectX()[2], rkDdFrameData.getRectY()[2]);
+                                        path.close();
+                                        Path transformedPath = new Path();
+                                        path.transform(matrix, transformedPath);
+                                        Log.d(TAG, "drawPath");
+                                        canvas.drawPath(transformedPath, mPaint);
+                                        path.close();
+                                    }
                                     mSurfaceHolder.unlockCanvasAndPost(canvas);
                                 }
                             }
@@ -602,6 +668,13 @@ public class CaptureModule extends CameraModule implements
         }
     };
 
+    private void addRkDdFrameData(RkDdFrameData data) {
+        if (mRkDdFrameDataDeque.size() == 5) {
+            mRkDdFrameDataDeque.removeLast();
+        }
+        mRkDdFrameDataDeque.addFirst(data);
+    }
+
     public void getPortraitParameters() {
         mPortraitEnabled = mSettingsManager.getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
@@ -629,9 +702,11 @@ public class CaptureModule extends CameraModule implements
             SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_STYLE_MODE);
         mDmrEnabled = mSettingsManager.getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_DMR_TAKE_PICTURE);
+        mDocEnhanceEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_DOC_ENHANCE_ENABLED);
         String messageButton =
-                String.format("mPortraitEnabled:%b,mBfcEnabled:%b,mFaceDetEnabled:%b,mFaceFocusEnabled:%b,mHandGstEnabled:%b,mStyleMode:%d,mDmrEnabled:%b",
-                mPortraitEnabled, mBfcEnabled, mFaceDetEnabled, mFaceFocusEnabled, mHandGstEnabled, mStyleMode, mDmrEnabled);
+                String.format("mPortraitEnabled:%b,mBfcEnabled:%b,mFaceDetEnabled:%b,mFaceFocusEnabled:%b,mHandGstEnabled:%b,mStyleMode:%d,mDmrEnabled:%b,mDocEnhanceEnabled:%b",
+                mPortraitEnabled, mBfcEnabled, mFaceDetEnabled, mFaceFocusEnabled, mHandGstEnabled, mStyleMode, mDmrEnabled, mDocEnhanceEnabled);
         if (mFrameCount <= 1) {
             Log.d(TAG, messageButton);
         }
@@ -1294,6 +1369,7 @@ public class CaptureModule extends CameraModule implements
         mRkCameraAlgoManager.native_destroy_faceDetect();
         mRkCameraAlgoManager.native_destroy_handGesture();
         mRkCameraAlgoManager.destroyDmr(result -> {});
+        mRkCameraAlgoManager.destroyDocEnhance(result -> {});
         mRkCameraAlgoManager.exit(result -> {});
     }
 
