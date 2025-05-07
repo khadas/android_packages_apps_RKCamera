@@ -1568,12 +1568,12 @@ public class CameraActivity extends QuickActivity
         mMainHandler.post(new Runnable() {
             @Override
             public void run() {
-                File modelsFile = mAppContext.getFilesDir();
+                File modelsFile = new File(mAppContext.getFilesDir(), "models");
                 boolean success = AssetUtil.copyAssetFolder(mAppContext, "models", modelsFile);
                 if (success) {
                     Log.d(TAG, "models copy success, models path:" + modelsFile.getPath());
                 } else {
-                    Log.d(TAG, "models copy failed.");
+                    Log.d(TAG, "models copy failed or no need to copy.");
                 }
             }
         });

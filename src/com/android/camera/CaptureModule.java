@@ -457,11 +457,11 @@ public class CaptureModule extends CameraModule implements
                             }
                             if (!mFaceDetInitDone && (mFaceDetEnabled || mFaceFocusEnabled)) {
                                 mFaceDetInitDone = mRkCameraAlgoManager.native_init_faceDetect(
-                                        mContext.getFilesDir().getPath(), inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                                        mContext.getFilesDir().getPath() + "/models", inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
                             }
                             if (!mHandGstInitDone && mHandGstEnabled) {
                                 mHandGstInitDone = mRkCameraAlgoManager.native_init_handGesture(
-                                        mContext.getFilesDir().getPath(), inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                                        mContext.getFilesDir().getPath() + "/models", inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
                             }
                             if (!mDmrInitDone && mDmrEnabled) {
                                 mRkCameraAlgoManager.initDmr(result -> {
@@ -854,7 +854,7 @@ public class CaptureModule extends CameraModule implements
 
         //mMediaActionSound.load(MediaActionSound.SHUTTER_CLICK);
         mRkCameraAlgoManager = new RkCameraAlgoManager();
-        mRkCameraAlgoManager.init(mContext.getFilesDir().getPath(), nativeHandle -> {
+        mRkCameraAlgoManager.init(mContext.getFilesDir().getPath() + "/models", nativeHandle -> {
             mRkCameraAlgoNativeHandle = nativeHandle;
         });
         mPortraitEnabled = mSettingsManager.getBoolean(
