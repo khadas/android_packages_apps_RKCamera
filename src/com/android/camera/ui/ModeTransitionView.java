@@ -571,7 +571,7 @@ public class ModeTransitionView extends View {
      */
     public void setupModeCover(Bitmap screenShot) {
         mBackgroundBitmap = screenShot;
-        setVisibility(VISIBLE);
+        post(() -> setVisibility(VISIBLE));
         mAnimationType = SHOW_STATIC_IMAGE;
     }
 
@@ -581,7 +581,7 @@ public class ModeTransitionView extends View {
     // TODO: Refactor this and define how cover should be hidden during cover setup
     public void hideImageCover() {
         mBackgroundBitmap = null;
-        setVisibility(GONE);
+        post(() -> setVisibility(GONE));
         mAnimationType = IDLE;
     }
 

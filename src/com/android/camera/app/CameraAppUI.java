@@ -1075,6 +1075,8 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         blur.setInput(in);
         blur.forEach(out);
         out.copyTo(result);
+        in.destroy();
+        out.destroy();
         rs.destroy();
         return result;
     }

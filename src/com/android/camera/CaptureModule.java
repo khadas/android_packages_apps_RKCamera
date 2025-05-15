@@ -2296,7 +2296,7 @@ public class CaptureModule extends CameraModule implements
         mAppController.getCameraAppUI().setNewWheelViewEnabled(false);
         cancelCountDown();
         //mAppController.freezeScreenUntilPreviewReady();
-        mAppController.setVisibleModeTransitionView();
+        //mAppController.setVisibleModeTransitionView();
         CompletableFuture<Void> future_freezeBlurScreenUntilPreviewReady = CompletableFuture.runAsync(new Runnable() {
             @Override
             public void run() {
