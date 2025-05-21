@@ -57,7 +57,7 @@
     <color name="refocus_mode_color">#0f9d58</color>
     <color name="photosphere_mode_color">#ab47bc</color>
     <color name="panorama_mode_color">#ff9e00</color>
-    <color name="main_color_global">#00acc1</color>
+    <color name="main_color_global">#000000</color>
 
     <color name="bottombar_pressed">#262626</color>
     <color name="mode_options_background">#4C000000</color>

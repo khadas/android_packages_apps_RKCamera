@@ -91,6 +91,7 @@ typedef enum _rkxcam_module
 	RKXCAM_MODULE_AI_FCDET= 110,      /* AI face detect */
 	RKXCAM_MODULE_AI_HDGST= 111,      /* AI hand gesture */
     RKXCAM_MODULE_AI_GAZE = 112,      /* AI gaze estimation */
+    RKXCAM_MODULE_AI_SMLD = 113,      /* AI smile detection */
     RKXCAM_MODULE_AI_MAX,             /* please DO NOT use this item! */
 
     /* Mixture Modules, better performance for a specific scene */
@@ -395,24 +396,7 @@ typedef struct _rkxcam_dmr_cfg
     uint32_t    aReservedData[1];       // reserved for future use
 } rkxcam_dmr_cfg;
 
-// /* bfc picture or video mode */
-// typedef enum _rkxcam_bfc_mode_E {
-//     // Bit flag definitions for the BFC (Beauty Filter Control) modes
-//     // These flags are used to configure the behavior of the beauty filter in the RKXCAM API
-//     // Each mode is represented by a unique bit position to allow for combination of settings
-//     // e.g.
-//     // 1. face + style + picture (RKXCAM_BFC_MODE_FACE+RKXCAM_BFC_MODE_STAYLE+RKXCAM_BFC_MODE_PICTURE)
-//     // 2. face + picture (RKXCAM_BFC_MODE_FACE+RKXCAM_BFC_MODE_PICTURE)
-//     // 3. style + video (RKXCAM_BFC_MODE_STYLE+RKXCAM_BFC_MODE_VIDEO)
-//     // ...
-//     RKXCAM_BFC_MODE_VIDEO        = (0<<0),      // BIT0 - Mode for video capture
-//     RKXCAM_BFC_MODE_PICTURE      = (1<<0),      // BIT0 - Mode for picture capture
-//     RKXCAM_BFC_MODE_FACE         = (1<<1),      // BIT1 - Mode to enhance face features
-//     RKXCAM_BFC_MODE_STYLE        = (1<<2)       // BIT2 - Mode to apply style effects
-
-// } rkxcam_bfc_mode;
-
-/* bfc picture or video mode */
+/**/
 typedef enum _rkxcam_bfc_mode_E {
     RKXCAM_BFC_MODE_FACE_VIDEO   = 0,
     RKXCAM_BFC_MODE_FACE_PICTURE = 1,
@@ -547,6 +531,20 @@ typedef struct _rkxcam_fcdet_cfg
     rkxcam_rect aFaceRect[RKXCAM_FCDET_MAX_FACE_NUM];          // [o] face rectangles, rkxcam_rect
     uint32_t    aReservedData[1];       // reserved for future use
 } rkxcam_fcdet_cfg;
+
+/* AI smile detect */
+typedef struct _rkxcam_smld_cfg
+{
+    uint32_t    bEnableSMLD;            // [i] [0, (1)]
+
+    uint32_t    bDrawLines;             // [i] [(0), 1] draw boundary lines
+    uint32_t    nLineThickness;         // [i] [1, 16] line thickness
+    uint32_t    nLineColor;             // [i] [0, 0xFFFFFF] line r-g-b color, 0xFFFFFF means white
+
+    uint32_t    nIsSmile;               // [o] [0, 1] 1:smile
+    uint32_t    aReservedData[1];       // reserved for future use
+} rkxcam_smld_cfg;
+
 
 /* AI hand gesture detect */
 #define RKXCAM_HDGST_MAX_HAND_NUM              32   // max hands supported.

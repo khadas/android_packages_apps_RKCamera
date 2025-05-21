@@ -15,6 +15,7 @@
  */
 
 #include "RkCameraAlgoManager.h"
+#include <cutils/properties.h>
 
 using namespace android;
 
@@ -552,6 +553,139 @@ bool RkCameraAlgoManager::destroyDocEnhance() {
         return false;
     }
     LOGD("destroyDocEnhance success");
+    return true;
+}
+
+bool RkCameraAlgoManager::initSmileDet() {
+    LOGD("@%s", __FUNCTION__);
+    int ret = -1;
+    ret = rkxcam_set_cache_path(mContextSmld, mModelsPath, 2);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_set_cache_path() Face %d, Please check the API parameters!\n", ret);
+        return false;
+    }
+
+    int order = 0;
+    rkxcam_init_params initSmldParams;
+    initSmldParams.nInitFlag = RKXCAM_FLAG_DEFAULT;
+    initSmldParams.nExtenFlag = 0;
+    initSmldParams.aModPipeOrder[order] = RKXCAM_MODULE_AI_SMLD;
+    initSmldParams.nModNumInPipe = 1;
+    LOGD("rkxcam_init SmileDet");
+    ret = rkxcam_init(&mContextSmld, &initSmldParams);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_init() SmileDet %d, Please check the API parameters!\n", ret);
+        return false;
+    }
+
+    mConfigSmld = (rkxcam_smld_cfg *)rkxcam_get_default_cfg(mContextSmld, 0, RKXCAM_MODULE_AI_SMLD);
+    mConfigSmld->bEnableSMLD = 1;
+    rkxcam_set_default_cfg(mConfigSmld, RKXCAM_MODULE_AI_SMLD);
+    mConfigSmld->bDrawLines     = 1;
+    mConfigSmld->nLineThickness = 4;
+    mConfigSmld->nLineColor     = 0x0000FF;
+
+    LOGD("rkxcam_init SmileDet success");
+    return true;
+}
+
+RkSmldFrameData RkCameraAlgoManager::procSmileDet(RkSmileDetData rkSmileDetData) {
+
+    bool  debug_en = property_get_bool("persist.sys.rkxcamjni.debug", false);
+    if (debug_en)
+        LOGD("%s", rkSmileDetData.toString().c_str());
+    int ret = -1;
+    rkxcam_proc_params procSmldParams;
+
+    rkxcam_imgbuf_info &srcBufInfo = procSmldParams.stSrcImgInfos[0];
+    rkxcam_imgbuf_info &dstBufInfo = procSmldParams.stDstImgInfos[0];
+
+    srcBufInfo.nColorSpace = rkSmileDetData.color;
+    srcBufInfo.nPixFmt = rkSmileDetData.format;
+    srcBufInfo.nPixWid = rkSmileDetData.width;
+    srcBufInfo.nPixHgt = rkSmileDetData.height;
+    srcBufInfo.nEleDepth = 8;
+    srcBufInfo.nAlignment = 1;
+    srcBufInfo.nPlaneNum = 2;
+    srcBufInfo.aWidStrides[0] = rkSmileDetData.width;
+    srcBufInfo.aWidStrides[1] = rkSmileDetData.width / 2;
+    srcBufInfo.aHgtStrides[0] = rkSmileDetData.height;
+    srcBufInfo.aHgtStrides[1] = rkSmileDetData.height / 2;
+    srcBufInfo.nFdValue = rkSmileDetData.inFd;
+    srcBufInfo.nFdIndex++;
+    srcBufInfo.nBufferSize = rkSmileDetData.width * rkSmileDetData.height * 3 / 2;
+    srcBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkSmileDetData.inVirtualAddress);
+    srcBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(rkSmileDetData.inVirtualAddress) +
+        rkSmileDetData.width * rkSmileDetData.height;
+    if (rkSmileDetData.format == RKXCAM_IMG_FMT_RGB) {
+        srcBufInfo.nPlaneNum = 1;
+        srcBufInfo.aPlaneElems[0] = 3;
+        srcBufInfo.aWidStrides[0] = rkSmileDetData.width * 3;
+        srcBufInfo.aHgtStrides[0] = rkSmileDetData.height;
+        srcBufInfo.nBufferSize = rkSmileDetData.width * rkSmileDetData.height * 3;
+        srcBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkSmileDetData.inVirtualAddress);
+        srcBufInfo.aPlaneAddrs[1] = 0x0;
+    }
+    rkxcam_query(NULL, RKXCAM_QUERY_IMG_BUF_INFO, sizeof(rkxcam_imgbuf_info), &srcBufInfo);
+    memcpy(&dstBufInfo, &srcBufInfo, sizeof(rkxcam_imgbuf_info));
+
+    dstBufInfo.nFdValue = rkSmileDetData.outFd;
+    dstBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkSmileDetData.outVirtualAddress);
+    dstBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(rkSmileDetData.outVirtualAddress) +
+            rkSmileDetData.width * rkSmileDetData.height;
+
+    procSmldParams.nSrcImgNum = 1;
+    procSmldParams.nDstImgNum = 1;
+    procSmldParams.nProcIdx = nSmldProcIdx;
+    nSmldProcIdx++;
+
+    procSmldParams.bEnablePropControl = 0;
+    procSmldParams.bEnableSliderControl = 0;
+
+    RkSmldFrameData smldFrameData;
+    smldFrameData.frameIndex = rkSmileDetData.frameIndex;
+    smldFrameData.width = rkSmileDetData.width;
+    smldFrameData.height = rkSmileDetData.height;
+    if (rkSmileDetData.format == RKXCAM_IMG_FMT_NV12) {
+        /*std::string inFilePath = mModelsPath + std::to_string(nDDProcIdx - 1) + "_in_dd_nv12.yuv";
+        saveNV12ToFile(rkSmileDetData.inVirtualAddress, rkSmileDetData.width, rkSmileDetData.height, inFilePath);*/
+        ret = rkxcam_proc(mContextSmld, &procSmldParams);
+        if (debug_en)
+            LOGD("rkxcam_proc FMT_NV12 mContextSmld ret:%d", ret);
+        if (ret != 0) {
+            LOGE("Failed to call rkxcam_proc() smld %d, Please check the API parameters!\n", ret);
+            return RkSmldFrameData{};
+        }
+        /*std::string faceFilePath = mModelsPath + std::to_string(nDDProcIdx - 1) + "_out_dd_nv12.yuv";
+        saveNV12ToFile(rkSmileDetData.outVirtualAddress, rkSmileDetData.width, rkSmileDetData.height, faceFilePath);*/
+        convertNV12ToNV21(rkSmileDetData.outVirtualAddress, rkSmileDetData.width, rkSmileDetData.height);
+    } else if (rkSmileDetData.format == RKXCAM_IMG_FMT_RGB) {
+        /*std::string inFilePath = mModelsPath + std::to_string(nDDProcIdx - 1) + "_in_dd.rgb";
+        saveRGBToFile(rkSmileDetData.inVirtualAddress, rkSmileDetData.width, rkSmileDetData.height, inFilePath);*/
+        ret = rkxcam_proc(mContextSmld, &procSmldParams);
+        LOGD("rkxcam_proc FMT_RGB mContextSmld ret:%d", ret);
+        if (ret != 0) {
+            LOGE("Failed to call rkxcam_proc() smld %d, Please check the API parameters!\n", ret);
+            return RkSmldFrameData{};
+        }
+        /*std::string outFilePath = mModelsPath + std::to_string(nDDProcIdx - 1) + "_out_dd.rgb";
+        saveRGBToFile(rkSmileDetData.outVirtualAddress, rkSmileDetData.width, rkSmileDetData.height, outFilePath);*/
+    }
+    smldFrameData.isSmile = mConfigSmld->nIsSmile;
+
+    return smldFrameData;
+
+}
+
+bool RkCameraAlgoManager::destroySmileDet() {
+    LOGD("@%s", __FUNCTION__);
+    int ret = -1;
+    ret = rkxcam_deinit(mContextSmld);
+    if (ret) {
+        LOGE("Failed to call rkxcam_deinit() SmileDet %d\n", ret);
+        return false;
+    }
+    LOGD("@%s success", __FUNCTION__);
     return true;
 }
 

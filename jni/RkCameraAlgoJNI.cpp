@@ -235,6 +235,7 @@ JNIEXPORT jlong JNICALL native_init(JNIEnv * env, jobject thiz, jstring modelsPa
 {
     LOGD("native_init");
     RkCameraAlgoManager* rkCameraAlgoManager = new RkCameraAlgoManager(env->GetStringUTFChars(modelsPath, 0));
+    //LOGD("rkCameraAlgoManager(%p), rkCameraAlgoManager(%lld)", rkCameraAlgoManager, reinterpret_cast<jlong>(rkCameraAlgoManager));
     return reinterpret_cast<jlong>(rkCameraAlgoManager);
 }
 
@@ -1098,6 +1099,120 @@ JNIEXPORT jboolean JNICALL native_destroy_doc_enhance(JNIEnv * env, jobject thiz
     return true;
 }
 
+JNIEXPORT jboolean JNICALL native_init_smile_detect(JNIEnv * env, jobject thiz, jlong nativeHandle)
+{
+    RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
+
+    LOGD("@%s: nativeHandle:%p", __FUNCTION__, rkCameraAlgoManager);
+    if(!rkCameraAlgoManager->initSmileDet()) {
+        LOGE("@%s failed", __FUNCTION__);
+        return false;
+    }
+    LOGD("@%s: success", __FUNCTION__);
+    return true;
+}
+
+JNIEXPORT jobject JNICALL native_proc_smile_detect(JNIEnv * env, jobject thiz, jlong nativeHandle, jobject rkSmileDetData) {
+    RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
+    bool debug_en = property_get_bool("persist.sys.rkxcamjni.debug", false);
+    if (debug_en)
+        LOGD("nativeHandle:%p", rkCameraAlgoManager);
+
+    jclass clazz = env->GetObjectClass(rkSmileDetData);
+    jfieldID inHardwareBufferField = env->GetFieldID(clazz, "inHardwareBuffer", "Landroid/hardware/HardwareBuffer;");
+    int frameIndex = env->GetIntField(rkSmileDetData, env->GetFieldID(clazz, "frameIndex", "I"));
+    int width = env->GetIntField(rkSmileDetData, env->GetFieldID(clazz, "width", "I"));
+    int height = env->GetIntField(rkSmileDetData, env->GetFieldID(clazz, "height", "I"));
+    rkxcam_img_fmt format = static_cast<rkxcam_img_fmt>(env->GetIntField(rkSmileDetData, env->GetFieldID(clazz, "format", "I")));
+    rkxcam_clr_spc color = static_cast<rkxcam_clr_spc>(env->GetIntField(rkSmileDetData, env->GetFieldID(clazz, "color", "I")));
+
+    //get in AHardwareBuffer
+    jobject inHardwareBufferObj = env->GetObjectField(rkSmileDetData, inHardwareBufferField);
+    AHardwareBuffer* inBuffer = AHardwareBuffer_fromHardwareBuffer(env, inHardwareBufferObj);
+    if (inBuffer == nullptr) {
+        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+        return nullptr;
+    }
+    HardwareBufferInfo inInfo = getHardwareBufferInfo(inBuffer);
+    AHardwareBuffer* inRgbBuffer = nullptr;
+    android::sp<android::GraphicBuffer> inRgbGraphicBuffer = nullptr;
+
+    if (format == RKXCAM_IMG_FMT_RGB) {
+        inRgbGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_RGB_888,
+            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+        if (inRgbGraphicBuffer->initCheck() != android::NO_ERROR) {
+            LOGE("Failed to create GraphicBuffer");
+            return nullptr;
+        }
+        inRgbBuffer = AHardwareBuffer_from_GraphicBuffer(inRgbGraphicBuffer.get());
+        if (inRgbBuffer == nullptr) {
+            LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+            return nullptr;
+        }
+        convertRGBA8888ToRGB888(inBuffer, inRgbBuffer);
+        inInfo = getHardwareBufferInfo(inRgbBuffer);
+    }
+
+    //get out AHardwareBuffer
+    android::sp<android::GraphicBuffer> outGraphicBuffer = new android::GraphicBuffer(width, height,
+        format == RKXCAM_IMG_FMT_RGB ? HAL_PIXEL_FORMAT_RGB_888 : HAL_PIXEL_FORMAT_YCrCb_420_SP,
+        GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+    if (outGraphicBuffer->initCheck() != android::NO_ERROR) {
+        LOGE("Failed to create GraphicBuffer");
+        return nullptr;
+    }
+    AHardwareBuffer* outBuffer = AHardwareBuffer_from_GraphicBuffer(outGraphicBuffer.get());
+    if (outBuffer == nullptr) {
+        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+        return nullptr;
+    }
+    HardwareBufferInfo outInfo = getHardwareBufferInfo(outBuffer);
+
+    LOGD("inFd:%d, ouFd:%d,inVirtualAddress: %p, outVirtualAddress:%p", inInfo.fd, outInfo.fd, inInfo.virtualAddress, outInfo.virtualAddress);
+    RkSmileDetData smileDetData(inInfo.virtualAddress, inInfo.fd, outInfo.virtualAddress, outInfo.fd,
+            frameIndex, width, height, format, color);
+
+    RkSmldFrameData smldFrameData = rkCameraAlgoManager->procSmileDet(smileDetData);
+    LOGD("smldFrameData frameIndex:%d, wxh(%dx%d), isSmile:%d",
+            smldFrameData.frameIndex, smldFrameData.width, smldFrameData.height, smldFrameData.isSmile);
+
+    if (format == RKXCAM_IMG_FMT_RGB) {
+        android::sp<android::GraphicBuffer> outRgbaGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_RGBA_8888,
+            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+        if (outRgbaGraphicBuffer->initCheck() != android::NO_ERROR) {
+            LOGE("Failed to create GraphicBuffer");
+            return nullptr;
+        }
+        AHardwareBuffer* outRgbaBuffer = AHardwareBuffer_from_GraphicBuffer(outRgbaGraphicBuffer.get());
+        if (outRgbaBuffer == nullptr) {
+            LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+            return nullptr;
+        }
+        convertRGB888ToRGBA8888(outBuffer, outRgbaBuffer);
+    }
+
+    jclass smldFrameDataClass = env->FindClass("com/android/camera/model/RkSmldFrameData");
+    jmethodID constructor = env->GetMethodID(smldFrameDataClass, "<init>", "(IIIZ)V");
+
+    jobject smldFrameDataObject = env->NewObject(smldFrameDataClass, constructor,
+            smldFrameData.frameIndex, smldFrameData.width, smldFrameData.height,
+            smldFrameData.isSmile);
+
+    return smldFrameDataObject;
+}
+
+JNIEXPORT jboolean JNICALL native_destroy_smile_detect(JNIEnv * env, jobject thiz, long nativeHandle) {
+    LOGD("@%s", __FUNCTION__);
+    RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
+    if(!rkCameraAlgoManager->destroySmileDet()) {
+        LOGE("destroySmileDet failed");
+        return false;
+    }
+
+    LOGD("@%s: success", __FUNCTION__);
+    return true;
+}
+
 JNIEXPORT jboolean JNICALL native_exit(JNIEnv * env, jobject thiz, long nativeHandle) {
     LOGD("native_exit");
     RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
@@ -1126,6 +1241,9 @@ static JNINativeMethod gMethods[] = {
     { "native_proc_dd", "(JLcom/android/camera/model/RkDocEnhanceData;)Lcom/android/camera/model/RkDdFrameData;", (void*) native_proc_dd },
     { "native_proc_de", "(JLcom/android/camera/model/RkDocEnhanceData;)Landroid/hardware/HardwareBuffer;", (void*) native_proc_de },
     { "native_destroy_doc_enhance", "(J)Z", (void*) native_destroy_doc_enhance },
+    { "native_init_smile_detect", "(J)Z", (void*) native_init_smile_detect },
+    { "native_proc_smile_detect", "(JLcom/android/camera/model/RkSmileDetData;)Lcom/android/camera/model/RkSmldFrameData;", (void*) native_proc_smile_detect },
+    { "native_destroy_smile_detect", "(J)Z", (void*) native_destroy_smile_detect },
     { "native_exit", "(J)Z", (void*) native_exit }
 };
 
@@ -1185,7 +1303,6 @@ static int registerFields(JNIEnv *env)
         { "com/android/camera/model/RkHandData", "handNum", "I", &fields.handNum },
         { "com/android/camera/model/RkHandData", "handGsture", "I", &fields.handGsture },
         //{ "com/android/camera/model/RkHandData", "handRect", "Landroid/graphics/Rect;", &fields.handRect },
-
     };
 
     find_fields(env, fields_to_find, NELEM(fields_to_find));

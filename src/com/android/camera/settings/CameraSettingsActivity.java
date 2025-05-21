@@ -445,6 +445,7 @@ public class CameraSettingsActivity extends FragmentActivity {
             mPortraitModulePreferences = new ArrayList<>();
             mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_bfc_enable_key"));
             mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_ok_take_picture"));
+            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_smile_shutter_on_key"));
             mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_face_detection_enabled_key"));
             mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_face_focus_enabled_key"));
             mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_dmr_take_picture"));

@@ -80,6 +80,8 @@ import com.android.camera.model.RkFaceData;
 import com.android.camera.model.RkHandData;
 import com.android.camera.model.RkDocEnhanceData;
 import com.android.camera.model.RkDdFrameData;
+import com.android.camera.model.RkSmileDetData;
+import com.android.camera.model.RkSmldFrameData;
 import com.android.camera.module.ModuleController;
 import com.android.camera.one.OneCamera;
 import com.android.camera.one.OneCamera.AutoFocusState;
@@ -424,6 +426,8 @@ public class CaptureModule extends CameraModule implements
     private boolean mShutterDone = true;
     private boolean mDmrEnabled = false;
     private boolean mDocEnhanceEnabled = false;
+    private boolean mSmileDetEnabled = false;
+    private boolean mSmileDetInitDone = false;
     private int mFaceSmooth;
     private int mFaceWhitening;
     private int mFaceSlim;
@@ -448,6 +452,7 @@ public class CaptureModule extends CameraModule implements
     private Paint mPaint = null;
     private PorterDuffXfermode mPorterDuffXfermodeClear;
     private PorterDuffXfermode mPorterDuffXfermodeSRC;
+    private RkSmldFrameData rkSmldFrameData = new RkSmldFrameData(0, 0, 0, false);
 
     private Handler mPreviewOverlayHandler = new Handler() {
         @Override
@@ -495,6 +500,12 @@ public class CaptureModule extends CameraModule implements
                                 mHandGstInitDone = mRkCameraAlgoManager.native_init_handGesture(
                                         mContext.getFilesDir().getPath() + "/models", inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
                             }
+                            if (!mSmileDetInitDone && mSmileDetEnabled) {
+                                mRkCameraAlgoManager.initSmileDet(result -> {
+                                    mSmileDetInitDone = result;
+                                });
+                            }
+
                             if (!mDmrInitDone && mDmrEnabled) {
                                 mRkCameraAlgoManager.initDmr(result -> {
                                     mDmrInitDone = result;
@@ -552,7 +563,41 @@ public class CaptureModule extends CameraModule implements
                                     e.printStackTrace();
                                     Log.e(TAG, "procDD failed");
                                 }
+                            } else if (mSmileDetInitDone && mSmileDetEnabled && frameIndex % 3 == 0) {
+                                RkSmileDetData rkSmileDetData = new RkSmileDetData(inHardwareBuffer,
+                                        frameIndex, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
+                                        RkDocEnhanceData.RKXCAM_IMG_FMT_NV12, RkDocEnhanceData.RKXCAM_CLR_SPC_YUV_709_FULL);
+                                try {
+                                    //Log.d(TAG, "procSmileDet start");
+                                    CompletableFuture<RkSmldFrameData> futureSmld = mRkCameraAlgoManager.procSmileDet(rkSmileDetData);
+                                    //Log.d(TAG, "procSmileDet done");
+                                    rkSmldFrameData = futureSmld.get();
+                                    boolean isSmile_detect = rkSmldFrameData.isSmile();
+                                    String message = String.format("Is Smile Detect = %b", isSmile_detect);
+                                    if (isSmile_detect || (mFrameCount%0x1f == 0))
+                                        Log.d(TAG, message);
+
+                                    boolean isSmile_picture = false;
+                                    if (isSmile_detect && (mFrameCount >= mLastFrameCount + 30)) {
+                                        isSmile_picture = true;
+                                    }
+                                    if (isSmile_picture && mShutterDone) {
+                                        Log.d(TAG, "mLastFrameCount===: " + mLastFrameCount);
+                                        //onGesturePicture(1);
+                                        //onShutterButtonClick();
+                                        takePictureNow();
+                                        // record last picture framenum
+                                       //mLastFrameCount = mFrameCount;
+                                       /* is do picture now */
+                                       mShutterDone = false;
+                                    }
+
+                                } catch (InterruptedException | ExecutionException e) {
+                                    e.printStackTrace();
+                                    Log.e(TAG, "procSmileDet failed");
+                                }
                             }
+
                             mOverlayBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
                             if (mOverlayBitmap != null && mSurfaceHolder != null) {
                                 Canvas canvas = mSurfaceHolder.lockHardwareCanvas();
@@ -704,9 +749,12 @@ public class CaptureModule extends CameraModule implements
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_DMR_TAKE_PICTURE);
         mDocEnhanceEnabled = mSettingsManager.getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_DOC_ENHANCE_ENABLED);
+        mSmileDetEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_SMILE_SHUTTER_ON);
+
         String messageButton =
-                String.format("mPortraitEnabled:%b,mBfcEnabled:%b,mFaceDetEnabled:%b,mFaceFocusEnabled:%b,mHandGstEnabled:%b,mStyleMode:%d,mDmrEnabled:%b,mDocEnhanceEnabled:%b",
-                mPortraitEnabled, mBfcEnabled, mFaceDetEnabled, mFaceFocusEnabled, mHandGstEnabled, mStyleMode, mDmrEnabled, mDocEnhanceEnabled);
+                String.format("mPortraitEnabled:%b,mBfcEnabled:%b,mFaceDetEnabled:%b,mFaceFocusEnabled:%b,mHandGstEnabled:%b,mStyleMode:%d,mDmrEnabled:%b,mDocEnhanceEnabled:%b, mSmileDetEnabled:%b",
+                mPortraitEnabled, mBfcEnabled, mFaceDetEnabled, mFaceFocusEnabled, mHandGstEnabled, mStyleMode, mDmrEnabled, mDocEnhanceEnabled, mSmileDetEnabled);
         if (mFrameCount <= 1) {
             Log.d(TAG, messageButton);
         }
@@ -1370,6 +1418,7 @@ public class CaptureModule extends CameraModule implements
         mRkCameraAlgoManager.native_destroy_handGesture();
         mRkCameraAlgoManager.destroyDmr(result -> {});
         mRkCameraAlgoManager.destroyDocEnhance(result -> {});
+        mRkCameraAlgoManager.destroySmileDet(result -> {});
         mRkCameraAlgoManager.exit(result -> {});
     }
 

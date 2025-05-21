@@ -1081,6 +1081,7 @@
     <string name="setting_front_camera_video_resolution_title">Front camera video resolution</string>
     <string name="pref_touch_take_picture_title">Touch to take picture</string>
     <string name="pref_ok_take_picture_title">OK gesture to take picture</string>
+    <string name="pref_smile_shutter_on_title">Smile shutter</string>
     <string name="pref_watermark_title">Watermark</string>
     <string name="pref_watermark_enable_title">Add a watermark to the picture</string>
     <string name="pref_watermark_enable_summary">Watermark is automatically added when taking photos</string>

@@ -22,6 +22,13 @@
         android:title="@string/pref_ok_take_picture_title"
         android:dependency="pref_portrait_key" />
 
+    <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_child_switch_layout"
+        android:key="pref_smile_shutter_on_key"
+        android:title="@string/pref_smile_shutter_on_title"
+        android:dependency="pref_portrait_key" />
+
    <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_child_switch_layout"

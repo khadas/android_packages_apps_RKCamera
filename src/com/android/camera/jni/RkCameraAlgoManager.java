@@ -25,6 +25,8 @@ import com.android.camera.model.RkDmrData;
 import com.android.camera.model.RkDocEnhanceData;
 import com.android.camera.model.RkFaceData;
 import com.android.camera.model.RkHandData;
+import com.android.camera.model.RkSmileDetData;
+import com.android.camera.model.RkSmldFrameData;
 import java.util.concurrent.CompletableFuture;
 
 public class RkCameraAlgoManager {
@@ -35,6 +37,7 @@ public class RkCameraAlgoManager {
     private boolean mIsBfcInitDone = false;
     private boolean mIsDmrInitDone = false;
     private boolean mIsDocEnhanceInitDone = false;
+    private boolean mIsSmileDetInitDone = false;
 
     public RkCameraAlgoManager() {
         getClassLoader();
@@ -190,6 +193,46 @@ public class RkCameraAlgoManager {
         });
     }
 
+    public void initSmileDet(OnInitSmileDetListener listener) {
+        if (mIsSmileDetInitDone) {
+            return;
+        }
+        mHandler.post(() -> {
+            while(!mIsSmileDetInitDone) {
+                boolean result = native_init_smile_detect(mNativeHandle);
+                if (result) {
+                    mIsSmileDetInitDone = true;
+                    if (listener != null) {
+                        listener.onInitSmileDetComplete(result);
+                    }
+                    break;
+                }
+            }
+        });
+    }
+
+    public CompletableFuture<RkSmldFrameData> procSmileDet(RkSmileDetData rkSmileDetData) {
+        CompletableFuture<RkSmldFrameData> future = new CompletableFuture<>();
+        mHandler.post(() -> {
+            try {
+                RkSmldFrameData rkSmldFrameData = native_proc_smile_detect(mNativeHandle, rkSmileDetData);
+                future.complete(rkSmldFrameData);
+            } catch (Exception e) {
+                future.completeExceptionally(e);
+            }
+        });
+        return future;
+    }
+
+    public void destroySmileDet(OnDestroySmileDetListener listener) {
+        mHandler.post(() -> {
+            boolean result = native_destroy_smile_detect(mNativeHandle);
+            if (listener != null) {
+                listener.onDestroySmileDetComplete(result);
+            }
+        });
+    }
+
     public void exit(OnExitListener listener) {
         mHandler.post(() -> {
             boolean result = native_exit(mNativeHandle);
@@ -236,6 +279,14 @@ public class RkCameraAlgoManager {
         void onDestroyDocEnhanceComplete(boolean result);
     }
 
+    public interface OnInitSmileDetListener {
+        void onInitSmileDetComplete(boolean result);
+    }
+
+    public interface OnDestroySmileDetListener {
+        void onDestroySmileDetComplete(boolean result);
+    }
+
     public interface OnExitListener {
         void onExitComplete(boolean result);
     }
@@ -273,6 +324,12 @@ public class RkCameraAlgoManager {
     public native HardwareBuffer native_proc_de(long nativeHandle, RkDocEnhanceData rkDocEnhanceData);
 
     public native boolean native_destroy_doc_enhance(long nativeHandle);
+
+    public native boolean native_init_smile_detect(long nativeHandle);
+
+    public native RkSmldFrameData native_proc_smile_detect(long nativeHandle, RkSmileDetData rkSmileDetData);
+
+    public native boolean native_destroy_smile_detect(long nativeHandle);
 
     public native boolean native_exit(long nativeHandle);
 }
