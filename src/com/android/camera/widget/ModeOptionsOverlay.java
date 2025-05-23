@@ -333,14 +333,18 @@ public class ModeOptionsOverlay extends FrameLayout
 
     public void closeFaceBeautyOptions() {
         mFaceBeautyOptions.animateHidden();
+        boolean portraitEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
         boolean bfcEnabled = mSettingsManager.getBoolean(SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
-        mFaceBeautyOptionsToggle.setVisibility(bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+        mFaceBeautyOptionsToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
     }
 
     public void closeStyleOptions() {
         mStyleOptions.animateHidden();
+        boolean portraitEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
         boolean bfcEnabled = mSettingsManager.getBoolean(SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
-        mStyleOptionsToggle.setVisibility(bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+        mStyleOptionsToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
     }
 
     public void closeProModeOptions() {

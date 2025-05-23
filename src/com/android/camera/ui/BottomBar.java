@@ -132,12 +132,12 @@ public class BottomBar extends FrameLayout {
             mColorDrawable.setAlpha(alpha);
         }
 
-        if (mIntentReviewLayout != null) {
+        /*if (mIntentReviewLayout != null) {
             ColorDrawable intentBackground = (ColorDrawable) mIntentReviewLayout
                     .getBackground();
             intentBackground.setColor(color);
             intentBackground.setAlpha(alpha);
-        }
+        }*/
     }
 
     private void refreshPaintColor() {
@@ -439,7 +439,7 @@ public class BottomBar extends FrameLayout {
     private void setupShutterBackgroundForModeIndex(int index) {
         LayerDrawable shutterBackground = applyCircleDrawableToShutterBackground(
                 newDrawableFromConstantState(mShutterButtonBackgroundConstantStates[index]));
-        mShutterButton.setBackground(shutterBackground);
+        //mShutterButton.setBackground(shutterBackground);
         mCancelButton.setBackground(applyCircleDrawableToShutterBackground(
                 newDrawableFromConstantState(mShutterButtonBackgroundConstantStates[index])));
 

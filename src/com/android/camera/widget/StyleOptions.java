@@ -30,6 +30,7 @@ import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ImageButton;
@@ -146,34 +147,34 @@ public class StyleOptions extends FrameLayout {
         mPaint.setColor(mBackgroundColor);
         mStyleOptionsButtons = (TopRightWeightedLayout) findViewById(R.id.style_options_buttons);
         mMainBar = mActiveBar = mStyleOptionsButtons;
-        setOnClickListenersForImageButtons(mStyleOptionsButtons);
+        setOnClickListenersForButtons(mStyleOptionsButtons);
     }
 
-    private void setOnClickListenersForImageButtons(View view) {
+    private void setOnClickListenersForButtons(View view) {
         View.OnClickListener commonClickListener = new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (v instanceof ImageButton) {
-                    ImageButton clickedImageButton = (ImageButton) v;
-                    String tag = (String) clickedImageButton.getTag();
-                    handleImageButtonClick(tag);
+                if (v instanceof Button) {
+                    Button clickedButton = (Button) v;
+                    String tag = (String) clickedButton.getTag();
+                    handleButtonClick(tag);
                 }
             }
         };
 
-        if (view instanceof ImageButton) {
-            ImageButton imageButton = (ImageButton) view;
-            imageButton.setOnClickListener(commonClickListener);
+        if (view instanceof Button) {
+            Button button = (Button) view;
+            button.setOnClickListener(commonClickListener);
         } else if (view instanceof ViewGroup) {
             ViewGroup viewGroup = (ViewGroup) view;
             for (int i = 0; i < viewGroup.getChildCount(); i++) {
                 View childView = viewGroup.getChildAt(i);
-                setOnClickListenersForImageButtons(childView);
+                setOnClickListenersForButtons(childView);
             }
         }
     }
 
-    private void handleImageButtonClick(String tag) {
+    private void handleButtonClick(String tag) {
         mMainBar.setVisibility(View.INVISIBLE);
     }
 

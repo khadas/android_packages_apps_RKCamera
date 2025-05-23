@@ -18,153 +18,126 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <FrameLayout
-        android:id="@+id/bottombar_capture"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="visible" >
-
-        <com.android.camera.ShutterButton
-            android:id="@+id/shutter_button"
+    <LinearLayout android:id="@+id/bottombar_button_layout"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_gravity="center"
-            android:scaleType="center"
-            android:clickable="true"
-            android:contentDescription="@string/accessibility_shutter_button"
-            android:focusable="true" />
-
-        <ImageView
-            android:id="@+id/shutter_button_icon"
+            android:orientation="vertical"
+            android:background="@color/bottombar_background">
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_gravity="center"
-            android:scaleType="center"
-            android:focusable="true"
-            android:background="@null"
-            android:src="@drawable/ic_camera" />
-        
-        <ImageView
-            android:id="@+id/loading_icon"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="center"
-            android:visibility="invisible"
-            android:src="@drawable/loading_icon"/>
-
-        <ImageButton android:id="@+id/scene_button"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="0dp"
             android:layout_weight="1"
-            android:scaleType="center"
-            android:clickable="true"
-            android:focusable="true"
-            android:visibility="gone"
-            android:src="@drawable/ic_scene"
-            android:background="@null" />
-
-        <ImageButton android:id="@+id/color_button"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:scaleType="center"
-            android:clickable="true"
-            android:focusable="true"
-            android:visibility="gone"
-            android:src="@drawable/ic_color"
-            android:background="@null" />
-
-        <LinearLayout android:id="@+id/bottombar_button_layout"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
             android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="match_parent"
+            <com.android.camera.MultiToggleImageButton
+                android:id="@+id/flash_toggle_button"
+                android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:layout_weight="3"
+                android:background="@null"
+                camera:imageIds="@array/camera_flashmode_icons"
+                camera:contentDescriptionIds="@array/camera_flash_descriptions" />
+            <com.android.camera.MultiToggleImageButton
+                android:id="@+id/wb_toggle_button"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="@null"
+                camera:imageIds="@array/camera_wb_icons"
+                camera:contentDescriptionIds="@array/camera_wb_descriptions" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="4"
+            android:orientation="horizontal">
+            <RelativeLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
                 android:orientation="horizontal">
                 <com.android.camera.MultiToggleImageButton
-                    android:id="@+id/flash_toggle_button"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_gravity="center"
-                    android:background="@null"
-                    camera:imageIds="@array/camera_flashmode_icons"
-                    camera:contentDescriptionIds="@array/camera_flash_descriptions" />
-                <com.android.camera.MultiToggleImageButton
-                    android:id="@+id/wb_toggle_button"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_gravity="center"
-                    android:background="@null"
-                    camera:imageIds="@array/camera_wb_icons"
-                    camera:contentDescriptionIds="@array/camera_wb_descriptions" />
-                <com.android.camera.MultiToggleImageButton
                     android:id="@+id/camera_toggle_button"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_gravity="center"
+                    android:layout_centerInParent="true"
                     android:background="@null"
                     camera:imageIds="@array/camera_id_icons"
                     camera:contentDescriptionIds="@array/camera_id_descriptions" />
-            </LinearLayout>
-
-            <View android:layout_width="match_parent"
+            </RelativeLayout>
+            <RelativeLayout
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="4"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_weight="3"
+                android:layout_weight="2"
                 android:orientation="horizontal">
-
                 <com.android.camera.widget.RoundedThumbnailView
                     android:id="@+id/rounded_thumbnail_view"
-                    android:layout_width="@dimen/rounded_thumbnail_ripple_ring_diameter_max"
-                    android:layout_height="@dimen/rounded_thumbnail_ripple_ring_diameter_max"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_centerInParent="true" />
+            </RelativeLayout>
+            <FrameLayout
+                android:id="@+id/bottombar_capture"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="3"
+                android:layout_gravity="center"
+                android:visibility="visible" >
+                <com.android.camera.ShutterButton
+                    android:id="@+id/shutter_button"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
                     android:layout_gravity="center"
-                    android:layout_weight="3" />
-
-                <LinearLayout android:id="@+id/modeswitch_layout"
-                    android:layout_width="wrap_content"
+                    android:scaleType="center"
+                    android:clickable="true"
+                    android:contentDescription="@string/accessibility_shutter_button"
+                    android:focusable="true" />
+                <ImageView
+                    android:id="@+id/shutter_button_icon"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="center"
+                    android:scaleType="center"
+                    android:focusable="true"
+                    android:background="@null"
+                    android:src="@drawable/ic_camera" />
+                <ImageView
+                    android:id="@+id/loading_icon"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="center"
+                    android:visibility="invisible"
+                    android:src="@drawable/loading_icon"/>
+                <ImageButton android:id="@+id/scene_button"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:visibility="gone"
+                    android:src="@drawable/ic_scene"
+                    android:background="@null" />
+                <ImageButton android:id="@+id/color_button"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="4"
-                    android:orientation="vertical">
-
-                    <com.android.camera.widget.wheelview.NewWheelView
-                        android:id="@+id/mode_selector"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:background="@null"/>
-
-                    <!--<TextView android:id="@+id/photo_mode"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:textColor="@color/holo_blue_light"
-                        android:text="@string/photo_accessibility_peek"
-                        android:background="@drawable/bg_pressed"
-                        android:layout_weight="1" />
-
-                    <TextView android:id="@+id/record_mode"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:textColor="@color/holo_blue_light"
-                        android:text="@string/video_accessibility_peek"
-                        android:background="@drawable/bg_pressed"
-                        android:layout_weight="1" />-->
-                </LinearLayout>
+                    android:scaleType="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:visibility="gone"
+                    android:src="@drawable/ic_color"
+                    android:background="@null" />
+            </FrameLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="3"
+                android:orientation="vertical">
+                <com.android.camera.widget.wheelview.NewWheelView
+                    android:id="@+id/mode_selector"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="center"
+                    android:background="@null" />
             </LinearLayout>
         </LinearLayout>
-
-    </FrameLayout>
+    </LinearLayout>
 
     <FrameLayout
         android:id="@+id/bottombar_cancel"

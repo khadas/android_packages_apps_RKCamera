@@ -166,10 +166,10 @@ public class ProModeOptions extends FrameLayout {
         mPaint.setColor(mBackgroundColor);
         mProModeOptionsButtons = (TopRightWeightedLayout) findViewById(R.id.pro_mode_options_buttons);
         mMainBar = mActiveBar = mProModeOptionsButtons;
-        setOnClickListenersForImageButtons(mProModeOptionsButtons);
+        setOnClickListenersForButtons(mProModeOptionsButtons);
     }
 
-    private void setOnClickListenersForImageButtons(View view) {
+    private void setOnClickListenersForButtons(View view) {
         View.OnClickListener commonClickListener = new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -188,7 +188,7 @@ public class ProModeOptions extends FrameLayout {
             ViewGroup viewGroup = (ViewGroup) view;
             for (int i = 0; i < viewGroup.getChildCount(); i++) {
                 View childView = viewGroup.getChildAt(i);
-                setOnClickListenersForImageButtons(childView);
+                setOnClickListenersForButtons(childView);
             }
         }
     }

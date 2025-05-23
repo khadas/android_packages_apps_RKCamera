@@ -485,7 +485,7 @@ public class CaptureModule extends CameraModule implements
                         postBackgroundTask(inHardwareBuffer);
                     } else if (mPortraitEnabled) {
                         if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
-                            mTextureView.setVisibility(View.INVISIBLE);
+                            //mTextureView.setVisibility(View.INVISIBLE);
                             mOverlayView.setVisibility(View.VISIBLE);
                             if (!mBfcInitDone && mBfcEnabled) {
                                 mRkCameraAlgoManager.initBfc(result -> {
@@ -608,30 +608,50 @@ public class CaptureModule extends CameraModule implements
                                     int viewHeight = mOverlayView.getHeight();
                                     int bitmapWidth = mOverlayBitmap.getWidth();
                                     int bitmapHeight = mOverlayBitmap.getHeight();
-                                    float viewAspectRatio = (float) viewWidth / viewHeight;
-                                    float bitmapAspectRatio = (float) bitmapWidth / bitmapHeight;
-                                    float scale;
-                                    if (bitmapAspectRatio > viewAspectRatio) {
-                                        scale = (float) viewWidth / bitmapWidth;
-                                    } else {
-                                        scale = (float) viewHeight / bitmapHeight;
+                                    int rotateDegree = mAppController.getOrientationManager().getDeviceOrientation().getDegrees();
+                                    if (rotateDegree == 90 || rotateDegree == 270) {
+                                        int temp = bitmapWidth;
+                                        bitmapWidth = bitmapHeight;
+                                        bitmapHeight = temp;
                                     }
-                                    float centerX = bitmapWidth / 2f;
-                                    float centerY = bitmapHeight / 2f;
-                                    if (mCameraFacing != Facing.BACK) {
-                                        matrix.setScale(-1, 1, centerX, centerY);
-                                    }
-                                    int rotateDegree = mAppController.getOrientationManager().getDeviceOrientation()
-                                            .getDegrees();
-                                    //matrix.postRotate(180, centerX, centerY);
+                                    float scaleX = (float) viewWidth / bitmapWidth;
+                                    float scaleY = (float) viewHeight / bitmapHeight;
+                                    float scale = Math.min(scaleX, scaleY);
                                     matrix.postScale(scale, scale);
-                                    float scaledWidth = bitmapWidth * scale;
-                                    float scaledHeight = bitmapHeight * scale;
-                                    float translateX = (viewWidth - scaledWidth) / 2f;
-                                    float translateY = (viewHeight - scaledHeight) / 2f;
+                                    float scaledBitmapWidth = bitmapWidth * scale;
+                                    float scaledBitmapHeight = bitmapHeight * scale;
+                                    matrix.postRotate(rotateDegree);
+                                    float translateX = 0;
+                                    float translateY = 0;
                                     RectF previewRect = mAppController.getCameraAppUI().getPreviewRect();
-                                    matrix.postTranslate(previewRect.left, translateY);
+                                    switch (rotateDegree) {
+                                        case 0:
+                                            translateX = previewRect.left;
+                                            translateY = (viewHeight - scaledBitmapHeight) / 2f;;
+                                            break;
+                                        case 90:
+                                            translateX = (viewWidth + scaledBitmapWidth) / 2f;
+                                            translateY = viewHeight - scaledBitmapHeight;
+                                            break;
+                                        case 180:
+                                            translateX = scaledBitmapWidth + previewRect.left;
+                                            translateY = (viewHeight + scaledBitmapHeight) / 2f;
+                                            break;
+                                        case 270:
+                                            translateX = (viewWidth - scaledBitmapWidth) / 2f;
+                                            translateY = scaledBitmapHeight;
+                                            break;
+                                    }
+                                    matrix.postTranslate(translateX, translateY);
+                                    if (mCameraFacing != Facing.BACK) {
+                                        if (rotateDegree == 90 || rotateDegree == 270) {
+                                            matrix.postScale(1, -1, scaledBitmapWidth / 2f, scaledBitmapHeight / 2f);
+                                        } else {
+                                            matrix.postScale(-1, 1, scaledBitmapWidth / 2f + previewRect.left, scaledBitmapHeight / 2f);
+                                        }
+                                    }
                                     canvas.drawBitmap(mOverlayBitmap, matrix, null);
+
                                     if (rkDdFrameData.isDetected()) {
                                         mPaint.setXfermode(mPorterDuffXfermodeSRC);
                                         Path path = new Path();

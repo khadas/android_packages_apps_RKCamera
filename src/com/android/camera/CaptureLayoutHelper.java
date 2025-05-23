@@ -24,6 +24,7 @@ import com.android.camera.app.CameraApp;
 import com.android.camera.app.CameraAppUI;
 import com.android.camera.ui.PreviewStatusListener;
 import com.android.camera2.R;
+import com.android.camera.debug.Log;
 
 /**
  * This class centralizes the logic of how bottom bar should be laid out and how
@@ -38,6 +39,7 @@ import com.android.camera2.R;
  */
 public class CaptureLayoutHelper implements CameraAppUI.NonDecorWindowSizeChangedListener,
         PreviewStatusListener.PreviewAspectRatioChangedListener {
+    private final static Log.Tag TAG = new Log.Tag("CaptureLayoutHelper");
 
     private final int mBottomBarMinHeight;
     private final int mBottomBarMaxHeight;
@@ -353,6 +355,12 @@ public class CaptureLayoutHelper implements CameraAppUI.NonDecorWindowSizeChange
                     config.mBottomBarRect.set(0, height - barSize, width, height);
                 }
             }
+        }
+        config.mBottomBarOverlay = true;
+        if (landscape) {
+            config.mBottomBarRect.set((int)(0.82 * width), 0, width, height);
+        } else {
+            config.mBottomBarRect.set(0, (int)(0.8 * height), width, height);
         }
 
 //        if (rotation >= 180) {

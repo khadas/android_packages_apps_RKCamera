@@ -19,7 +19,7 @@
     <item android:state_enabled="false">
         <bitmap
             android:gravity="center"
-            android:src="@drawable/ic_switch_camera_normal" />
+            android:src="@drawable/ic_switch_photo_facing_holo_light" />
     </item>
     <item android:state_pressed="true">
         <layer-list>
@@ -27,13 +27,13 @@
            <item>
                <bitmap
                     android:gravity="center"
-                    android:src="@drawable/ic_switch_camera_normal" />
+                    android:src="@drawable/ic_switch_photo_facing_holo_light" />
            </item>
         </layer-list>
     </item>
     <item>
         <bitmap
             android:gravity="center"
-            android:src="@drawable/ic_switch_camera_normal" />
+            android:src="@drawable/ic_switch_photo_facing_holo_light" />
     </item>
 </selector>
