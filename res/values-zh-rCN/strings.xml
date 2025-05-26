@@ -479,6 +479,7 @@
     <!-- rkxcam -->
     <string name="pref_portrait_title">人像处理</string>
     <string name="pref_bfc_title">美颜/滤镜</string>
+    <string name="pref_bfc_none">无</string>
     <string name="pref_face_beauty_title">美颜</string>
     <string name="face_beauty_smooth">磨皮</string>
     <string name="face_beauty_facewhitening">美白</string>

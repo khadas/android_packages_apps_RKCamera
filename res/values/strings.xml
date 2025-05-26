@@ -1093,6 +1093,7 @@
     <string name="rkxcam_models_path">/sdcard/RKCamera/models</string>
     <string name="pref_portrait_title">Portrait</string>
     <string name="pref_bfc_title">FaceBeauty/Style</string>
+    <string name="pref_bfc_none">None</string>
     <string name="pref_face_beauty_title">FaceBeauty</string>
     <string name="face_beauty_smooth">Smooth</string>
     <string name="face_beauty_facewhitening">FaceWhitening</string>

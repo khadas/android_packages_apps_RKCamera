@@ -667,6 +667,7 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
     private View mFaceBeautyToggle;
     private View mStyleToggle;
     private View mProModeToggle;
+    private Button mFaceNoneBtn;
     private SeekBar mFaceSmoothBar;
     private SeekBar mFaceWhiteningBar;
     private SeekBar mFaceSlimBar;
@@ -677,6 +678,7 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
     private SeekBar mProModeContrastBar;
     private SeekBar mProModeSaturationBar;
     private List<Button> mStyleModeBtnList;
+    private Button mStyleNoneBtn;
     private Button mStyleGrayBtn;
     private Button mStyleSoftColdBtn;
     private Button mStyleVibrantColdBtn;
@@ -1775,6 +1777,25 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         mStyleToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
         mProModeToggle.setVisibility(proModeEnabled ? View.VISIBLE : View.INVISIBLE);
 
+        mFaceNoneBtn = mCameraRootView.findViewById(R.id.face_beauty_none);
+        mFaceNoneBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                setParameter(Keys.KEY_BEAUTY_FACE_SMOOTH, 0);
+                setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_SMOOTH, mFaceSmoothBar);
+                setParameter(Keys.KEY_BEAUTY_FACE_WHITENING, 0);
+                setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_WHITENING, mFaceWhiteningBar);
+                setParameter(Keys.KEY_BEAUTY_FACE_SLIM, 0);
+                setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_SLIM, mFaceSlimBar);
+                setParameter(Keys.KEY_BEAUTY_FACE_EYEZOOM, 0);
+                setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_EYEZOOM, mFaceEyeZoomBar);
+                setParameter(Keys.KEY_BEAUTY_FACE_LIPSTICK, 0);
+                setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_LIPSTICK, mFaceLipStickBar);
+                setParameter(Keys.KEY_BEAUTY_FACE_BLUSHER, 0);
+                setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_BLUSHER, mFaceBlusherBar);
+            }
+        });
+
         mFaceSmoothBar = mCameraRootView.findViewById(R.id.face_smooth_seekbar);
         setSeekBarProgressFromKey(Keys.KEY_BEAUTY_FACE_SMOOTH, mFaceSmoothBar);
         mFaceSmoothBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
@@ -1800,6 +1821,8 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         mFaceBlusherBar.setOnSeekBarChangeListener(mFaceSeekbarChangeListener);
 
         mStyleModeBtnList = new ArrayList<Button>();
+        mStyleNoneBtn = mCameraRootView.findViewById(R.id.style_none);
+        mStyleModeBtnList.add(mStyleNoneBtn);
         mStyleGrayBtn = mCameraRootView.findViewById(R.id.style_gray);
         mStyleModeBtnList.add(mStyleGrayBtn);
         mStyleSoftColdBtn = mCameraRootView.findViewById(R.id.style_softcold);
@@ -1884,6 +1907,10 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         @Override
         public void onClick(View v) {
             switch (v.getId()) {
+                case R.id.style_none:
+                    mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
+                            Keys.KEY_BEAUTY_STYLE_MODE, 0);
+                    break;
                 case R.id.style_gray:
                     mController.getSettingsManager().set(SettingsManager.SCOPE_GLOBAL,
                             Keys.KEY_BEAUTY_STYLE_MODE, 1);
@@ -1941,7 +1968,7 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
                     Keys.KEY_BEAUTY_STYLE_MODE);
             for (int i = 0; i < mStyleModeBtnList.size(); i++) {
                 Button button = mStyleModeBtnList.get(i);
-                button.setSelected(i == (styleMode - 1) ? true : false);
+                button.setSelected(i == styleMode ? true : false);
             }
         }
     };
@@ -2013,7 +2040,7 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         for (int i = 0; i < mStyleModeBtnList.size(); i++) {
             Button button = mStyleModeBtnList.get(i);
             button.setOnClickListener(mStyleModeButtonListener);
-            button.setSelected(i == (styleMode - 1) ? true : false);
+            button.setSelected(i == styleMode ? true : false);
         }
     }
 
