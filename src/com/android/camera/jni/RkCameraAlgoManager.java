@@ -38,6 +38,8 @@ public class RkCameraAlgoManager {
     private boolean mIsDmrInitDone = false;
     private boolean mIsDocEnhanceInitDone = false;
     private boolean mIsSmileDetInitDone = false;
+    private boolean mIsFaceDetInitDone = false;
+    private boolean mHandGstInitDone = false;
 
     public RkCameraAlgoManager() {
         getClassLoader();
@@ -233,6 +235,68 @@ public class RkCameraAlgoManager {
         });
     }
 
+    public void initFaceDet(int width, int height, OnInitFaceDetListener listener) {
+        if (mIsFaceDetInitDone) {
+            return;
+        }
+        mHandler.post(() -> {
+            while(!mIsFaceDetInitDone) {
+                boolean result = native_init_faceDetect(mNativeHandle, width, height);
+                if (result) {
+                    mIsFaceDetInitDone = true;
+                    if (listener != null) {
+                        listener.onInitFaceDetComplete(result);
+                    }
+                    break;
+                }
+            }
+        });
+    }
+
+    public HardwareBuffer procFaceDet(RkFaceData rkFaceData) {
+        return native_proc_faceDetect(mNativeHandle, rkFaceData);
+    }
+
+    public void destroyFaceDet(OnDestroyFaceDetListener listener) {
+        mHandler.post(() -> {
+            boolean result = native_destroy_faceDetect(mNativeHandle);
+            if (listener != null) {
+                listener.onDestroyFaceDetComplete(result);
+            }
+        });
+    }
+
+    public void initHandGst(int width, int height, OnInitHandGstListener listener) {
+        if (mHandGstInitDone) {
+            return;
+        }
+        mHandler.post(() -> {
+            while(!mHandGstInitDone) {
+                boolean result = native_init_handGesture(mNativeHandle, width, height);
+                if (result) {
+                    mHandGstInitDone = true;
+                    if (listener != null) {
+                        listener.onInitHandGstComplete(result);
+                    }
+                    break;
+                }
+            }
+        });
+    }
+
+    public HardwareBuffer procHandGst(RkHandData rkHandData) {
+        return native_proc_handGesture(mNativeHandle, rkHandData);
+    }
+
+    public void destroyHandGst(OnDestroyHandGstListener listener) {
+        mHandler.post(() -> {
+            boolean result = native_destroy_handGesture(mNativeHandle);
+            if (listener != null) {
+                listener.onDestroyHandGstComplete(result);
+            }
+        });
+    }
+
     public void exit(OnExitListener listener) {
         mHandler.post(() -> {
             boolean result = native_exit(mNativeHandle);
@@ -287,6 +351,22 @@ public class RkCameraAlgoManager {
         void onDestroySmileDetComplete(boolean result);
     }
 
+    public interface OnInitFaceDetListener {
+        void onInitFaceDetComplete(boolean result);
+    }
+
+    public interface OnDestroyFaceDetListener {
+        void onDestroyFaceDetComplete(boolean result);
+    }
+
+    public interface OnInitHandGstListener {
+        void onInitHandGstComplete(boolean result);
+    }
+
+    public interface OnDestroyHandGstListener {
+        void onDestroyHandGstComplete(boolean result);
+    }
+
     public interface OnExitListener {
         void onExitComplete(boolean result);
     }
@@ -299,17 +379,17 @@ public class RkCameraAlgoManager {
 
     public native boolean native_destroy_bfc(long nativeHandle);
 
-    public native boolean native_init_faceDetect(String rkxcamModelsPath, int width, int height);
+    public native boolean native_init_faceDetect(long nativeHandle, int width, int height);
 
-    public native HardwareBuffer native_proc_faceDetect(RkFaceData RkFaceData);
+    public native HardwareBuffer native_proc_faceDetect(long nativeHandle, RkFaceData RkFaceData);
 
-    public native boolean native_destroy_faceDetect();
+    public native boolean native_destroy_faceDetect(long nativeHandle);
 
-    public native boolean native_init_handGesture(String rkxcamModelsPath, int width, int height);
+    public native boolean native_init_handGesture(long nativeHandle, int width, int height);
 
-    public native HardwareBuffer native_proc_handGesture(RkHandData RkHandData);
+    public native HardwareBuffer native_proc_handGesture(long nativeHandle, RkHandData RkHandData);
 
-    public native boolean native_destroy_handGesture();
+    public native boolean native_destroy_handGesture(long nativeHandle);
 
     public native boolean native_init_dmr(long nativeHandle);
 

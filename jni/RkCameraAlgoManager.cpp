@@ -685,6 +685,145 @@ bool RkCameraAlgoManager::destroySmileDet() {
         LOGE("Failed to call rkxcam_deinit() SmileDet %d\n", ret);
         return false;
     }
+    mConfigSmld = nullptr;
+    LOGD("@%s success", __FUNCTION__);
+    return true;
+}
+
+bool RkCameraAlgoManager::initFaceDet(int width, int height) {
+    LOGD("@%s", __FUNCTION__);
+    int ret = -1;
+    ret = rkxcam_set_cache_path(mContextFaceDet, mModelsPath, 2);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_set_cache_path() Face %d, Please check the API parameters!\n", ret);
+        return false;
+    }
+
+    int order = 0;
+    rkxcam_init_params initParams;
+    initParams.nInitFlag = RKXCAM_FLAG_DEFAULT;
+    initParams.nExtenFlag = 0;
+    initParams.aModPipeOrder[order] = RKXCAM_MODULE_AI_FCDET;
+    initParams.nModNumInPipe = 1;
+    LOGD("rkxcam_init FaceDet");
+    ret = rkxcam_init(&mContextFaceDet, &initParams);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_init() face %d, Please check the API parameters!\n", ret);
+        return false;
+    }
+
+    mConfigFaceDet = (rkxcam_fcdet_cfg *)rkxcam_get_default_cfg(mContextFaceDet, 0, RKXCAM_MODULE_AI_FCDET);
+    mConfigFaceDet->bEnableFCDET = 1;
+    rkxcam_set_default_cfg(mConfigFaceDet, RKXCAM_MODULE_AI_FCDET);
+    mConfigFaceDet->bDrawLines     = 1;
+    mConfigFaceDet->nLineThickness = 4;
+    mConfigFaceDet->nLineColor     = 0x0000FF;
+
+    mFaceDetGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_YCrCb_420_SP,
+            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+    if (mFaceDetGraphicBuffer->initCheck() != android::NO_ERROR) {
+        LOGE("Failed to create GraphicBuffer");
+        return false;
+    }
+    mFaceDetOutBuffer = AHardwareBuffer_from_GraphicBuffer(mFaceDetGraphicBuffer.get());
+    if (mFaceDetOutBuffer == nullptr) {
+        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+        return false;
+    }
+    mFaceDetOutFd = AHardwareBuffer_getNativeHandle(mFaceDetOutBuffer)->data[0];
+    AHardwareBuffer_Desc outDesc;
+    AHardwareBuffer_describe(mFaceDetOutBuffer, &outDesc);
+    LOGD("native_init_face out buffer width is : %d, buffer height is : %d", outDesc.width, outDesc.height);
+    int outResult = AHardwareBuffer_lock(mFaceDetOutBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &mFaceDetOutVirtualAddress);
+    if (outResult != 0) {
+        LOGE("Failed to lock hardware buffer");
+        return false;
+    }
+
+    LOGD("rkxcam_init FaceDet success");
+    return true;
+}
+
+bool RkCameraAlgoManager::destroyFaceDet() {
+    LOGD("@%s", __FUNCTION__);
+    int ret = -1;
+    ret = rkxcam_deinit(mContextFaceDet);
+    if (ret) {
+        LOGE("Failed to call rkxcam_deinit() SmileDet %d\n", ret);
+        return false;
+    }
+    mConfigFaceDet = nullptr;
+    AHardwareBuffer_release(mFaceDetOutBuffer);
+    
+    LOGD("@%s success", __FUNCTION__);
+    return true;
+}
+
+bool RkCameraAlgoManager::initHandGst(int width, int height) {
+    LOGD("@%s", __FUNCTION__);
+    int ret = -1;
+    ret = rkxcam_set_cache_path(mContextFaceDet, mModelsPath, 2);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_set_cache_path() HandGst %d, Please check the API parameters!\n", ret);
+        return false;
+    }
+
+    int order = 0;
+    rkxcam_init_params initParams;
+    initParams.nInitFlag = RKXCAM_FLAG_DEFAULT;
+    initParams.nExtenFlag = 0;
+    initParams.aModPipeOrder[order] = RKXCAM_MODULE_AI_HDGST;
+    initParams.nModNumInPipe = 1;
+    LOGD("rkxcam_init HandGst");
+    ret = rkxcam_init(&mContextHandGst, &initParams);
+    if (ret != 0) {
+        LOGE("Failed to call rkxcam_init() HandGst %d, Please check the API parameters!\n", ret);
+        return false;
+    }
+
+    mConfigHandGst = (rkxcam_hdgst_cfg *)rkxcam_get_default_cfg(mContextHandGst, 0, RKXCAM_MODULE_AI_HDGST);
+    mConfigHandGst->bEnableHDGST = 1;
+    rkxcam_set_default_cfg(mConfigHandGst, RKXCAM_MODULE_AI_HDGST);
+    mConfigHandGst->bDrawLines     = 1;
+    mConfigHandGst->nLineThickness = 4;
+    mConfigHandGst->nLineColor     = 0x0000FF;
+
+    mHandGstGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_YCrCb_420_SP,
+            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+    if (mHandGstGraphicBuffer->initCheck() != android::NO_ERROR) {
+        LOGE("Failed to create GraphicBuffer");
+        return false;
+    }
+    mHandGstOutBuffer = AHardwareBuffer_from_GraphicBuffer(mHandGstGraphicBuffer.get());
+    if (mHandGstOutBuffer == nullptr) {
+        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+        return false;
+    }
+    mHandGstOutFd = AHardwareBuffer_getNativeHandle(mHandGstOutBuffer)->data[0];
+    AHardwareBuffer_Desc outDesc;
+    AHardwareBuffer_describe(mHandGstOutBuffer, &outDesc);
+    LOGD("native_init_HandGst out buffer width is : %d, buffer height is : %d", outDesc.width, outDesc.height);
+    int outResult = AHardwareBuffer_lock(mHandGstOutBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &mHandGstOutVirtualAddress);
+    if (outResult != 0) {
+        LOGE("Failed to lock hardware buffer");
+        return false;
+    }
+
+    LOGD("rkxcam_init HandGst success");
+    return true;
+}
+
+bool RkCameraAlgoManager::destroyHandGst() {
+    LOGD("@%s", __FUNCTION__);
+    int ret = -1;
+    ret = rkxcam_deinit(mContextHandGst);
+    if (ret) {
+        LOGE("Failed to call rkxcam_deinit() HandGst %d\n", ret);
+        return false;
+    }
+    mConfigHandGst = nullptr;
+    AHardwareBuffer_release(mHandGstOutBuffer);
+
     LOGD("@%s success", __FUNCTION__);
     return true;
 }

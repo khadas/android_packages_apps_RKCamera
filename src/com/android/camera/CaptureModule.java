@@ -493,12 +493,14 @@ public class CaptureModule extends CameraModule implements
                                 });
                             }
                             if (!mFaceDetInitDone && (mFaceDetEnabled || mFaceFocusEnabled)) {
-                                mFaceDetInitDone = mRkCameraAlgoManager.native_init_faceDetect(
-                                        mContext.getFilesDir().getPath() + "/models", inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                                mRkCameraAlgoManager.initFaceDet(inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), result -> {
+                                    mFaceDetInitDone = result;
+                                });
                             }
                             if (!mHandGstInitDone && mHandGstEnabled) {
-                                mHandGstInitDone = mRkCameraAlgoManager.native_init_handGesture(
-                                        mContext.getFilesDir().getPath() + "/models", inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                                mRkCameraAlgoManager.initHandGst(inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), result -> {
+                                    mHandGstInitDone = result;
+                                });
                             }
                             if (!mSmileDetInitDone && mSmileDetEnabled) {
                                 mRkCameraAlgoManager.initSmileDet(result -> {
@@ -522,7 +524,7 @@ public class CaptureModule extends CameraModule implements
                                 RkFaceData rkFaceData = new RkFaceData(inHardwareBuffer,
                                     inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
                                     mFaceSmooth, mFaceWhitening, mFaceSlim, mFaceEyeZoom, mFaceLipStick, mFaceBlusher);
-                                mOutHardwareBuffer = mRkCameraAlgoManager.native_proc_faceDetect(rkFaceData);
+                                mOutHardwareBuffer = mRkCameraAlgoManager.procFaceDet(rkFaceData);
                                 if (mFaceFocusEnabled) {
                                     focusAndMeterAtFace(rkFaceData);
                                 }
@@ -532,7 +534,7 @@ public class CaptureModule extends CameraModule implements
                             } else if (mHandGstInitDone && mHandGstEnabled) {
                                 RkHandData rkHandData = new RkHandData(inHardwareBuffer,
                                         inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
-                                mOutHardwareBuffer = mRkCameraAlgoManager.native_proc_handGesture(rkHandData);
+                                mOutHardwareBuffer = mRkCameraAlgoManager.procHandGst(rkHandData);
                                 String message = String.format("handNum:%d, handGsture =%d]",
                                         rkHandData.handNum, rkHandData.handGsture);
                                 //Log.d(TAG, message);
@@ -1434,8 +1436,8 @@ public class CaptureModule extends CameraModule implements
         mCameraHandler.removeCallbacksAndMessages(null);
         mCameraHandler.getLooper().quitSafely();
         mRkCameraAlgoManager.destroyBfc(result -> {});
-        mRkCameraAlgoManager.native_destroy_faceDetect();
-        mRkCameraAlgoManager.native_destroy_handGesture();
+        mRkCameraAlgoManager.destroyFaceDet(result -> {});
+        mRkCameraAlgoManager.destroyHandGst(result -> {});
         mRkCameraAlgoManager.destroyDmr(result -> {});
         mRkCameraAlgoManager.destroyDocEnhance(result -> {});
         mRkCameraAlgoManager.destroySmileDet(result -> {});

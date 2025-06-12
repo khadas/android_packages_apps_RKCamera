@@ -310,9 +310,33 @@ class RkCameraAlgoManager {
         bool initSmileDet();
         RkSmldFrameData procSmileDet(RkSmileDetData rkSmileDetData);
         bool destroySmileDet();
+        bool initFaceDet(int width, int height);
+        bool destroyFaceDet();
+        bool initHandGst(int width, int height);
+        bool destroyHandGst();
+
         void saveNV12ToFile(void* outAddress, int width, int height, const std::string& filePath);
         void saveRGBToFile(void* outAddress, int width, int height, const std::string& filePath);
         void convertNV12ToNV21(void* outVirtualAddress, int width, int height);
+    public:
+        /* AI Face Detect variables */
+        android::sp<android::GraphicBuffer> mFaceDetGraphicBuffer;
+        AHardwareBuffer* mFaceDetOutBuffer;
+        void* mFaceDetOutVirtualAddress;
+        int mFaceDetOutFd;
+        int nFaceDetProcIdx = 0;
+        rkxcam_context mContextFaceDet = 0;
+        rkxcam_fcdet_cfg *mConfigFaceDet = nullptr;
+
+        /* AI Hand Gesture variables */
+        android::sp<android::GraphicBuffer> mHandGstGraphicBuffer;
+        AHardwareBuffer* mHandGstOutBuffer;
+        void* mHandGstOutVirtualAddress;
+        int mHandGstOutFd;
+        int nHandGstProcIdx = 0;
+        rkxcam_context mContextHandGst = 0;
+        rkxcam_hdgst_cfg *mConfigHandGst = nullptr;
+
     private:
         const char* mModelsPath = nullptr;
         rkxcam_context mContextBfcPreview = 0;
@@ -321,6 +345,7 @@ class RkCameraAlgoManager {
         rkxcam_context mContextDD = 0;
         rkxcam_context mContextDE = 0;
         rkxcam_context mContextSmld = 0;
+
         int nBfcPreviewProcIdx = 0;
         int nBfcPictureProcIdx = 0;
         int nDmrProcIdx = 0;
@@ -329,5 +354,6 @@ class RkCameraAlgoManager {
         int nSmldProcIdx = 0;
         int nSmld = 0;
         rkxcam_smld_cfg *mConfigSmld = nullptr;
+
         void exit();
 };
