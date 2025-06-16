@@ -141,7 +141,7 @@ public class RkCameraAlgoManager {
     }
 
     public CompletableFuture<HardwareBuffer> procDmr(RkDmrData rkDmrData) {
-        if (mIsDmrInitDone) {
+        if (!mIsDmrInitDone) {
             Log.e(TAG, "procDmr: dmr not init");
             return null;
         }
@@ -158,7 +158,7 @@ public class RkCameraAlgoManager {
     }
 
     public void destroyDmr(OnDestroyDmrListener listener) {
-        if (mIsDmrInitDone) {
+        if (!mIsDmrInitDone) {
             Log.e(TAG, "destroyDmr: dmr not init");
             return;
         }
