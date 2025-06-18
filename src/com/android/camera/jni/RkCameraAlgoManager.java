@@ -497,4 +497,28 @@ public class RkCameraAlgoManager {
     public native boolean native_destroy_smile_detect(long nativeHandle);
 
     public native boolean native_exit(long nativeHandle);
+
+    public boolean getIsBfcInitDone() {
+        return mIsBfcInitDone;
+    }
+
+    public boolean getIsDmrInitDone() {
+        return mIsDmrInitDone;
+    }
+
+    public boolean getIsDocEnhanceInitDone() {
+        return mIsDocEnhanceInitDone;
+    }
+
+    public boolean getIsSmileDetInitDone() {
+        return mIsSmileDetInitDone;
+    }
+
+    public boolean getIsFaceDetInitDone() {
+        return mIsFaceDetInitDone;
+    }
+
+    public boolean getIsHandGstInitDone() {
+        return mHandGstInitDone;
+    }
 }

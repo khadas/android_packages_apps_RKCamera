@@ -124,6 +124,7 @@ import com.android.camera.device.ActiveCameraDeviceTracker;
 import com.android.camera.device.CameraId;
 import com.android.camera.filmstrip.FilmstripContentPanel;
 import com.android.camera.filmstrip.FilmstripController;
+import com.android.camera.jni.RkCameraAlgoManager;
 import com.android.camera.module.ModuleController;
 import com.android.camera.module.ModulesInfo;
 import com.android.camera.one.OneCameraException;
@@ -326,6 +327,8 @@ public class CameraActivity extends QuickActivity
 
     /** First run dialog */
     private FirstRunDialog mFirstRunDialog;
+
+    public RkCameraAlgoManager mRkCameraAlgoManager;
 
     @Override
     public CameraAppUI getCameraAppUI() {
@@ -1774,6 +1777,7 @@ public class CameraActivity extends QuickActivity
         profile.mark();
         mCameraAppUI.prepareModuleUI();
         profile.mark("Init Current Module UI");
+        mRkCameraAlgoManager = new RkCameraAlgoManager();
         mCurrentModule.init(this, isSecureCamera(), isCaptureIntent());
         profile.mark("Init CurrentModule");
 
@@ -2659,6 +2663,7 @@ public class CameraActivity extends QuickActivity
         }
         CameraAgentFactory.recycle(CameraAgentFactory.CameraApi.API_1);
         CameraAgentFactory.recycle(CameraAgentFactory.CameraApi.AUTO);
+        mRkCameraAlgoManager.exit(result -> {});
     }
 
     @Override
@@ -3831,5 +3836,9 @@ public class CameraActivity extends QuickActivity
                 }
             }
         }
+    }
+
+    public RkCameraAlgoManager getRkCameraAlgoManager() {
+        return mRkCameraAlgoManager;
     }
 }

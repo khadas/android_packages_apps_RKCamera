@@ -753,7 +753,7 @@ bool RkCameraAlgoManager::destroyFaceDet() {
         return false;
     }
     mConfigFaceDet = nullptr;
-    AHardwareBuffer_release(mFaceDetOutBuffer);
+    //AHardwareBuffer_release(mFaceDetOutBuffer);
     
     LOGD("@%s success", __FUNCTION__);
     return true;
@@ -822,7 +822,7 @@ bool RkCameraAlgoManager::destroyHandGst() {
         return false;
     }
     mConfigHandGst = nullptr;
-    AHardwareBuffer_release(mHandGstOutBuffer);
+    //AHardwareBuffer_release(mHandGstOutBuffer);
 
     LOGD("@%s success", __FUNCTION__);
     return true;

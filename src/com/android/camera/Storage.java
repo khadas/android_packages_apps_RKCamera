@@ -408,11 +408,7 @@ public class Storage {
         bfcInReader.close();
         surface.release();
         HardwareBuffer bfcOutHardwareBuffer = bfcInHardwareBuffer;
-        //RkCameraAlgoJNI rkCameraAlgoJNI = new RkCameraAlgoJNI();
-        /*long rkCameraAlgoNativeHandle = CaptureModule.mRkCameraAlgoManager.native_init(AndroidContext.instance().get().getFilesDir().getPath());
-        boolean bfcInitDone = false;
-        bfcInitDone = CaptureModule.mRkCameraAlgoManager.native_init_bfc(rkCameraAlgoNativeHandle);*/
-        if (CaptureModule.mBfcInitDone) {
+        if (CaptureModule.mRkCameraAlgoManager.getIsBfcInitDone()) {
             RkFaceData rkBfcData = new RkFaceData(bfcInHardwareBuffer,
                 bfcInHardwareBuffer.getWidth(), bfcInHardwareBuffer.getHeight(),
                 RkFaceData.RKXCAM_IMG_FMT_RGB, RkFaceData.RKXCAM_CLR_SPC_RGB_FULL,
@@ -458,7 +454,7 @@ public class Storage {
         dmrInReader.close();
         surface.release();
         HardwareBuffer dmrOutHardwareBuffer = dmrInHardwareBuffer;
-        if (CaptureModule.mDmrInitDone) {
+        if (CaptureModule.mRkCameraAlgoManager.getIsDmrInitDone()) {
             RkDmrData rkDmrData = new RkDmrData(dmrInHardwareBuffer,
                 dmrInHardwareBuffer.getWidth(), dmrInHardwareBuffer.getHeight(),
                 RkDmrData.RKXCAM_IMG_FMT_RGB, RkDmrData.RKXCAM_CLR_SPC_RGB_FULL);
@@ -496,7 +492,7 @@ public class Storage {
         inReader.close();
         surface.release();
         HardwareBuffer outHardwareBuffer = inHardwareBuffer;
-        if (CaptureModule.mDocEnhanceInitDone) {
+        if (CaptureModule.mRkCameraAlgoManager.getIsDocEnhanceInitDone()) {
             boolean isDetected = false;
             Deque<RkDdFrameData> deque = CaptureModule.mRkDdFrameDataDeque;
             int[] rectX = new int[4];

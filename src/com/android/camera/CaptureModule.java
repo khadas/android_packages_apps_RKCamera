@@ -460,7 +460,7 @@ public class CaptureModule extends CameraModule implements
         public void handleMessage(Message msg) {
             switch (msg.what) {
                 case MSG_UPDATE_OVERLAY_PREVIEW: {
-                    if (!mPaused) {
+                    if (!mPaused && mCamera != null) {
                         HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
                         int frameIndex = msg.arg1;
                         RkDdFrameData rkDdFrameData = new RkDdFrameData(
@@ -489,40 +489,40 @@ public class CaptureModule extends CameraModule implements
                             if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
                                 //mTextureView.setVisibility(View.INVISIBLE);
                                 mOverlayView.setVisibility(View.VISIBLE);
-                                if (!mBfcInitDone && mBfcEnabled) {
+                                if (!mRkCameraAlgoManager.getIsBfcInitDone() && mBfcEnabled) {
                                     mRkCameraAlgoManager.initBfc(result -> {
                                         mBfcInitDone = result;
                                     });
                                 }
-                                if (!mFaceDetInitDone && (mFaceDetEnabled || mFaceFocusEnabled)) {
+                                if (!mRkCameraAlgoManager.getIsFaceDetInitDone() && (mFaceDetEnabled || mFaceFocusEnabled)) {
                                     mRkCameraAlgoManager.initFaceDet(inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), result -> {
                                         mFaceDetInitDone = result;
                                     });
                                 }
-                                if (!mHandGstInitDone && mHandGstEnabled) {
+                                if (!mRkCameraAlgoManager.getIsHandGstInitDone() && mHandGstEnabled) {
                                     mRkCameraAlgoManager.initHandGst(inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), result -> {
                                         mHandGstInitDone = result;
                                     });
                                 }
-                                if (!mSmileDetInitDone && mSmileDetEnabled) {
+                                if (!mRkCameraAlgoManager.getIsSmileDetInitDone() && mSmileDetEnabled) {
                                     mRkCameraAlgoManager.initSmileDet(result -> {
                                         mSmileDetInitDone = result;
                                     });
                                 }
 
-                                if (!mDmrInitDone && mDmrEnabled) {
+                                if (!mRkCameraAlgoManager.getIsDmrInitDone() && mDmrEnabled) {
                                     mRkCameraAlgoManager.initDmr(result -> {
                                         mDmrInitDone = result;
                                     });
                                 }
-                                if (!mDocEnhanceInitDone && mDocEnhanceEnabled) {
+                                if (!mRkCameraAlgoManager.getIsDocEnhanceInitDone() && mDocEnhanceEnabled) {
                                     mRkCameraAlgoManager.initDocEnhance(result -> {
                                         mDocEnhanceInitDone = result;
                                     });
                                 }
-                                if (mBfcInitDone && mBfcEnabled) {
+                                if (mRkCameraAlgoManager.getIsBfcInitDone() && mBfcEnabled) {
                                     mOutHardwareBuffer = procBfc(inHardwareBuffer);
-                                } else if (mFaceDetInitDone && (mFaceDetEnabled || mFaceFocusEnabled)) {
+                                } else if (mRkCameraAlgoManager.getIsFaceDetInitDone() && (mFaceDetEnabled || mFaceFocusEnabled)) {
                                     RkFaceData rkFaceData = new RkFaceData(inHardwareBuffer,
                                         inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
                                         mFaceSmooth, mFaceWhitening, mFaceSlim, mFaceEyeZoom, mFaceLipStick, mFaceBlusher);
@@ -533,7 +533,7 @@ public class CaptureModule extends CameraModule implements
                                     if (rkFaceData != null) {
                                         rkFaceData = null;
                                     }
-                                } else if (mHandGstInitDone && mHandGstEnabled) {
+                                } else if (mRkCameraAlgoManager.getIsHandGstInitDone() && mHandGstEnabled) {
                                     RkHandData rkHandData = new RkHandData(inHardwareBuffer,
                                             inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
                                     mOutHardwareBuffer = mRkCameraAlgoManager.procHandGst(rkHandData);
@@ -553,7 +553,7 @@ public class CaptureModule extends CameraModule implements
                                     /* is do picture now */
                                     mShutterDone = false;
                                     }
-                                } else if (mDocEnhanceInitDone && mDocEnhanceEnabled && frameIndex % 5 == 0) {
+                                } else if (mRkCameraAlgoManager.getIsDocEnhanceInitDone() && mDocEnhanceEnabled && frameIndex % 5 == 0) {
                                     RkDocEnhanceData rkDocEnhanceData = new RkDocEnhanceData(inHardwareBuffer,
                                             frameIndex, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
                                             RkDocEnhanceData.RKXCAM_IMG_FMT_NV12, RkDocEnhanceData.RKXCAM_CLR_SPC_YUV_709_FULL);
@@ -567,7 +567,7 @@ public class CaptureModule extends CameraModule implements
                                         e.printStackTrace();
                                         Log.e(TAG, "procDD failed");
                                     }
-                                } else if (mSmileDetInitDone && mSmileDetEnabled && frameIndex % 3 == 0) {
+                                } else if (mRkCameraAlgoManager.getIsSmileDetInitDone() && mSmileDetEnabled && frameIndex % 3 == 0) {
                                     RkSmileDetData rkSmileDetData = new RkSmileDetData(inHardwareBuffer,
                                             frameIndex, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
                                             RkDocEnhanceData.RKXCAM_IMG_FMT_NV12, RkDocEnhanceData.RKXCAM_CLR_SPC_YUV_709_FULL);
@@ -1008,7 +1008,7 @@ public class CaptureModule extends CameraModule implements
         });
 
         //mMediaActionSound.load(MediaActionSound.SHUTTER_CLICK);
-        mRkCameraAlgoManager = new RkCameraAlgoManager();
+        mRkCameraAlgoManager = mCameraActivity.getRkCameraAlgoManager();
         mRkCameraAlgoManager.init(mContext.getFilesDir().getPath() + "/models", nativeHandle -> {
             mRkCameraAlgoNativeHandle = nativeHandle;
         });
@@ -1418,7 +1418,6 @@ public class CaptureModule extends CameraModule implements
         getServices().getRemoteShutterListener().onModuleExit();
         mBurstController.release();
         closeCamera();
-        exitOverlayPreview();
         resetTextureBufferSize();
         if (mSoundPlayerLoaded) {
             mSoundPlayer.unloadSound(R.raw.timer_final_second);
@@ -1447,7 +1446,6 @@ public class CaptureModule extends CameraModule implements
         mCameraHandler.removeCallbacksAndMessages(null);
         mCameraHandler.getLooper().quitSafely();
         mPreviewOverlayHandler.removeCallbacksAndMessages(null);
-        exitOverlayPreview();
     }
 
     @Override
@@ -2356,6 +2354,7 @@ public class CaptureModule extends CameraModule implements
             mPreviewHumanBlur.deinit();
         }
         profile.stop();
+        exitOverlayPreview();
     }
 
     /**
@@ -2552,6 +2551,9 @@ public class CaptureModule extends CameraModule implements
         mRkCameraAlgoManager.destroyDmr(result -> {});
         mRkCameraAlgoManager.destroyDocEnhance(result -> {});
         mRkCameraAlgoManager.destroySmileDet(result -> {});
-        mRkCameraAlgoManager.exit(result -> {});
+    }
+
+    public RkCameraAlgoManager getRkCameraAlgoManager(){
+        return mRkCameraAlgoManager;
     }
 }
