@@ -374,6 +374,8 @@ JNIEXPORT jobject JNICALL native_proc_faceDetect(JNIEnv * env, jobject thiz, jlo
     int height = env->GetIntField(rkFaceData, fields.height);
     int faceNum = env->GetIntField(rkFaceData, fields.faceNum);
     //LOGD("faceNum: %d", faceNum);
+    if (debug_en)
+        LOGD("wxh(%dx%d), faceNum: %d, rkCameraAlgoManager->nFaceDetProcIdx(%d)", width, height, faceNum, rkCameraAlgoManager->nProcIdx);
 
     //get in AHardwareBuffer
     jobject inHardwareBufferObj = env->GetObjectField(rkFaceData, fields.inHardwareBuffer);
@@ -418,22 +420,24 @@ JNIEXPORT jobject JNICALL native_proc_faceDetect(JNIEnv * env, jobject thiz, jlo
     rkxcam_query(NULL, RKXCAM_QUERY_IMG_BUF_INFO, sizeof(rkxcam_imgbuf_info), &srcBufInfo);
     memcpy(&dstBufInfo, &srcBufInfo, sizeof(rkxcam_imgbuf_info));
 
-    dstBufInfo.nFdValue = rkCameraAlgoManager->mFaceDetOutFd;
-    dstBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkCameraAlgoManager->mFaceDetOutVirtualAddress);
-    dstBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(rkCameraAlgoManager->mFaceDetOutVirtualAddress) + width * height;
+    dstBufInfo.nFdValue = rkCameraAlgoManager->mOutFd;
+    dstBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkCameraAlgoManager->mOutVirtualAddress);
+    dstBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(rkCameraAlgoManager->mOutVirtualAddress) + width * height;
 
     procParams.nSrcImgNum = 1;
     procParams.nDstImgNum = 1;
-    procParams.nProcIdx = rkCameraAlgoManager->nFaceDetProcIdx;
-    nProcIdx = rkCameraAlgoManager->nFaceDetProcIdx++;
+    procParams.nProcIdx = rkCameraAlgoManager->nProcIdx;
+    nProcIdx = rkCameraAlgoManager->nProcIdx++;
     procParams.bEnablePropControl = 0;
     procParams.bEnableSliderControl = 0;
 
     bool  dump_en = property_get_bool("vendor.rkxcam.dumpenable", false);
-    if (dump_en && nProcIdx < 5) {
+    int32_t dump_start = property_get_int32("vendor.rkxcam.dumpstart", 0);
+
+    if (dump_en && (nProcIdx > dump_start) && (nProcIdx < dump_start + 10)) {
         char filename[128];
         filename[0] = 0x00;
-        sprintf(filename, "/sdcard/RKCamera/pictures/rkxcam_faceDet_in_%dx%d_%d_nv12.yuv", width, height, nProcIdx-1);
+        sprintf(filename, "/sdcard/RKCamera/pictures/rkxcam_faceDet_in_%dx%d_%d_nv12.yuv", width, height, nProcIdx);
         LOGD("inFilePath:%s", filename);
         saveNV12ToFile(inVirtualAddress, width, height, filename);
     }
@@ -463,14 +467,15 @@ JNIEXPORT jobject JNICALL native_proc_faceDetect(JNIEnv * env, jobject thiz, jlo
     env->SetIntField(rect, fields.rect_bottom, (configFaceDet->aFaceRect[0].x+configFaceDet->aFaceRect[0].h));
     env->SetObjectField(rkFaceData, fields.faceRect, rect);
 
-    if (dump_en && nProcIdx < 5) {
+    convertNV12ToNV21(rkCameraAlgoManager->mOutVirtualAddress, width, height);
+
+    if (dump_en && (nProcIdx > dump_start) && (nProcIdx < dump_start + 10)) {
         char filename[128];
         filename[0] = 0x00;
-        sprintf(filename, "/sdcard/RKCamera/pictures/rkxcam_faceDet_out_%dx%d_%d_nv12.yuv", width, height, nProcIdx-1);
+        sprintf(filename, "/sdcard/RKCamera/pictures/rkxcam_faceDet_out_%dx%d_%d_nv12.yuv", width, height, nProcIdx);
         LOGD("outFilePath:%s", filename);
-        saveNV12ToFile(rkCameraAlgoManager->mFaceDetOutVirtualAddress, width, height, filename);
+        saveNV12ToFile(rkCameraAlgoManager->mOutVirtualAddress, width, height, filename);
     }
-    convertNV12ToNV21(rkCameraAlgoManager->mFaceDetOutVirtualAddress, width, height);
 
     AHardwareBuffer_unlock(inBuffer, nullptr);
 
@@ -480,7 +485,7 @@ JNIEXPORT jobject JNICALL native_proc_faceDetect(JNIEnv * env, jobject thiz, jlo
         mRectClass = NULL;
     }
 
-    return AHardwareBuffer_toHardwareBuffer(env, rkCameraAlgoManager->mFaceDetOutBuffer);
+    return AHardwareBuffer_toHardwareBuffer(env, rkCameraAlgoManager->mOutBuffer);
 }
 
 JNIEXPORT jboolean JNICALL native_destroy_faceDetect(JNIEnv * env, jobject thiz, long nativeHandle) {
@@ -573,14 +578,14 @@ JNIEXPORT jobject JNICALL native_proc_handGesture(JNIEnv * env, jobject thiz, jl
     rkxcam_query(NULL, RKXCAM_QUERY_IMG_BUF_INFO, sizeof(rkxcam_imgbuf_info), &srcBufInfo);
     memcpy(&dstBufInfo, &srcBufInfo, sizeof(rkxcam_imgbuf_info));
 
-    dstBufInfo.nFdValue = rkCameraAlgoManager->mHandGstOutFd;
-    dstBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkCameraAlgoManager->mHandGstOutVirtualAddress);
-    dstBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(rkCameraAlgoManager->mHandGstOutVirtualAddress) + width * height;
+    dstBufInfo.nFdValue = rkCameraAlgoManager->mOutFd;
+    dstBufInfo.aPlaneAddrs[0] = static_cast<uint8_t *>(rkCameraAlgoManager->mOutVirtualAddress);
+    dstBufInfo.aPlaneAddrs[1] = static_cast<uint8_t *>(rkCameraAlgoManager->mOutVirtualAddress) + width * height;
 
     procParams.nSrcImgNum = 1;
     procParams.nDstImgNum = 1;
-    procParams.nProcIdx = rkCameraAlgoManager->nHandGstProcIdx;
-    nProcIdx = rkCameraAlgoManager->nHandGstProcIdx++;
+    procParams.nProcIdx = rkCameraAlgoManager->nProcIdx;
+    nProcIdx = rkCameraAlgoManager->nProcIdx++;
     procParams.bEnablePropControl = 0;
     procParams.bEnableSliderControl = 0;
 
@@ -629,10 +634,10 @@ JNIEXPORT jobject JNICALL native_proc_handGesture(JNIEnv * env, jobject thiz, jl
         filename[0] = 0x00;
         sprintf(filename, "/sdcard/RKCamera/pictures/rkxcam_handGesture_out_%dx%d_%d_nv12.yuv", width, height, nProcIdx-1);
         LOGD("outFilePath:%s", filename);
-        saveNV12ToFile(rkCameraAlgoManager->mHandGstOutVirtualAddress, width, height, filename);
+        saveNV12ToFile(rkCameraAlgoManager->mOutVirtualAddress, width, height, filename);
     }
 
-    convertNV12ToNV21(rkCameraAlgoManager->mHandGstOutVirtualAddress, width, height);
+    convertNV12ToNV21(rkCameraAlgoManager->mOutVirtualAddress, width, height);
     AHardwareBuffer_unlock(inBuffer, nullptr);
 
     env->DeleteLocalRef(rect);
@@ -641,7 +646,7 @@ JNIEXPORT jobject JNICALL native_proc_handGesture(JNIEnv * env, jobject thiz, jl
         mRectClass = NULL;
     }
 
-    return AHardwareBuffer_toHardwareBuffer(env, rkCameraAlgoManager->mHandGstOutBuffer);
+    return AHardwareBuffer_toHardwareBuffer(env, rkCameraAlgoManager->mOutBuffer);
 }
 
 JNIEXPORT jboolean JNICALL native_destroy_handGesture(JNIEnv * env, jobject thiz, long nativeHandle) {
@@ -1088,6 +1093,31 @@ JNIEXPORT jboolean JNICALL native_destroy_smile_detect(JNIEnv * env, jobject thi
     return true;
 }
 
+JNIEXPORT jboolean JNICALL native_reinit_buf(JNIEnv * env, jobject thiz, jlong nativeHandle, jint width, jint height)
+{
+    RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
+
+    LOGD("@%s: nativeHandle:%p", __FUNCTION__, rkCameraAlgoManager);
+    if(!rkCameraAlgoManager->reInitBuf(width, height)) {
+        LOGE("@%s failed", __FUNCTION__);
+        return false;
+    }
+    LOGD("@%s: success", __FUNCTION__);
+    return true;
+}
+
+JNIEXPORT jboolean JNICALL native_destroy_buf(JNIEnv * env, jobject thiz, long nativeHandle) {
+    LOGD("@%s", __FUNCTION__);
+    RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
+    if(!rkCameraAlgoManager->destroyBuf()) {
+        LOGE("destroySmileDet failed");
+        return false;
+    }
+
+    LOGD("@%s: success", __FUNCTION__);
+    return true;
+}
+
 JNIEXPORT jboolean JNICALL native_exit(JNIEnv * env, jobject thiz, long nativeHandle) {
     LOGD("native_exit");
     RkCameraAlgoManager* rkCameraAlgoManager = reinterpret_cast<RkCameraAlgoManager*>(nativeHandle);
@@ -1119,6 +1149,8 @@ static JNINativeMethod gMethods[] = {
     { "native_init_smile_detect", "(J)Z", (void*) native_init_smile_detect },
     { "native_proc_smile_detect", "(JLcom/android/camera/model/RkSmileDetData;)Lcom/android/camera/model/RkSmldFrameData;", (void*) native_proc_smile_detect },
     { "native_destroy_smile_detect", "(J)Z", (void*) native_destroy_smile_detect },
+    { "native_reinit_buf", "(JII)Z", (void*) native_reinit_buf },
+    { "native_destroy_buf", "(J)Z", (void*) native_destroy_buf },
     { "native_exit", "(J)Z", (void*) native_exit }
 };
 

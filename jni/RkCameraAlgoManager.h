@@ -314,17 +314,19 @@ class RkCameraAlgoManager {
         bool destroyFaceDet();
         bool initHandGst(int width, int height);
         bool destroyHandGst();
+        bool reInitBuf(int width, int height);
+        bool destroyBuf();
 
         void saveNV12ToFile(void* outAddress, int width, int height, const std::string& filePath);
         void saveRGBToFile(void* outAddress, int width, int height, const std::string& filePath);
         void convertNV12ToNV21(void* outVirtualAddress, int width, int height);
     public:
         /* AI Face Detect variables */
-        android::sp<android::GraphicBuffer> mFaceDetGraphicBuffer;
-        AHardwareBuffer* mFaceDetOutBuffer;
-        void* mFaceDetOutVirtualAddress;
-        int mFaceDetOutFd;
-        int nFaceDetProcIdx = 0;
+        android::sp<android::GraphicBuffer> mGraphicBuffer;
+        AHardwareBuffer* mOutBuffer;
+        void* mOutVirtualAddress;
+        int mOutFd;
+        int nProcIdx = 0;
         rkxcam_context mContextFaceDet = 0;
         rkxcam_fcdet_cfg *mConfigFaceDet = nullptr;
 

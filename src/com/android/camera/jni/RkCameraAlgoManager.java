@@ -41,6 +41,7 @@ public class RkCameraAlgoManager {
     private boolean mIsSmileDetInitDone = false;
     private boolean mIsFaceDetInitDone = false;
     private boolean mHandGstInitDone = false;
+    private boolean mIsBufInitDone = false;
 
     public RkCameraAlgoManager() {
         getClassLoader();
@@ -299,9 +300,12 @@ public class RkCameraAlgoManager {
         }
         mHandler.post(() -> {
             while(!mIsFaceDetInitDone) {
+                String message = String.format("initFaceDet wxh:%dx%d]", width, height);
+                Log.d(TAG, message);
                 boolean result = native_init_faceDetect(mNativeHandle, width, height);
                 if (result) {
                     mIsFaceDetInitDone = true;
+                    mIsBufInitDone = true;
                     if (listener != null) {
                         listener.onInitFaceDetComplete(result);
                     }
@@ -312,7 +316,7 @@ public class RkCameraAlgoManager {
     }
 
     public HardwareBuffer procFaceDet(RkFaceData rkFaceData) {
-        if (!mIsFaceDetInitDone) {
+        if (!mIsFaceDetInitDone || !mIsBufInitDone) {
             Log.e(TAG, "procFaceDet: face detect not init");
             return null;
         }
@@ -331,6 +335,7 @@ public class RkCameraAlgoManager {
                 listener.onDestroyFaceDetComplete(result);
             }
             mIsFaceDetInitDone = false;
+            mIsBufInitDone = false;
         });
     }
 
@@ -344,6 +349,7 @@ public class RkCameraAlgoManager {
                 boolean result = native_init_handGesture(mNativeHandle, width, height);
                 if (result) {
                     mHandGstInitDone = true;
+                    mIsBufInitDone = true;
                     if (listener != null) {
                         listener.onInitHandGstComplete(result);
                     }
@@ -354,7 +360,7 @@ public class RkCameraAlgoManager {
     }
 
     public HardwareBuffer procHandGst(RkHandData rkHandData) {
-        if (!mHandGstInitDone) {
+        if (!mHandGstInitDone || !mIsBufInitDone) {
             Log.e(TAG, "procHandGesture: hand gesture not init");
             return null;
         }
@@ -374,6 +380,43 @@ public class RkCameraAlgoManager {
                 listener.onDestroyHandGstComplete(result);
             }
             mHandGstInitDone = false;
+            mIsBufInitDone = false;
+        });
+    }
+
+    public void reInitBuf(int width, int height, OnReInitBufListener listener) {
+        if (!mIsModelInitDone) {
+            Log.e(TAG, "AI models not init");
+            return;
+        }
+        mHandler.post(() -> {
+            while(!mIsBufInitDone) {
+                String message = String.format("Reinitbuf wxh:%dx%d]", width, height);
+                Log.d(TAG, message);
+                boolean result = native_reinit_buf(mNativeHandle, width, height);
+                if (result) {
+                    mIsBufInitDone = true;
+                    if (listener != null) {
+                        listener.onReInitBufComplete(result);
+                    }
+                    break;
+                }
+            }
+        });
+    }
+
+    public void destroyBuf(OnDestroyBufListener listener) {
+        if (!mIsModelInitDone) {
+            Log.e(TAG, "AI models not init");
+            return;
+        }
+
+        mHandler.post(() -> {
+            boolean result = native_destroy_buf(mNativeHandle);
+            if (listener != null) {
+                listener.onDestroyBufComplete(result);
+            }
+            mIsBufInitDone = false;
         });
     }
 
@@ -452,6 +495,14 @@ public class RkCameraAlgoManager {
         void onDestroyHandGstComplete(boolean result);
     }
 
+    public interface OnReInitBufListener {
+        void onReInitBufComplete(boolean result);
+    }
+
+    public interface OnDestroyBufListener {
+        void onDestroyBufComplete(boolean result);
+    }
+
     public interface OnExitListener {
         void onExitComplete(boolean result);
     }
@@ -495,6 +546,10 @@ public class RkCameraAlgoManager {
     public native RkSmldFrameData native_proc_smile_detect(long nativeHandle, RkSmileDetData rkSmileDetData);
 
     public native boolean native_destroy_smile_detect(long nativeHandle);
+
+    public native boolean native_reinit_buf(long nativeHandle, int width, int height);
+
+    public native boolean native_destroy_buf(long nativeHandle);
 
     public native boolean native_exit(long nativeHandle);
 

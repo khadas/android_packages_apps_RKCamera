@@ -698,6 +698,7 @@ bool RkCameraAlgoManager::initFaceDet(int width, int height) {
         LOGE("Failed to call rkxcam_set_cache_path() Face %d, Please check the API parameters!\n", ret);
         return false;
     }
+    LOGD(" buffer widthxheight is : %dx%d", width, height);
 
     int order = 0;
     rkxcam_init_params initParams;
@@ -719,22 +720,22 @@ bool RkCameraAlgoManager::initFaceDet(int width, int height) {
     mConfigFaceDet->nLineThickness = 4;
     mConfigFaceDet->nLineColor     = 0x0000FF;
 
-    mFaceDetGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_YCrCb_420_SP,
+    mGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_YCrCb_420_SP,
             GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
-    if (mFaceDetGraphicBuffer->initCheck() != android::NO_ERROR) {
+    if (mGraphicBuffer->initCheck() != android::NO_ERROR) {
         LOGE("Failed to create GraphicBuffer");
         return false;
     }
-    mFaceDetOutBuffer = AHardwareBuffer_from_GraphicBuffer(mFaceDetGraphicBuffer.get());
-    if (mFaceDetOutBuffer == nullptr) {
+    mOutBuffer = AHardwareBuffer_from_GraphicBuffer(mGraphicBuffer.get());
+    if (mOutBuffer == nullptr) {
         LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
         return false;
     }
-    mFaceDetOutFd = AHardwareBuffer_getNativeHandle(mFaceDetOutBuffer)->data[0];
+    mOutFd = AHardwareBuffer_getNativeHandle(mOutBuffer)->data[0];
     AHardwareBuffer_Desc outDesc;
-    AHardwareBuffer_describe(mFaceDetOutBuffer, &outDesc);
+    AHardwareBuffer_describe(mOutBuffer, &outDesc);
     LOGD("native_init_face out buffer width is : %d, buffer height is : %d", outDesc.width, outDesc.height);
-    int outResult = AHardwareBuffer_lock(mFaceDetOutBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &mFaceDetOutVirtualAddress);
+    int outResult = AHardwareBuffer_lock(mOutBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &mOutVirtualAddress);
     if (outResult != 0) {
         LOGE("Failed to lock hardware buffer");
         return false;
@@ -754,7 +755,7 @@ bool RkCameraAlgoManager::destroyFaceDet() {
     }
     mConfigFaceDet = nullptr;
     //AHardwareBuffer_release(mFaceDetOutBuffer);
-    
+    mGraphicBuffer = nullptr;
     LOGD("@%s success", __FUNCTION__);
     return true;
 }
@@ -788,22 +789,22 @@ bool RkCameraAlgoManager::initHandGst(int width, int height) {
     mConfigHandGst->nLineThickness = 4;
     mConfigHandGst->nLineColor     = 0x0000FF;
 
-    mHandGstGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_YCrCb_420_SP,
+    mGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_YCrCb_420_SP,
             GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
-    if (mHandGstGraphicBuffer->initCheck() != android::NO_ERROR) {
+    if (mGraphicBuffer->initCheck() != android::NO_ERROR) {
         LOGE("Failed to create GraphicBuffer");
         return false;
     }
-    mHandGstOutBuffer = AHardwareBuffer_from_GraphicBuffer(mHandGstGraphicBuffer.get());
-    if (mHandGstOutBuffer == nullptr) {
+    mOutBuffer = AHardwareBuffer_from_GraphicBuffer(mGraphicBuffer.get());
+    if (mOutBuffer == nullptr) {
         LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
         return false;
     }
-    mHandGstOutFd = AHardwareBuffer_getNativeHandle(mHandGstOutBuffer)->data[0];
+    mOutFd = AHardwareBuffer_getNativeHandle(mOutBuffer)->data[0];
     AHardwareBuffer_Desc outDesc;
-    AHardwareBuffer_describe(mHandGstOutBuffer, &outDesc);
+    AHardwareBuffer_describe(mOutBuffer, &outDesc);
     LOGD("native_init_HandGst out buffer width is : %d, buffer height is : %d", outDesc.width, outDesc.height);
-    int outResult = AHardwareBuffer_lock(mHandGstOutBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &mHandGstOutVirtualAddress);
+    int outResult = AHardwareBuffer_lock(mOutBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &mOutVirtualAddress);
     if (outResult != 0) {
         LOGE("Failed to lock hardware buffer");
         return false;
@@ -822,8 +823,44 @@ bool RkCameraAlgoManager::destroyHandGst() {
         return false;
     }
     mConfigHandGst = nullptr;
+    mGraphicBuffer = nullptr;
     //AHardwareBuffer_release(mHandGstOutBuffer);
 
+    LOGD("@%s success", __FUNCTION__);
+    return true;
+}
+
+bool RkCameraAlgoManager::reInitBuf(int width, int height) {
+    LOGD("@%s", __FUNCTION__);
+
+    mGraphicBuffer = new android::GraphicBuffer(width, height, HAL_PIXEL_FORMAT_YCrCb_420_SP,
+            GRALLOC_USAGE_SW_WRITE_OFTEN | GRALLOC_USAGE_SW_READ_OFTEN | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE);
+    if (mGraphicBuffer->initCheck() != android::NO_ERROR) {
+        LOGE("Failed to create GraphicBuffer");
+        return false;
+    }
+    mOutBuffer = AHardwareBuffer_from_GraphicBuffer(mGraphicBuffer.get());
+    if (mOutBuffer == nullptr) {
+        LOGE("Failed to convert AHardwareBuffer to Java HardwareBuffer");
+        return false;
+    }
+    mOutFd = AHardwareBuffer_getNativeHandle(mOutBuffer)->data[0];
+    AHardwareBuffer_Desc outDesc;
+    AHardwareBuffer_describe(mOutBuffer, &outDesc);
+    LOGD("native_init_face out buffer width is : %d, buffer height is : %d", outDesc.width, outDesc.height);
+    int outResult = AHardwareBuffer_lock(mOutBuffer, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr, &mOutVirtualAddress);
+    if (outResult != 0) {
+        LOGE("Failed to lock hardware buffer");
+        return false;
+    }
+
+    LOGD("rkxcam_init Buf success");
+    return true;
+}
+
+bool RkCameraAlgoManager::destroyBuf() {
+    LOGD("@%s", __FUNCTION__);
+    mGraphicBuffer = nullptr;
     LOGD("@%s success", __FUNCTION__);
     return true;
 }
