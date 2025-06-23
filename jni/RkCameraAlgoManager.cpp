@@ -115,7 +115,7 @@ bool RkCameraAlgoManager::procBfc(RkBfcData rkBfcData) {
     faceAttr.nBlusher = rkBfcData.blusher;
     faceAttr.nEyeZoom = rkBfcData.eyeZoom;
     faceAttr.nFaceSlim = rkBfcData.faceSlim;
-    faceAttr.nFaceWhitening = rkBfcData.faceSlim;
+    faceAttr.nFaceWhitening = rkBfcData.faceWhitening;
     faceAttr.nLipstick = rkBfcData.lipStick;
     faceAttr.nSmooth = rkBfcData.smooth;
     configBfc->sFaceAttr = faceAttr;
