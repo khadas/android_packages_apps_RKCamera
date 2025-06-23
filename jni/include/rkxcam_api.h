@@ -299,6 +299,15 @@ typedef struct _rkxcam_gaze
     bool       vld;   /* gaze valid */
 }rkxcam_gaze;
 
+typedef enum _rkxcam_gaze_state {
+    RKXCAM_GAZE_SUCCESS         = 0,
+    RKXCAM_GAZE_FACE_DET_FAIL   = 1,
+    RKXCAM_GAZE_FACE_3D_FAIL    = 2,
+    RKXCAM_GAZE_VECT_EST_FAIL   = 3,
+    RKXCAM_GAZE_POINT_EST_FAIL  = 4,
+    RKXCAM_GAZE_OUT_STATE_BUTT
+} rkxcam_gaze_state;
+
 typedef enum _rkxcam_tablet_mode {
     RKXCAM_TABLET_000  = 0,
     RKXCAM_TABLET_090  = 1,
@@ -356,6 +365,8 @@ typedef struct _rkxcam_proc_params
     uint32_t           bEnablePropControl;              /* [i] maybe deleted, reserved for future use */
     uint32_t           bEnableSliderControl;            /* [i] maybe deleted, reserved for future use */
     uint32_t           bEnableIncreaseCpuUtl;           /* [i] enable increasing CPU utilization, ONLY work with RKXCAM_FLAG_HIGH_PERFORM */
+
+    uint32_t           nRotateAngle;                    /* [i] rotate angle, range: [0, 90, 180, 270] */
 
     uint32_t           aReservedData[32];               /* reserved, for future use */
 } rkxcam_proc_params;
@@ -479,8 +490,15 @@ typedef struct _rkxcam_gaze_cfg
     rkxcam_tablet_mode      TabletMode;                  // [i] tablet direction
     rkxcam_gaze             cGaze;                       // [i] gaze point of calib mode by manual
     rkxcam_gaze_mode        eMode;                       // [i] gaze mode, prepare calibration, process calibration, process gaze estimation
+
+    int	                    bEnGazeKalman;               // [i] 1-Enable kalman filter
+    int                     uKalmanDt;                   // [i] kalman filter time step
+    int                     uKalmanMNoise;               // [i] kalman filter measurement noise
+    
     rkxcam_gaze             aGaze;                       // [o] gaze type point on screen
     uint32_t                bCalibFlag;                  // [o] calibration flag, 0: not calibrated, 1: calibrated
+    rkxcam_gaze_state       GazeOutState;                // [o] gaze estimation result
+
     uint32_t                aReservedData[1];            // reserved for future use
 } rkxcam_gaze_cfg;
 
