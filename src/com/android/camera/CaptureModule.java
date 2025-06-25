@@ -449,6 +449,7 @@ public class CaptureModule extends CameraModule implements
     private Bitmap mOverlayBitmap;
     private int mFrameCount = 0;
     private int mLastFrameCount = 0;
+    private int mRotateDegree = 0;
     private boolean mHumanBgBlurEnabled = false;
     private FaceDetector mFaceDetector;
     private PreviewHumanBlur mPreviewHumanBlur;
@@ -715,7 +716,6 @@ public class CaptureModule extends CameraModule implements
                         if (!mPaused && mCamera != null) {
                             HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
                             int frameIndex = msg.arg1;
-                            int rotateDegree = mAppController.getOrientationManager().getDeviceOrientation().getDegrees();
                             RkDdFrameData rkDdFrameData = new RkDdFrameData(
                                     frameIndex, 0, 0, false, new int[]{0, 0, 0, 0}, new int[]{0, 0, 0, 0});
                             if (mPaint == null) {
@@ -781,7 +781,7 @@ public class CaptureModule extends CameraModule implements
                                         });
                                     }
                                     if (mRkCameraAlgoManager.getIsBfcInitDone() && mBfcEnabled) {
-                                        mOutHardwareBuffer = procBfc(inHardwareBuffer, rotateDegree);
+                                        mOutHardwareBuffer = procBfc(inHardwareBuffer, mRotateDegree);
                                     } else if (mRkCameraAlgoManager.getIsFaceDetInitDone() && (mFaceDetEnabled || mFaceFocusEnabled)) {
                                         if (mBufWidth != inHardwareBuffer.getWidth() || mBufHeight != inHardwareBuffer.getHeight()) {
                                             String message = String.format("reinitFaceDet FaceDet buffer from(%dx%d) to inHardwareBuffer wxh:%dx%d]",
@@ -794,7 +794,7 @@ public class CaptureModule extends CameraModule implements
                                             mBufHeight = inHardwareBuffer.getHeight();
                                         } else {
                                             RkFaceData rkFaceData = new RkFaceData(inHardwareBuffer,
-                                                inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), rotateDegree,
+                                                inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), mRotateDegree,
                                                 mFaceSmooth, mFaceWhitening, mFaceSlim, mFaceEyeZoom, mFaceLipStick, mFaceBlusher);
                                             mOutHardwareBuffer = mRkCameraAlgoManager.procFaceDet(rkFaceData);
                                             if (mOutHardwareBuffer == null) {
@@ -820,7 +820,7 @@ public class CaptureModule extends CameraModule implements
                                             mBufHeight = inHardwareBuffer.getHeight();
                                         } else {
                                             RkHandData rkHandData = new RkHandData(inHardwareBuffer,
-                                                    inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), rotateDegree);
+                                                    inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), mRotateDegree);
                                             mOutHardwareBuffer = mRkCameraAlgoManager.procHandGst(rkHandData);
                                             if (mOutHardwareBuffer == null) {
                                                 mOutHardwareBuffer = inHardwareBuffer;
@@ -863,7 +863,7 @@ public class CaptureModule extends CameraModule implements
                                         RkSmileDetData rkSmileDetData = new RkSmileDetData(inHardwareBuffer,
                                                 frameIndex, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
                                                 RkDocEnhanceData.RKXCAM_IMG_FMT_NV12, RkDocEnhanceData.RKXCAM_CLR_SPC_YUV_709_FULL,
-                                                rotateDegree);
+                                                mRotateDegree);
                                         try {
                                             //Log.d(TAG, "procSmileDet start");
                                             CompletableFuture<RkSmldFrameData> futureSmld = mRkCameraAlgoManager.procSmileDet(rkSmileDetData);
@@ -905,7 +905,7 @@ public class CaptureModule extends CameraModule implements
                                             int viewHeight = mOverlayView.getHeight();
                                             int bitmapWidth = mOverlayBitmap.getWidth();
                                             int bitmapHeight = mOverlayBitmap.getHeight();
-                                            if (rotateDegree == 90 || rotateDegree == 270) {
+                                            if (mRotateDegree == 90 || mRotateDegree == 270) {
                                                 int temp = bitmapWidth;
                                                 bitmapWidth = bitmapHeight;
                                                 bitmapHeight = temp;
@@ -916,11 +916,11 @@ public class CaptureModule extends CameraModule implements
                                             matrix.postScale(scale, scale);
                                             float scaledBitmapWidth = bitmapWidth * scale;
                                             float scaledBitmapHeight = bitmapHeight * scale;
-                                            matrix.postRotate(rotateDegree);
+                                            matrix.postRotate(mRotateDegree);
                                             float translateX = 0;
                                             float translateY = 0;
                                             RectF previewRect = mAppController.getCameraAppUI().getPreviewRect();
-                                            switch (rotateDegree) {
+                                            switch (mRotateDegree) {
                                                 case 0:
                                                     translateX = previewRect.left;
                                                     translateY = (viewHeight - scaledBitmapHeight) / 2f;;
@@ -940,7 +940,7 @@ public class CaptureModule extends CameraModule implements
                                             }
                                             matrix.postTranslate(translateX, translateY);
                                             if (mCameraFacing != Facing.BACK) {
-                                                if (rotateDegree == 90 || rotateDegree == 270) {
+                                                if (mRotateDegree == 90 || mRotateDegree == 270) {
                                                     matrix.postScale(1, -1, scaledBitmapWidth / 2f, scaledBitmapHeight / 2f);
                                                 } else {
                                                     matrix.postScale(-1, 1, scaledBitmapWidth / 2f + previewRect.left, scaledBitmapHeight / 2f);
@@ -1011,8 +1011,6 @@ public class CaptureModule extends CameraModule implements
                                         if (mCameraFacing != Facing.BACK) {
                                             matrix.setScale(-1, 1, centerX, centerY);
                                         }
-                                        int rotateDegree = mAppController.getOrientationManager().getDeviceOrientation()
-                                                .getDegrees();
                                         //matrix.postRotate(180, centerX, centerY);
                                         matrix.postScale(scale, scale);
                                         float scaledWidth = bitmapWidth * scale;
@@ -2293,6 +2291,8 @@ public class CaptureModule extends CameraModule implements
                   public void onCameraOpened(@Nonnull final OneCamera camera) {
                       Log.d(TAG, "onCameraOpened: " + camera);
                       mCamera = camera;
+                      mRotateDegree = mAppController.getOrientationManager().getDeviceOrientation().getDegrees();
+                      Log.d(TAG, "mRotateDegree: " + mRotateDegree);
 
                       // A race condition exists where the camera may be in the process
                       // of opening (blocked), but the activity gets destroyed. If the
