@@ -30,17 +30,19 @@ public class RkSmileDetData {
     public int frameIndex;
     public int width;
     public int height;
+    public int deviceOrientation; // 0, 90, 180, 270
     public int format;
     public int color;
 
     public RkSmileDetData(HardwareBuffer inHardwareBuffer,
-            int frameIndex, int width, int height, int format, int color) {
+            int frameIndex, int width, int height, int format, int color, int deviceOrientation) {
         this.inHardwareBuffer = inHardwareBuffer;
         this.frameIndex = frameIndex;
         this.width = width;
         this.height = height;
         this.format = format;
         this.color = color;
+        this.deviceOrientation = deviceOrientation;
     }
 
     public HardwareBuffer getInHardwareBuffer() {
@@ -89,5 +91,13 @@ public class RkSmileDetData {
 
     public void setColor(int color) {
         this.color = color;
+    }
+
+    public int getDevRotation() {
+        return deviceOrientation;
+    }
+
+    public void setDevRotation(int deviceOrientation) {
+        this.deviceOrientation = deviceOrientation;
     }
 }

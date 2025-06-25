@@ -163,6 +163,7 @@ bool RkCameraAlgoManager::procBfc(RkBfcData rkBfcData) {
 
     procBfcParams.nSrcImgNum = 1;
     procBfcParams.nDstImgNum = 1;
+    procBfcParams.nRotateAngle = rkBfcData.deviceOrientation;
     if (rkBfcData.format == RKXCAM_IMG_FMT_NV12) {
         procBfcParams.nProcIdx = nBfcPreviewProcIdx;
         nBfcPreviewProcIdx++;
@@ -638,6 +639,7 @@ RkSmldFrameData RkCameraAlgoManager::procSmileDet(RkSmileDetData rkSmileDetData)
     procSmldParams.nDstImgNum = 1;
     procSmldParams.nProcIdx = nSmldProcIdx;
     nSmldProcIdx++;
+    procSmldParams.nRotateAngle = rkSmileDetData.devOrientation;
 
     procSmldParams.bEnablePropControl = 0;
     procSmldParams.bEnableSliderControl = 0;

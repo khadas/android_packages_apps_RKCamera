@@ -28,15 +28,17 @@ public class RkHandData {
     HardwareBuffer inHardwareBuffer;
     int width;
     int height;
+    int deviceOrientation; // 0, 90, 180, 270
     public int handNum;
     public int handGsture;
     public Rect handRect = null;
 
     public RkHandData(HardwareBuffer inHardwareBuffer,
-            int width, int height) {
+            int width, int height, int deviceOrientation) {
         this.inHardwareBuffer = inHardwareBuffer;
         this.width = width;
         this.height = height;
+        this.deviceOrientation = deviceOrientation;
     }
 
     public HardwareBuffer getInHardwareBuffer() {
@@ -71,4 +73,13 @@ public class RkHandData {
     public void sethandGesture(int handGsture) {
         this.handGsture = handGsture;
     }
+
+    public int getDevRotation() {
+        return deviceOrientation;
+    }
+
+    public void setDevRotation(int deviceOrientation) {
+        this.deviceOrientation = deviceOrientation;
+    }
+
 }

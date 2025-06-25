@@ -36,6 +36,7 @@ public class RkFaceData {
     private HardwareBuffer inHardwareBuffer;
     public int width;
     public int height;
+    public int deviceOrientation; // 0, 90, 180, 270
     public int format;
     public int color;
     public int bfcMode;
@@ -63,11 +64,12 @@ public class RkFaceData {
     }
 
     public RkFaceData(HardwareBuffer inHardwareBuffer,
-            int width, int height, int smooth, int faceWhitening,
+            int width, int height, int deviceOrientation, int smooth, int faceWhitening,
             int faceSlim, int eyeZoom, int lipStick, int blusher) {
         this.inHardwareBuffer = inHardwareBuffer;
         this.width = width;
         this.height = height;
+        this.deviceOrientation = deviceOrientation;
         this.smooth = smooth;
         this.faceWhitening = faceWhitening;
         this.faceSlim = faceSlim;
@@ -90,13 +92,14 @@ public class RkFaceData {
     }
 
     public RkFaceData(HardwareBuffer inHardwareBuffer,
-            int width, int height, int format, int color,
+            int width, int height, int deviceOrientation, int format, int color,
             int bfcMode, int smooth, int faceWhitening, int faceSlim,
             int eyeZoom, int lipStick, int blusher, int styleMode,
             int saturation, int contrast, int brightness, int temperature) {
         this.inHardwareBuffer = inHardwareBuffer;
         this.width = width;
         this.height = height;
+        this.deviceOrientation = deviceOrientation;
         this.format = format;
         this.color = color;
         this.bfcMode = bfcMode;
@@ -136,6 +139,14 @@ public class RkFaceData {
 
     public void setHeight(int height) {
         this.height = height;
+    }
+
+    public int getDevRotation() {
+        return deviceOrientation;
+    }
+
+    public void setDevRotation(int deviceOrientation) {
+        this.deviceOrientation = deviceOrientation;
     }
 
     public int getFormat() {

@@ -47,6 +47,7 @@ struct fields_t {
     jfieldID    inHardwareBuffer;
     jfieldID    width;
     jfieldID    height;
+    jfieldID    faceDevOrientation;
     jfieldID    smooth;
     jfieldID    faceWhitening;
     jfieldID    faceSlim;
@@ -61,6 +62,7 @@ struct fields_t {
     jfieldID    inHandHardwareBuffer;
     jfieldID    handwidth;
     jfieldID    handheight;
+    jfieldID    deviceOrientation;
     jfieldID    handNum;
     jfieldID    handGsture;
     jmethodID   rect_constructor;
@@ -239,6 +241,7 @@ JNIEXPORT jobject JNICALL native_proc_bfc(JNIEnv * env, jobject thiz, jlong nati
     jfieldID inHardwareBufferField = env->GetFieldID(clazz, "inHardwareBuffer", "Landroid/hardware/HardwareBuffer;");
     int width = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "width", "I"));
     int height = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "height", "I"));
+    int deviceOrientation = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "deviceOrientation", "I"));
     rkxcam_img_fmt format = static_cast<rkxcam_img_fmt>(env->GetIntField(rkFaceData, env->GetFieldID(clazz, "format", "I")));
     rkxcam_clr_spc color = static_cast<rkxcam_clr_spc>(env->GetIntField(rkFaceData, env->GetFieldID(clazz, "color", "I")));
     rkxcam_bfc_mode bfcMode = static_cast<rkxcam_bfc_mode>(env->GetIntField(rkFaceData, env->GetFieldID(clazz, "bfcMode", "I")));
@@ -300,7 +303,7 @@ JNIEXPORT jobject JNICALL native_proc_bfc(JNIEnv * env, jobject thiz, jlong nati
 
     LOGD("inFd:%d, ouFd:%d,inVirtualAddress: %p, outVirtualAddress:%p", inInfo.fd, outInfo.fd, inInfo.virtualAddress, outInfo.virtualAddress);
     RkBfcData rkBfcData(inInfo.virtualAddress, inInfo.fd, outInfo.virtualAddress, outInfo.fd,
-            width, height, format, color, bfcMode,
+            width, height, deviceOrientation, format, color, bfcMode,
             smooth, faceWhitening, faceSlim, eyeZoom, lipStick, blusher,
             styleMode, saturation, contrast, brightness, temperature);
     if(!rkCameraAlgoManager->procBfc(rkBfcData)) {
@@ -372,6 +375,7 @@ JNIEXPORT jobject JNICALL native_proc_faceDetect(JNIEnv * env, jobject thiz, jlo
 
     int width = env->GetIntField(rkFaceData, fields.width);
     int height = env->GetIntField(rkFaceData, fields.height);
+    int deviceOrientation = env->GetIntField(rkFaceData, fields.faceDevOrientation);
     int faceNum = env->GetIntField(rkFaceData, fields.faceNum);
     //LOGD("faceNum: %d", faceNum);
     if (debug_en)
@@ -430,6 +434,7 @@ JNIEXPORT jobject JNICALL native_proc_faceDetect(JNIEnv * env, jobject thiz, jlo
     nProcIdx = rkCameraAlgoManager->nProcIdx++;
     procParams.bEnablePropControl = 0;
     procParams.bEnableSliderControl = 0;
+    procParams.nRotateAngle = deviceOrientation;
 
     bool  dump_en = property_get_bool("vendor.rkxcam.dumpenable", false);
     int32_t dump_start = property_get_int32("vendor.rkxcam.dumpstart", 0);
@@ -534,9 +539,10 @@ JNIEXPORT jobject JNICALL native_proc_handGesture(JNIEnv * env, jobject thiz, jl
 
     int width = env->GetIntField(rkHandData, fields.handwidth);
     int height = env->GetIntField(rkHandData, fields.handheight);
+    int deviceOrientation = env->GetIntField(rkHandData, fields.deviceOrientation);
     int handNum = env->GetIntField(rkHandData, fields.handNum);
     int handGsture = env->GetIntField(rkHandData, fields.handGsture);
-    LOGD("handNum: %d, handGsture(%d)", handNum, handGsture);
+    LOGD("handNum: %d, handGsture(%d), deviceOrientation(%d)", handNum, handGsture, deviceOrientation);
 
     //get in AHardwareBuffer
     jobject inHardwareBufferObj = env->GetObjectField(rkHandData, fields.inHandHardwareBuffer);
@@ -588,6 +594,7 @@ JNIEXPORT jobject JNICALL native_proc_handGesture(JNIEnv * env, jobject thiz, jl
     nProcIdx = rkCameraAlgoManager->nProcIdx++;
     procParams.bEnablePropControl = 0;
     procParams.bEnableSliderControl = 0;
+    procParams.nRotateAngle = deviceOrientation;
 
     //std::string inFilePath = "/sdcard/RKCamera/pictures/" + std::to_string(nProcIdx - 1) + "_in_nv12.yuv";
     bool  dump_en = property_get_bool("vendor.rkxcam.dumpenable", false);
@@ -1003,6 +1010,7 @@ JNIEXPORT jobject JNICALL native_proc_smile_detect(JNIEnv * env, jobject thiz, j
     int frameIndex = env->GetIntField(rkSmileDetData, env->GetFieldID(clazz, "frameIndex", "I"));
     int width = env->GetIntField(rkSmileDetData, env->GetFieldID(clazz, "width", "I"));
     int height = env->GetIntField(rkSmileDetData, env->GetFieldID(clazz, "height", "I"));
+    int devOrientation = env->GetIntField(rkSmileDetData, env->GetFieldID(clazz, "deviceOrientation", "I"));
     rkxcam_img_fmt format = static_cast<rkxcam_img_fmt>(env->GetIntField(rkSmileDetData, env->GetFieldID(clazz, "format", "I")));
     rkxcam_clr_spc color = static_cast<rkxcam_clr_spc>(env->GetIntField(rkSmileDetData, env->GetFieldID(clazz, "color", "I")));
 
@@ -1050,7 +1058,7 @@ JNIEXPORT jobject JNICALL native_proc_smile_detect(JNIEnv * env, jobject thiz, j
 
     LOGD("inFd:%d, ouFd:%d,inVirtualAddress: %p, outVirtualAddress:%p", inInfo.fd, outInfo.fd, inInfo.virtualAddress, outInfo.virtualAddress);
     RkSmileDetData smileDetData(inInfo.virtualAddress, inInfo.fd, outInfo.virtualAddress, outInfo.fd,
-            frameIndex, width, height, format, color);
+            frameIndex, width, height, format, color, devOrientation);
 
     RkSmldFrameData smldFrameData = rkCameraAlgoManager->procSmileDet(smileDetData);
     LOGD("smldFrameData frameIndex:%d, wxh(%dx%d), isSmile:%d",
@@ -1193,6 +1201,7 @@ static int registerFields(JNIEnv *env)
         { "com/android/camera/model/RkFaceData", "inHardwareBuffer", "Landroid/hardware/HardwareBuffer;", &fields.inHardwareBuffer },
         { "com/android/camera/model/RkFaceData", "width", "I", &fields.width },
         { "com/android/camera/model/RkFaceData", "height", "I", &fields.height },
+        { "com/android/camera/model/RkFaceData", "deviceOrientation", "I", &fields.faceDevOrientation },
         { "com/android/camera/model/RkFaceData", "smooth", "I", &fields.smooth },
         { "com/android/camera/model/RkFaceData", "faceWhitening", "I", &fields.faceWhitening },
         { "com/android/camera/model/RkFaceData", "faceSlim", "I", &fields.faceSlim},
@@ -1207,6 +1216,7 @@ static int registerFields(JNIEnv *env)
         { "com/android/camera/model/RkHandData", "inHardwareBuffer", "Landroid/hardware/HardwareBuffer;", &fields.inHandHardwareBuffer },
         { "com/android/camera/model/RkHandData", "width", "I", &fields.handwidth },
         { "com/android/camera/model/RkHandData", "height", "I", &fields.handheight },
+        { "com/android/camera/model/RkHandData", "deviceOrientation", "I", &fields.deviceOrientation },
         { "com/android/camera/model/RkHandData", "handNum", "I", &fields.handNum },
         { "com/android/camera/model/RkHandData", "handGsture", "I", &fields.handGsture },
         //{ "com/android/camera/model/RkHandData", "handRect", "Landroid/graphics/Rect;", &fields.handRect },

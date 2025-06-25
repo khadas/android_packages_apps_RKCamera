@@ -531,9 +531,9 @@ public class CaptureModule extends CameraModule implements
         }
     }
 
-    public HardwareBuffer procBfc(HardwareBuffer buffer) {
+    public HardwareBuffer procBfc(HardwareBuffer buffer, int rotation) {
         RkFaceData rkBfcData = new RkFaceData(buffer,
-                buffer.getWidth(), buffer.getHeight(),
+                buffer.getWidth(), buffer.getHeight(), rotation,
                 RkFaceData.RKXCAM_IMG_FMT_NV12, RkFaceData.RKXCAM_CLR_SPC_YUV_709_FULL,
                 RkFaceData.RKXCAM_BFC_MODE_NULL,
                 mFaceSmooth, mFaceWhitening, mFaceSlim,
@@ -715,6 +715,7 @@ public class CaptureModule extends CameraModule implements
                         if (!mPaused && mCamera != null) {
                             HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
                             int frameIndex = msg.arg1;
+                            int rotateDegree = mAppController.getOrientationManager().getDeviceOrientation().getDegrees();
                             RkDdFrameData rkDdFrameData = new RkDdFrameData(
                                     frameIndex, 0, 0, false, new int[]{0, 0, 0, 0}, new int[]{0, 0, 0, 0});
                             if (mPaint == null) {
@@ -780,7 +781,7 @@ public class CaptureModule extends CameraModule implements
                                         });
                                     }
                                     if (mRkCameraAlgoManager.getIsBfcInitDone() && mBfcEnabled) {
-                                        mOutHardwareBuffer = procBfc(inHardwareBuffer);
+                                        mOutHardwareBuffer = procBfc(inHardwareBuffer, rotateDegree);
                                     } else if (mRkCameraAlgoManager.getIsFaceDetInitDone() && (mFaceDetEnabled || mFaceFocusEnabled)) {
                                         if (mBufWidth != inHardwareBuffer.getWidth() || mBufHeight != inHardwareBuffer.getHeight()) {
                                             String message = String.format("reinitFaceDet FaceDet buffer from(%dx%d) to inHardwareBuffer wxh:%dx%d]",
@@ -793,7 +794,7 @@ public class CaptureModule extends CameraModule implements
                                             mBufHeight = inHardwareBuffer.getHeight();
                                         } else {
                                             RkFaceData rkFaceData = new RkFaceData(inHardwareBuffer,
-                                                inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
+                                                inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), rotateDegree,
                                                 mFaceSmooth, mFaceWhitening, mFaceSlim, mFaceEyeZoom, mFaceLipStick, mFaceBlusher);
                                             mOutHardwareBuffer = mRkCameraAlgoManager.procFaceDet(rkFaceData);
                                             if (mOutHardwareBuffer == null) {
@@ -819,7 +820,7 @@ public class CaptureModule extends CameraModule implements
                                             mBufHeight = inHardwareBuffer.getHeight();
                                         } else {
                                             RkHandData rkHandData = new RkHandData(inHardwareBuffer,
-                                                    inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                                                    inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), rotateDegree);
                                             mOutHardwareBuffer = mRkCameraAlgoManager.procHandGst(rkHandData);
                                             if (mOutHardwareBuffer == null) {
                                                 mOutHardwareBuffer = inHardwareBuffer;
@@ -861,7 +862,8 @@ public class CaptureModule extends CameraModule implements
                                     } else if (mRkCameraAlgoManager.getIsSmileDetInitDone() && mSmileDetEnabled && frameIndex % 3 == 0) {
                                         RkSmileDetData rkSmileDetData = new RkSmileDetData(inHardwareBuffer,
                                                 frameIndex, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
-                                                RkDocEnhanceData.RKXCAM_IMG_FMT_NV12, RkDocEnhanceData.RKXCAM_CLR_SPC_YUV_709_FULL);
+                                                RkDocEnhanceData.RKXCAM_IMG_FMT_NV12, RkDocEnhanceData.RKXCAM_CLR_SPC_YUV_709_FULL,
+                                                rotateDegree);
                                         try {
                                             //Log.d(TAG, "procSmileDet start");
                                             CompletableFuture<RkSmldFrameData> futureSmld = mRkCameraAlgoManager.procSmileDet(rkSmileDetData);
@@ -903,7 +905,6 @@ public class CaptureModule extends CameraModule implements
                                             int viewHeight = mOverlayView.getHeight();
                                             int bitmapWidth = mOverlayBitmap.getWidth();
                                             int bitmapHeight = mOverlayBitmap.getHeight();
-                                            int rotateDegree = mAppController.getOrientationManager().getDeviceOrientation().getDegrees();
                                             if (rotateDegree == 90 || rotateDegree == 270) {
                                                 int temp = bitmapWidth;
                                                 bitmapWidth = bitmapHeight;

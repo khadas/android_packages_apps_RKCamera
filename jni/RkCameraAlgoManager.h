@@ -59,6 +59,7 @@ class RkBfcData {
         int bfcOutFd;
         int width;
         int height;
+        int deviceOrientation;
         rkxcam_img_fmt format;
         rkxcam_clr_spc color;
         rkxcam_bfc_mode bfcMode;
@@ -81,14 +82,14 @@ class RkBfcData {
         // Constructor to initialize all members
         RkBfcData(void* bfcInVirtualAddress = nullptr, int bfcInFd = 0,
                 void* bfcOutVirtualAddress = nullptr, int bfcOutFd = 0,
-                int width = 0, int height = 0, rkxcam_img_fmt format = RKXCAM_IMG_FMT_NV12,
+                int width = 0, int height = 0, int deviceOrientation = 0, rkxcam_img_fmt format = RKXCAM_IMG_FMT_NV12,
                 rkxcam_clr_spc color = RKXCAM_CLR_SPC_YUV_709_FULL, rkxcam_bfc_mode bfcMode = RKXCAM_BFC_MODE_FACE_VIDEO,
                 int smooth = 0, int faceWhitening = 0, int faceSlim = 0, int eyeZoom = 0,
                 int lipStick = 0, int blusher = 0, rkxcam_bfc_style styleMode = RKXCAM_BFC_STYLE_USERDEFINED, int saturation = 0,
                 int contrast = 0, int brightness = 0, int temperature = 0)
             : bfcInVirtualAddress(bfcInVirtualAddress), bfcInFd(bfcInFd),
                     bfcOutVirtualAddress(bfcOutVirtualAddress), bfcOutFd(bfcOutFd),
-                    width(width), height(height), format(format), color(color), bfcMode(bfcMode),
+                    width(width), height(height), deviceOrientation(deviceOrientation), format(format), color(color), bfcMode(bfcMode),
                     smooth(smooth), faceWhitening(faceWhitening), faceSlim(faceSlim), eyeZoom(eyeZoom),
                     lipStick(lipStick), blusher(blusher), styleMode(styleMode), saturation(saturation),
                     contrast(contrast), brightness(brightness), temperature(temperature) {}
@@ -102,6 +103,7 @@ class RkBfcData {
                 << "  bfcOutFd: " << bfcOutFd << ",\n"
                 << "  width: " << width << ",\n"
                 << "  height: " << height << ",\n"
+                << "  deviceOrientation: " << deviceOrientation << ",\n"
                 << "  format: " << format << ",\n"
                 << "  color: " << color << ",\n"
                 << "  bfcMode: " << bfcMode << ",\n"
@@ -230,16 +232,18 @@ class RkSmileDetData {
         int rectY[4];
         rkxcam_img_fmt format;
         rkxcam_clr_spc color;
+        int devOrientation;
 
         RkSmileDetData(void* inVirtualAddress = nullptr, int inFd = 0,
             void* outVirtualAddress = nullptr, int outFd = 0,
             int frameIndex = 0, int width = 0, int height = 0,
             rkxcam_img_fmt format = RKXCAM_IMG_FMT_NV12,
-            rkxcam_clr_spc color = RKXCAM_CLR_SPC_YUV_709_FULL)
+            rkxcam_clr_spc color = RKXCAM_CLR_SPC_YUV_709_FULL,
+            int devOrientation = 0)
         : inVirtualAddress(inVirtualAddress), inFd(inFd),
                 outVirtualAddress(outVirtualAddress), outFd(outFd),
                 frameIndex(frameIndex), width(width), height(height),
-                format(format), color(color) {}
+                format(format), color(color), devOrientation(devOrientation) {}
 
         RkSmileDetData(void* inVirtualAddress = nullptr, int inFd = 0,
                 void* outVirtualAddress = nullptr, int outFd = 0,

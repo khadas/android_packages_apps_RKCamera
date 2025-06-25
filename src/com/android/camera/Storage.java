@@ -269,7 +269,7 @@ public class Storage {
 
                 if (portraitEnabled) {
                     if(bfcEnabled) {
-                        copy = addBfc(copy, width, height);
+                        copy = addBfc(copy, width, height, orientation);
                     }
                     if (dmrEnabled) {
                         copy = addDmr(copy, width, height);
@@ -378,7 +378,7 @@ public class Storage {
         watermarkTemplateLayout.draw(canvas);
     }
 
-    private Bitmap addBfc(Bitmap bitmap, int width, int height) {
+    private Bitmap addBfc(Bitmap bitmap, int width, int height, int rotation) {
         Log.d(TAG, "addBfc");
         int faceSmooth = mSettingsManager.getInteger(
             SettingsManager.SCOPE_GLOBAL, Keys.KEY_BEAUTY_FACE_SMOOTH);
@@ -410,7 +410,7 @@ public class Storage {
         HardwareBuffer bfcOutHardwareBuffer = bfcInHardwareBuffer;
         if (CaptureModule.mRkCameraAlgoManager.getIsBfcInitDone()) {
             RkFaceData rkBfcData = new RkFaceData(bfcInHardwareBuffer,
-                bfcInHardwareBuffer.getWidth(), bfcInHardwareBuffer.getHeight(),
+                bfcInHardwareBuffer.getWidth(), bfcInHardwareBuffer.getHeight(), rotation,
                 RkFaceData.RKXCAM_IMG_FMT_RGB, RkFaceData.RKXCAM_CLR_SPC_RGB_FULL,
                 RkFaceData.RKXCAM_BFC_MODE_NULL,
                 faceSmooth, faceWhitening, faceSlim,
