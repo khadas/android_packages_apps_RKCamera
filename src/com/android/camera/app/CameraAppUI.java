@@ -1768,7 +1768,7 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         mStyleToggle = mCameraRootView.findViewById(R.id.style_options_toggle);
         mProModeToggle = mCameraRootView.findViewById(R.id.pro_mode_options_toggle);
         boolean portraitEnabled = mController.getSettingsManager().getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_AI_ENABLED);
         boolean bfcEnabled = mController.getSettingsManager().getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
         boolean proModeEnabled = mController.getSettingsManager().getBoolean(
@@ -2844,10 +2844,10 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
             }
         }
 
-        if (key.equals(Keys.KEY_PORTRAIT_ENABLED) || key.equals(Keys.KEY_BFC_ENABLED) ||
+        if (key.equals(Keys.KEY_AI_ENABLED) || key.equals(Keys.KEY_BFC_ENABLED) ||
                 key.equals(Keys.KEY_PRO_MODE_ENABLED)) {
             boolean portraitEnabled = mController.getSettingsManager().getBoolean(
-                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_AI_ENABLED);
             if (portraitEnabled) {
                 SystemProperties.set("sys.rkai.performance.enable", "1");
             } else {

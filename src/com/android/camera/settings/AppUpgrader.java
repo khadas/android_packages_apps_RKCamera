@@ -287,11 +287,11 @@ public class AppUpgrader extends SettingsUpgrader {
             }
         }
 
-        if (defaultPreferences.contains(Keys.KEY_PORTRAIT_ENABLED)) {
+        if (defaultPreferences.contains(Keys.KEY_AI_ENABLED)) {
             boolean portraitEnabled = removeBoolean(defaultPreferences,
-                    Keys.KEY_PORTRAIT_ENABLED);
+                    Keys.KEY_AI_ENABLED);
             settingsManager.set(SettingsManager.SCOPE_GLOBAL,
-                    Keys.KEY_PORTRAIT_ENABLED, portraitEnabled);
+                    Keys.KEY_AI_ENABLED, portraitEnabled);
         }
 
         if (defaultPreferences.contains(Keys.KEY_BFC_ENABLED)) {

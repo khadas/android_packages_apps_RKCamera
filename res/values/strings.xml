@@ -1050,8 +1050,6 @@
 
     <string name="pref_volume_take_picture_title">Press the volume key to take a picture</string>
 
-    <string name="pref_face_detection_enabled_title">Face detection</string>
-    <string name="pref_face_focus_enabled_title">Face focus\/exposure(Hardware support)</string>
     <string name="smile_shutter_auto_tip">Taking picture automatically when camera finds smile face</string>
 
     <string name="setting_media_save_path">Picture and Video Save Location</string>
@@ -1080,8 +1078,7 @@
     <string name="setting_back_camera_video_resolution_title">Back camera video resolution</string>
     <string name="setting_front_camera_video_resolution_title">Front camera video resolution</string>
     <string name="pref_touch_take_picture_title">Touch to take picture</string>
-    <string name="pref_ok_take_picture_title">OK gesture to take picture</string>
-    <string name="pref_smile_shutter_on_title">Smile shutter</string>
+
     <string name="pref_watermark_title">Watermark</string>
     <string name="pref_watermark_enable_title">Add a watermark to the picture</string>
     <string name="pref_watermark_enable_summary">Watermark is automatically added when taking photos</string>
@@ -1091,7 +1088,7 @@
     <string name="pref_watermark_custom_text_title">Custom text</string>
     <!-- rkxcam -->
     <string name="rkxcam_models_path">/sdcard/RKCamera/models</string>
-    <string name="pref_portrait_title">Portrait</string>
+    <string name="pref_ai_title">AI</string>
     <string name="pref_bfc_title">FaceBeauty/Style</string>
     <string name="pref_bfc_none">None</string>
     <string name="pref_face_beauty_title">FaceBeauty</string>
@@ -1115,6 +1112,10 @@
     <string name="style_emboss">Emboss</string>
     <string name="style_sketch">Sketch</string>
     <string name="style_crystal">Crystal</string>
+    <string name="pref_ok_take_picture_title">OK gesture to take picture</string>
+    <string name="pref_smile_shutter_on_title">Smile shutter</string>
+    <string name="pref_face_detection_enabled_title">Face detection</string>
+    <string name="pref_face_focus_enabled_title">Face focus\/exposure(Hardware support)</string>
     <string name="pref_dmr_take_picture_title">Demoire for take picture</string>
     <string name="pref_pro_mode_title">Pro Mode</string>
     <string name="pro_mode_3dnr">3DNR</string>

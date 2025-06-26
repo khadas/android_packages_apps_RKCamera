@@ -450,6 +450,7 @@ public class CameraSettingsActivity extends FragmentActivity {
             mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_face_focus_enabled_key"));
             mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_dmr_take_picture"));
             mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_doc_enhance_enabled_key"));
+            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_human_bg_blur_enable"));
 
             for (ManagedSwitchPreference preference : mPortraitModulePreferences) {
                 preference.setOnPreferenceChangeListener(mPortraitModuleChangeListener);

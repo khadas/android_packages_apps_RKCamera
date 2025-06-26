@@ -430,8 +430,6 @@
     <string name="back_to_exit_msg">再按一次退出相机</string>
     <string name="gallery_name">图库</string>
 
-    <string name="pref_face_detection_enabled_title">人脸检测</string>
-    <string name="pref_face_focus_enabled_title">人脸对焦\/曝光(需要硬件支持)</string>
     <string name="smile_shutter_auto_tip">相机检测到笑脸后自动拍照</string>
 
     <string name="setting_media_save_path">照片和录像保存位置</string>
@@ -466,8 +464,6 @@
     <string name="setting_back_camera_video_resolution_title">后摄录像分辨率</string>
     <string name="setting_front_camera_video_resolution_title">前摄录像分辨率</string>
     <string name="pref_touch_take_picture_title">触摸拍照</string>
-    <string name="pref_ok_take_picture_title">手势拍照(OK手势触发)</string>
-    <string name="pref_smile_shutter_on_title">笑脸抓拍</string>
 
     <string name="pref_watermark_title">拍照水印</string>
     <string name="pref_watermark_enable_title">自动添加水印</string>
@@ -477,7 +473,7 @@
     <string name="pref_watermark_custom_text_enable_title">显示自定义内容</string>
     <string name="pref_watermark_custom_text_title">自定义内容</string>
     <!-- rkxcam -->
-    <string name="pref_portrait_title">人像处理</string>
+    <string name="pref_ai_title">AI</string>
     <string name="pref_bfc_title">美颜/滤镜</string>
     <string name="pref_bfc_none">无</string>
     <string name="pref_face_beauty_title">美颜</string>
@@ -501,6 +497,10 @@
     <string name="style_emboss">浮雕</string>
     <string name="style_sketch">素描</string>
     <string name="style_crystal">水晶球</string>
+    <string name="pref_ok_take_picture_title">手势拍照(OK手势触发)</string>
+    <string name="pref_smile_shutter_on_title">笑脸抓拍</string>
+    <string name="pref_face_detection_enabled_title">人脸检测</string>
+    <string name="pref_face_focus_enabled_title">人脸对焦\/曝光(需要硬件支持)</string>
     <string name="pref_dmr_take_picture_title">拍照去除摩尔纹</string>
     <string name="pref_pro_mode_title">专业模式</string>
     <string name="pro_mode_brightness">亮度</string>

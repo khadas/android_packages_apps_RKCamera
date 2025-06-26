@@ -414,7 +414,7 @@ public class CaptureModule extends CameraModule implements
     public static boolean mBfcInitDone = false;
     public static boolean mDmrInitDone = false;
     public static boolean mDocEnhanceInitDone = false;
-    private boolean mPortraitEnabled = false;
+    private boolean mAiEnabled = false;
     private boolean mBfcEnabled = false;
     private boolean mFaceDetEnabled = false;
     private boolean mFaceFocusEnabled = false;
@@ -493,8 +493,8 @@ public class CaptureModule extends CameraModule implements
     }
 
     public void getPortraitParameters() {
-        mPortraitEnabled = mSettingsManager.getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
+        mAiEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_AI_ENABLED);
         mBfcEnabled = mSettingsManager.getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
         mFaceSmooth = mSettingsManager.getInteger(
@@ -525,8 +525,8 @@ public class CaptureModule extends CameraModule implements
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_SMILE_SHUTTER_ON);
 
         String messageButton =
-                String.format("mPortraitEnabled:%b,mBfcEnabled:%b,mFaceDetEnabled:%b,mFaceFocusEnabled:%b,mHandGstEnabled:%b,mStyleMode:%d,mDmrEnabled:%b,mDocEnhanceEnabled:%b, mSmileDetEnabled:%b",
-                mPortraitEnabled, mBfcEnabled, mFaceDetEnabled, mFaceFocusEnabled, mHandGstEnabled, mStyleMode, mDmrEnabled, mDocEnhanceEnabled, mSmileDetEnabled);
+                String.format("mAiEnabled:%b,mBfcEnabled:%b,mFaceDetEnabled:%b,mFaceFocusEnabled:%b,mHandGstEnabled:%b,mStyleMode:%d,mDmrEnabled:%b,mDocEnhanceEnabled:%b, mSmileDetEnabled:%b",
+                mAiEnabled, mBfcEnabled, mFaceDetEnabled, mFaceFocusEnabled, mHandGstEnabled, mStyleMode, mDmrEnabled, mDocEnhanceEnabled, mSmileDetEnabled);
         if (mFrameCount <= 1) {
             Log.d(TAG, messageButton);
         }
@@ -736,238 +736,240 @@ public class CaptureModule extends CameraModule implements
                             getPortraitParameters();
                             mHumanBgBlurEnabled = mSettingsManager.getBoolean(
                                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_HUMAN_BG_BLUR_ENABLE);
-                            if (mHumanBgBlurEnabled) {
-                                postBackgroundTask(inHardwareBuffer);
-                            } else if (mPortraitEnabled) {
-                                if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
-                                    Message openOverlayPreviewMessage = new Message();
-                                    openOverlayPreviewMessage.what = MSG_OPEN_OVERLAY_PREVIEW;
-                                    mUiHandler.sendMessage(openOverlayPreviewMessage);
-                                    if (!mRkCameraAlgoManager.getIsBfcInitDone() && mBfcEnabled) {
-                                        mRkCameraAlgoManager.initBfc(result -> {
-                                            mBfcInitDone = result;
-                                        });
-                                    }
-                                    if (!mRkCameraAlgoManager.getIsFaceDetInitDone() && (mFaceDetEnabled || mFaceFocusEnabled)) {
-                                        String message = String.format("inHardwareBuffer wxh:%dx%d]",
-                                                inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
-                                        Log.d(TAG, message);
-
-                                        mRkCameraAlgoManager.initFaceDet(inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), result -> {
-                                            mFaceDetInitDone = result;
-                                            mBufWidth = inHardwareBuffer.getWidth();
-                                            mBufHeight = inHardwareBuffer.getHeight();
-                                        });
-                                    }
-                                    if (!mRkCameraAlgoManager.getIsHandGstInitDone() && mHandGstEnabled) {
-                                        mRkCameraAlgoManager.initHandGst(inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), result -> {
-                                            mHandGstInitDone = result;
-                                        });
-                                    }
-                                    if (!mRkCameraAlgoManager.getIsSmileDetInitDone() && mSmileDetEnabled) {
-                                        mRkCameraAlgoManager.initSmileDet(result -> {
-                                            mSmileDetInitDone = result;
-                                        });
-                                    }
-
-                                    if (!mRkCameraAlgoManager.getIsDmrInitDone() && mDmrEnabled) {
-                                        mRkCameraAlgoManager.initDmr(result -> {
-                                            mDmrInitDone = result;
-                                        });
-                                    }
-                                    if (!mRkCameraAlgoManager.getIsDocEnhanceInitDone() && mDocEnhanceEnabled) {
-                                        mRkCameraAlgoManager.initDocEnhance(result -> {
-                                            mDocEnhanceInitDone = result;
-                                        });
-                                    }
-                                    if (mRkCameraAlgoManager.getIsBfcInitDone() && mBfcEnabled) {
-                                        mOutHardwareBuffer = procBfc(inHardwareBuffer, mRotateDegree);
-                                    } else if (mRkCameraAlgoManager.getIsFaceDetInitDone() && (mFaceDetEnabled || mFaceFocusEnabled)) {
-                                        if (mBufWidth != inHardwareBuffer.getWidth() || mBufHeight != inHardwareBuffer.getHeight()) {
-                                            String message = String.format("reinitFaceDet FaceDet buffer from(%dx%d) to inHardwareBuffer wxh:%dx%d]",
-                                                    mBufWidth, mBufHeight, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
-                                            Log.d(TAG, message);
-                                            mRkCameraAlgoManager.destroyBuf(result -> {});
-                                            mRkCameraAlgoManager.reInitBuf(inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), result -> {
+                            if (mAiEnabled) {
+                                if (mHumanBgBlurEnabled) {
+                                    postBackgroundTask(inHardwareBuffer);
+                                } else {
+                                    if (mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
+                                        Message openOverlayPreviewMessage = new Message();
+                                        openOverlayPreviewMessage.what = MSG_OPEN_OVERLAY_PREVIEW;
+                                        mUiHandler.sendMessage(openOverlayPreviewMessage);
+                                        if (!mRkCameraAlgoManager.getIsBfcInitDone() && mBfcEnabled) {
+                                            mRkCameraAlgoManager.initBfc(result -> {
+                                                mBfcInitDone = result;
                                             });
-                                            mBufWidth = inHardwareBuffer.getWidth();
-                                            mBufHeight = inHardwareBuffer.getHeight();
-                                        } else {
-                                            RkFaceData rkFaceData = new RkFaceData(inHardwareBuffer,
-                                                inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), mRotateDegree,
-                                                mFaceSmooth, mFaceWhitening, mFaceSlim, mFaceEyeZoom, mFaceLipStick, mFaceBlusher);
-                                            mOutHardwareBuffer = mRkCameraAlgoManager.procFaceDet(rkFaceData);
-                                            if (mOutHardwareBuffer == null) {
-                                                mOutHardwareBuffer = inHardwareBuffer;
-                                            }
-                                            //mRkCameraAlgoManager.procFaceDet(rkFaceData);
-                                            if (mFaceFocusEnabled) {
-                                                focusAndMeterAtFace(rkFaceData);
-                                            }
-                                            if (rkFaceData != null) {
-                                                rkFaceData = null;
-                                            }
                                         }
-                                    } else if (mRkCameraAlgoManager.getIsHandGstInitDone() && mHandGstEnabled) {
-                                        if (mBufWidth != inHardwareBuffer.getWidth() || mBufHeight != inHardwareBuffer.getHeight()) {
-                                            String message = String.format("reinitFaceDet HandGst buffer from(%dx%d) to inHardwareBuffer wxh:%dx%d]",
-                                                    mBufWidth, mBufHeight, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                                        if (!mRkCameraAlgoManager.getIsFaceDetInitDone() && (mFaceDetEnabled || mFaceFocusEnabled)) {
+                                            String message = String.format("inHardwareBuffer wxh:%dx%d]",
+                                                    inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
                                             Log.d(TAG, message);
-                                            mRkCameraAlgoManager.destroyBuf(result -> {});
-                                            mRkCameraAlgoManager.reInitBuf(inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), result -> {
+
+                                            mRkCameraAlgoManager.initFaceDet(inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), result -> {
+                                                mFaceDetInitDone = result;
+                                                mBufWidth = inHardwareBuffer.getWidth();
+                                                mBufHeight = inHardwareBuffer.getHeight();
                                             });
-                                            mBufWidth = inHardwareBuffer.getWidth();
-                                            mBufHeight = inHardwareBuffer.getHeight();
-                                        } else {
-                                            RkHandData rkHandData = new RkHandData(inHardwareBuffer,
-                                                    inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), mRotateDegree);
-                                            mOutHardwareBuffer = mRkCameraAlgoManager.procHandGst(rkHandData);
-                                            if (mOutHardwareBuffer == null) {
-                                                mOutHardwareBuffer = inHardwareBuffer;
+                                        }
+                                        if (!mRkCameraAlgoManager.getIsHandGstInitDone() && mHandGstEnabled) {
+                                            mRkCameraAlgoManager.initHandGst(inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), result -> {
+                                                mHandGstInitDone = result;
+                                            });
+                                        }
+                                        if (!mRkCameraAlgoManager.getIsSmileDetInitDone() && mSmileDetEnabled) {
+                                            mRkCameraAlgoManager.initSmileDet(result -> {
+                                                mSmileDetInitDone = result;
+                                            });
+                                        }
+
+                                        if (!mRkCameraAlgoManager.getIsDmrInitDone() && mDmrEnabled) {
+                                            mRkCameraAlgoManager.initDmr(result -> {
+                                                mDmrInitDone = result;
+                                            });
+                                        }
+                                        if (!mRkCameraAlgoManager.getIsDocEnhanceInitDone() && mDocEnhanceEnabled) {
+                                            mRkCameraAlgoManager.initDocEnhance(result -> {
+                                                mDocEnhanceInitDone = result;
+                                            });
+                                        }
+                                        if (mRkCameraAlgoManager.getIsBfcInitDone() && mBfcEnabled) {
+                                            mOutHardwareBuffer = procBfc(inHardwareBuffer, mRotateDegree);
+                                        } else if (mRkCameraAlgoManager.getIsFaceDetInitDone() && (mFaceDetEnabled || mFaceFocusEnabled)) {
+                                            if (mBufWidth != inHardwareBuffer.getWidth() || mBufHeight != inHardwareBuffer.getHeight()) {
+                                                String message = String.format("reinitFaceDet FaceDet buffer from(%dx%d) to inHardwareBuffer wxh:%dx%d]",
+                                                        mBufWidth, mBufHeight, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                                                Log.d(TAG, message);
+                                                mRkCameraAlgoManager.destroyBuf(result -> {});
+                                                mRkCameraAlgoManager.reInitBuf(inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), result -> {
+                                                });
+                                                mBufWidth = inHardwareBuffer.getWidth();
+                                                mBufHeight = inHardwareBuffer.getHeight();
+                                            } else {
+                                                RkFaceData rkFaceData = new RkFaceData(inHardwareBuffer,
+                                                    inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), mRotateDegree,
+                                                    mFaceSmooth, mFaceWhitening, mFaceSlim, mFaceEyeZoom, mFaceLipStick, mFaceBlusher);
+                                                mOutHardwareBuffer = mRkCameraAlgoManager.procFaceDet(rkFaceData);
+                                                if (mOutHardwareBuffer == null) {
+                                                    mOutHardwareBuffer = inHardwareBuffer;
+                                                }
+                                                //mRkCameraAlgoManager.procFaceDet(rkFaceData);
+                                                if (mFaceFocusEnabled) {
+                                                    focusAndMeterAtFace(rkFaceData);
+                                                }
+                                                if (rkFaceData != null) {
+                                                    rkFaceData = null;
+                                                }
                                             }
-                                            String message = String.format("handNum:%d, handGsture =%d]",
-                                                    rkHandData.handNum, rkHandData.handGsture);
-                                            //Log.d(TAG, message);
-                                            boolean isOK_picture = false;
-                                            if ((rkHandData.handNum >= 1) && (rkHandData.handGsture == 18) && (mFrameCount >= mLastFrameCount + 15)) {
-                                                isOK_picture = true;
+                                        } else if (mRkCameraAlgoManager.getIsHandGstInitDone() && mHandGstEnabled) {
+                                            if (mBufWidth != inHardwareBuffer.getWidth() || mBufHeight != inHardwareBuffer.getHeight()) {
+                                                String message = String.format("reinitFaceDet HandGst buffer from(%dx%d) to inHardwareBuffer wxh:%dx%d]",
+                                                        mBufWidth, mBufHeight, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight());
+                                                Log.d(TAG, message);
+                                                mRkCameraAlgoManager.destroyBuf(result -> {});
+                                                mRkCameraAlgoManager.reInitBuf(inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), result -> {
+                                                });
+                                                mBufWidth = inHardwareBuffer.getWidth();
+                                                mBufHeight = inHardwareBuffer.getHeight();
+                                            } else {
+                                                RkHandData rkHandData = new RkHandData(inHardwareBuffer,
+                                                        inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), mRotateDegree);
+                                                mOutHardwareBuffer = mRkCameraAlgoManager.procHandGst(rkHandData);
+                                                if (mOutHardwareBuffer == null) {
+                                                    mOutHardwareBuffer = inHardwareBuffer;
+                                                }
+                                                String message = String.format("handNum:%d, handGsture =%d]",
+                                                        rkHandData.handNum, rkHandData.handGsture);
+                                                //Log.d(TAG, message);
+                                                boolean isOK_picture = false;
+                                                if ((rkHandData.handNum >= 1) && (rkHandData.handGsture == 18) && (mFrameCount >= mLastFrameCount + 15)) {
+                                                    isOK_picture = true;
+                                                }
+                                                if (isOK_picture && mShutterDone) {
+                                                    //Log.d(TAG, "mLastFrameCount: " + mLastFrameCount);
+                                                    Message uiMessage = new Message();
+                                                    uiMessage.what = MSG_GESTURE_PICTURE;
+                                                    uiMessage.arg1 = 3;
+                                                    mUiHandler.sendMessage(uiMessage);
+                                                    //onShutterButtonClick();
+                                                    // record last picture framenum
+                                                    //mLastFrameCount = mFrameCount;
+                                                    /* is do picture now */
+                                                    mShutterDone = false;
+                                                }
                                             }
-                                            if (isOK_picture && mShutterDone) {
-                                                //Log.d(TAG, "mLastFrameCount: " + mLastFrameCount);
-                                                Message uiMessage = new Message();
-                                                uiMessage.what = MSG_GESTURE_PICTURE;
-                                                uiMessage.arg1 = 3;
-                                                mUiHandler.sendMessage(uiMessage);
-                                                //onShutterButtonClick();
-                                                // record last picture framenum
+                                        } else if (mRkCameraAlgoManager.getIsDocEnhanceInitDone() && mDocEnhanceEnabled && frameIndex % 5 == 0) {
+                                            RkDocEnhanceData rkDocEnhanceData = new RkDocEnhanceData(inHardwareBuffer,
+                                                    frameIndex, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
+                                                    RkDocEnhanceData.RKXCAM_IMG_FMT_NV12, RkDocEnhanceData.RKXCAM_CLR_SPC_YUV_709_FULL);
+                                            try {
+                                                //Log.d(TAG, "procDD start");
+                                                CompletableFuture<RkDdFrameData> futureDD = mRkCameraAlgoManager.procDD(rkDocEnhanceData);
+                                                //Log.d(TAG, "procDD done");
+                                                rkDdFrameData = futureDD.get();
+                                                addRkDdFrameData(rkDdFrameData);
+                                            } catch (InterruptedException | ExecutionException e) {
+                                                e.printStackTrace();
+                                                Log.e(TAG, "procDD failed");
+                                            }
+                                        } else if (mRkCameraAlgoManager.getIsSmileDetInitDone() && mSmileDetEnabled && frameIndex % 3 == 0) {
+                                            RkSmileDetData rkSmileDetData = new RkSmileDetData(inHardwareBuffer,
+                                                    frameIndex, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
+                                                    RkDocEnhanceData.RKXCAM_IMG_FMT_NV12, RkDocEnhanceData.RKXCAM_CLR_SPC_YUV_709_FULL,
+                                                    mRotateDegree);
+                                            try {
+                                                //Log.d(TAG, "procSmileDet start");
+                                                CompletableFuture<RkSmldFrameData> futureSmld = mRkCameraAlgoManager.procSmileDet(rkSmileDetData);
+                                                //Log.d(TAG, "procSmileDet done");
+                                                rkSmldFrameData = futureSmld.get();
+                                                boolean isSmile_detect = rkSmldFrameData.isSmile();
+                                                String message = String.format("Is Smile Detect = %b", isSmile_detect);
+                                                if (isSmile_detect || (mFrameCount%0x1f == 0))
+                                                    Log.d(TAG, message);
+
+                                                boolean isSmile_picture = false;
+                                                if (isSmile_detect && (mFrameCount >= mLastFrameCount + 30)) {
+                                                    isSmile_picture = true;
+                                                }
+                                                if (isSmile_picture && mShutterDone) {
+                                                    Log.d(TAG, "mLastFrameCount===: " + mLastFrameCount);
+                                                    //onGesturePicture(1);
+                                                    //onShutterButtonClick();
+                                                    takePictureNow();
+                                                    // record last picture framenum
                                                 //mLastFrameCount = mFrameCount;
                                                 /* is do picture now */
                                                 mShutterDone = false;
-                                            }
-                                        }
-                                    } else if (mRkCameraAlgoManager.getIsDocEnhanceInitDone() && mDocEnhanceEnabled && frameIndex % 5 == 0) {
-                                        RkDocEnhanceData rkDocEnhanceData = new RkDocEnhanceData(inHardwareBuffer,
-                                                frameIndex, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
-                                                RkDocEnhanceData.RKXCAM_IMG_FMT_NV12, RkDocEnhanceData.RKXCAM_CLR_SPC_YUV_709_FULL);
-                                        try {
-                                            //Log.d(TAG, "procDD start");
-                                            CompletableFuture<RkDdFrameData> futureDD = mRkCameraAlgoManager.procDD(rkDocEnhanceData);
-                                            //Log.d(TAG, "procDD done");
-                                            rkDdFrameData = futureDD.get();
-                                            addRkDdFrameData(rkDdFrameData);
-                                        } catch (InterruptedException | ExecutionException e) {
-                                            e.printStackTrace();
-                                            Log.e(TAG, "procDD failed");
-                                        }
-                                    } else if (mRkCameraAlgoManager.getIsSmileDetInitDone() && mSmileDetEnabled && frameIndex % 3 == 0) {
-                                        RkSmileDetData rkSmileDetData = new RkSmileDetData(inHardwareBuffer,
-                                                frameIndex, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
-                                                RkDocEnhanceData.RKXCAM_IMG_FMT_NV12, RkDocEnhanceData.RKXCAM_CLR_SPC_YUV_709_FULL,
-                                                mRotateDegree);
-                                        try {
-                                            //Log.d(TAG, "procSmileDet start");
-                                            CompletableFuture<RkSmldFrameData> futureSmld = mRkCameraAlgoManager.procSmileDet(rkSmileDetData);
-                                            //Log.d(TAG, "procSmileDet done");
-                                            rkSmldFrameData = futureSmld.get();
-                                            boolean isSmile_detect = rkSmldFrameData.isSmile();
-                                            String message = String.format("Is Smile Detect = %b", isSmile_detect);
-                                            if (isSmile_detect || (mFrameCount%0x1f == 0))
-                                                Log.d(TAG, message);
-
-                                            boolean isSmile_picture = false;
-                                            if (isSmile_detect && (mFrameCount >= mLastFrameCount + 30)) {
-                                                isSmile_picture = true;
-                                            }
-                                            if (isSmile_picture && mShutterDone) {
-                                                Log.d(TAG, "mLastFrameCount===: " + mLastFrameCount);
-                                                //onGesturePicture(1);
-                                                //onShutterButtonClick();
-                                                takePictureNow();
-                                                // record last picture framenum
-                                            //mLastFrameCount = mFrameCount;
-                                            /* is do picture now */
-                                            mShutterDone = false;
-                                            }
-
-                                        } catch (InterruptedException | ExecutionException e) {
-                                            e.printStackTrace();
-                                            Log.e(TAG, "procSmileDet failed");
-                                        }
-                                    }
-
-                                    mOverlayBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
-                                    if (mOverlayBitmap != null && mSurfaceHolder != null) {
-                                        Canvas canvas = mSurfaceHolder.lockHardwareCanvas();
-                                        if (canvas != null) {
-                                            canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
-                                            Matrix matrix = new Matrix();
-                                            int viewWidth = mOverlayView.getWidth();
-                                            int viewHeight = mOverlayView.getHeight();
-                                            int bitmapWidth = mOverlayBitmap.getWidth();
-                                            int bitmapHeight = mOverlayBitmap.getHeight();
-                                            if (mRotateDegree == 90 || mRotateDegree == 270) {
-                                                int temp = bitmapWidth;
-                                                bitmapWidth = bitmapHeight;
-                                                bitmapHeight = temp;
-                                            }
-                                            float scaleX = (float) viewWidth / bitmapWidth;
-                                            float scaleY = (float) viewHeight / bitmapHeight;
-                                            float scale = Math.min(scaleX, scaleY);
-                                            matrix.postScale(scale, scale);
-                                            float scaledBitmapWidth = bitmapWidth * scale;
-                                            float scaledBitmapHeight = bitmapHeight * scale;
-                                            matrix.postRotate(mRotateDegree);
-                                            float translateX = 0;
-                                            float translateY = 0;
-                                            RectF previewRect = mAppController.getCameraAppUI().getPreviewRect();
-                                            switch (mRotateDegree) {
-                                                case 0:
-                                                    translateX = previewRect.left;
-                                                    translateY = (viewHeight - scaledBitmapHeight) / 2f;;
-                                                    break;
-                                                case 90:
-                                                    translateX = (viewWidth + scaledBitmapWidth) / 2f;
-                                                    translateY = viewHeight - scaledBitmapHeight;
-                                                    break;
-                                                case 180:
-                                                    translateX = scaledBitmapWidth + previewRect.left;
-                                                    translateY = (viewHeight + scaledBitmapHeight) / 2f;
-                                                    break;
-                                                case 270:
-                                                    translateX = (viewWidth - scaledBitmapWidth) / 2f;
-                                                    translateY = scaledBitmapHeight;
-                                                    break;
-                                            }
-                                            matrix.postTranslate(translateX, translateY);
-                                            if (mCameraFacing != Facing.BACK) {
-                                                if (mRotateDegree == 90 || mRotateDegree == 270) {
-                                                    matrix.postScale(1, -1, scaledBitmapWidth / 2f, scaledBitmapHeight / 2f);
-                                                } else {
-                                                    matrix.postScale(-1, 1, scaledBitmapWidth / 2f + previewRect.left, scaledBitmapHeight / 2f);
                                                 }
-                                            }
-                                            canvas.drawBitmap(mOverlayBitmap, matrix, null);
 
-                                            if (rkDdFrameData.isDetected()) {
-                                                mPaint.setXfermode(mPorterDuffXfermodeSRC);
-                                                Path path = new Path();
-                                                // 定义梯形的四个顶点
-                                                path.moveTo(rkDdFrameData.getRectX()[0], rkDdFrameData.getRectY()[0]);
-                                                path.lineTo(rkDdFrameData.getRectX()[1], rkDdFrameData.getRectY()[1]);
-                                                path.lineTo(rkDdFrameData.getRectX()[3], rkDdFrameData.getRectY()[3]);
-                                                path.lineTo(rkDdFrameData.getRectX()[2], rkDdFrameData.getRectY()[2]);
-                                                path.close();
-                                                Path transformedPath = new Path();
-                                                path.transform(matrix, transformedPath);
-                                                Log.d(TAG, "drawPath");
-                                                canvas.drawPath(transformedPath, mPaint);
-                                                path.close();
+                                            } catch (InterruptedException | ExecutionException e) {
+                                                e.printStackTrace();
+                                                Log.e(TAG, "procSmileDet failed");
                                             }
-                                            mSurfaceHolder.unlockCanvasAndPost(canvas);
                                         }
+
+                                        mOverlayBitmap = Bitmap.wrapHardwareBuffer(mOutHardwareBuffer, null);
+                                        if (mOverlayBitmap != null && mSurfaceHolder != null) {
+                                            Canvas canvas = mSurfaceHolder.lockHardwareCanvas();
+                                            if (canvas != null) {
+                                                canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
+                                                Matrix matrix = new Matrix();
+                                                int viewWidth = mOverlayView.getWidth();
+                                                int viewHeight = mOverlayView.getHeight();
+                                                int bitmapWidth = mOverlayBitmap.getWidth();
+                                                int bitmapHeight = mOverlayBitmap.getHeight();
+                                                if (mRotateDegree == 90 || mRotateDegree == 270) {
+                                                    int temp = bitmapWidth;
+                                                    bitmapWidth = bitmapHeight;
+                                                    bitmapHeight = temp;
+                                                }
+                                                float scaleX = (float) viewWidth / bitmapWidth;
+                                                float scaleY = (float) viewHeight / bitmapHeight;
+                                                float scale = Math.min(scaleX, scaleY);
+                                                matrix.postScale(scale, scale);
+                                                float scaledBitmapWidth = bitmapWidth * scale;
+                                                float scaledBitmapHeight = bitmapHeight * scale;
+                                                matrix.postRotate(mRotateDegree);
+                                                float translateX = 0;
+                                                float translateY = 0;
+                                                RectF previewRect = mAppController.getCameraAppUI().getPreviewRect();
+                                                switch (mRotateDegree) {
+                                                    case 0:
+                                                        translateX = previewRect.left;
+                                                        translateY = (viewHeight - scaledBitmapHeight) / 2f;;
+                                                        break;
+                                                    case 90:
+                                                        translateX = (viewWidth + scaledBitmapWidth) / 2f;
+                                                        translateY = viewHeight - scaledBitmapHeight;
+                                                        break;
+                                                    case 180:
+                                                        translateX = scaledBitmapWidth + previewRect.left;
+                                                        translateY = (viewHeight + scaledBitmapHeight) / 2f;
+                                                        break;
+                                                    case 270:
+                                                        translateX = (viewWidth - scaledBitmapWidth) / 2f;
+                                                        translateY = scaledBitmapHeight;
+                                                        break;
+                                                }
+                                                matrix.postTranslate(translateX, translateY);
+                                                if (mCameraFacing != Facing.BACK) {
+                                                    if (mRotateDegree == 90 || mRotateDegree == 270) {
+                                                        matrix.postScale(1, -1, scaledBitmapWidth / 2f, scaledBitmapHeight / 2f);
+                                                    } else {
+                                                        matrix.postScale(-1, 1, scaledBitmapWidth / 2f + previewRect.left, scaledBitmapHeight / 2f);
+                                                    }
+                                                }
+                                                canvas.drawBitmap(mOverlayBitmap, matrix, null);
+
+                                                if (rkDdFrameData.isDetected()) {
+                                                    mPaint.setXfermode(mPorterDuffXfermodeSRC);
+                                                    Path path = new Path();
+                                                    // 定义梯形的四个顶点
+                                                    path.moveTo(rkDdFrameData.getRectX()[0], rkDdFrameData.getRectY()[0]);
+                                                    path.lineTo(rkDdFrameData.getRectX()[1], rkDdFrameData.getRectY()[1]);
+                                                    path.lineTo(rkDdFrameData.getRectX()[3], rkDdFrameData.getRectY()[3]);
+                                                    path.lineTo(rkDdFrameData.getRectX()[2], rkDdFrameData.getRectY()[2]);
+                                                    path.close();
+                                                    Path transformedPath = new Path();
+                                                    path.transform(matrix, transformedPath);
+                                                    Log.d(TAG, "drawPath");
+                                                    canvas.drawPath(transformedPath, mPaint);
+                                                    path.close();
+                                                }
+                                                mSurfaceHolder.unlockCanvasAndPost(canvas);
+                                            }
+                                        }
+                                    } else {
+                                        Log.w(TAG, "View is not right");
                                     }
-                                } else {
-                                    Log.w(TAG, "View is not right");
                                 }
                             } else {
                                 Message message = new Message();
@@ -1080,8 +1082,8 @@ public class CaptureModule extends CameraModule implements
         mRkCameraAlgoManager.init(mContext.getFilesDir().getPath() + "/models", nativeHandle -> {
             mRkCameraAlgoNativeHandle = nativeHandle;
         });
-        mPortraitEnabled = mSettingsManager.getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
+        mAiEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_AI_ENABLED);
         mBfcEnabled = mSettingsManager.getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
         if (mTextureView == null) {
@@ -1463,7 +1465,7 @@ public class CaptureModule extends CameraModule implements
         guard.mark();
         mHeadingSensor.activate();
         guard.stop("mHeadingSensor.activate()");
-        if (mPortraitEnabled) {
+        if (mAiEnabled) {
             SystemProperties.set("sys.rkai.performance.enable", "1");
         } else {
             SystemProperties.set("sys.rkai.performance.enable", "0");

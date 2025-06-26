@@ -134,7 +134,7 @@ public class Keys {
     public static final String KEY_WATERMARK_DEVICE_CUSTOM_TEXT = "pref_watermark_custom_text";
     public static final String KEY_HUMAN_BG_BLUR_ENABLE = "pref_human_bg_blur_enable";
 
-    public static final String KEY_PORTRAIT_ENABLED = "pref_portrait_key";
+    public static final String KEY_AI_ENABLED = "pref_ai_key";
     public static final String KEY_BFC_ENABLED = "pref_bfc_enable_key";
     public static final String KEY_BEAUTY_FACE_SMOOTH = "pref_beauty_face_smooth_key";
     public static final String KEY_BEAUTY_FACE_WHITENING = "pref_beauty_face_whitening_key";
@@ -316,7 +316,7 @@ public class Keys {
         settingsManager.setDefaults(KEY_3DNR_ON, false);
         settingsManager.setDefaults(KEY_KEYCODE_VOLUME_TAKE_PICTURE, true);
 
-        settingsManager.setDefaults(KEY_PORTRAIT_ENABLED, false);
+        settingsManager.setDefaults(KEY_AI_ENABLED, false);
         settingsManager.setDefaults(KEY_BFC_ENABLED, false);
         settingsManager.setDefaults(KEY_DMR_TAKE_PICTURE, false);
         settingsManager.setDefaults(KEY_PRO_MODE_ENABLED, false);
@@ -499,9 +499,9 @@ public class Keys {
         if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_DEVICE_CUSTOM_TEXT))
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL, KEY_WATERMARK_DEVICE_CUSTOM_TEXT);
 
-        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_PORTRAIT_ENABLED))
+        if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_AI_ENABLED))
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,
-                KEY_PORTRAIT_ENABLED);
+                KEY_AI_ENABLED);
 
         if (settingsManager.isSet(SettingsManager.SCOPE_GLOBAL, KEY_BFC_ENABLED))
             settingsManager.setToDefault(SettingsManager.SCOPE_GLOBAL,

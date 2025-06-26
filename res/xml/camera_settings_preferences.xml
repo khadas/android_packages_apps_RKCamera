@@ -5,57 +5,64 @@
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_switch_layout"
-        android:key="pref_portrait_key"
-        android:title="@string/pref_portrait_title" />
+        android:key="pref_ai_key"
+        android:title="@string/pref_ai_title" />
 
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_child_switch_layout"
         android:key="pref_bfc_enable_key"
         android:title="@string/pref_bfc_title"
-        android:dependency="pref_portrait_key" />
+        android:dependency="pref_ai_key" />
 
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_child_switch_layout"
         android:key="pref_ok_take_picture"
         android:title="@string/pref_ok_take_picture_title"
-        android:dependency="pref_portrait_key" />
+        android:dependency="pref_ai_key" />
 
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_child_switch_layout"
         android:key="pref_smile_shutter_on_key"
         android:title="@string/pref_smile_shutter_on_title"
-        android:dependency="pref_portrait_key" />
+        android:dependency="pref_ai_key" />
 
    <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_child_switch_layout"
         android:key="pref_face_detection_enabled_key"
         android:title="@string/pref_face_detection_enabled_title"
-        android:dependency="pref_portrait_key" />
+        android:dependency="pref_ai_key" />
 
    <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_child_switch_layout"
         android:key="pref_face_focus_enabled_key"
         android:title="@string/pref_face_focus_enabled_title"
-        android:dependency="pref_portrait_key" />
+        android:dependency="pref_ai_key" />
 
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_child_switch_layout"
         android:key="pref_dmr_take_picture"
         android:title="@string/pref_dmr_take_picture_title"
-        android:dependency="pref_portrait_key" />
+        android:dependency="pref_ai_key" />
     
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
         android:layout="@layout/settings_child_switch_layout"
         android:key="pref_doc_enhance_enabled_key"
         android:title="@string/pref_doc_enhance_enabled_title"
-        android:dependency="pref_portrait_key" />
+        android:dependency="pref_ai_key" />
+
+    <com.android.camera.settings.ManagedSwitchPreference
+        android:defaultValue="false"
+        android:layout="@layout/settings_child_switch_layout"
+        android:key="pref_human_bg_blur_enable"
+        android:title="@string/pref_human_bg_blur_enable_title"
+        android:dependency="pref_ai_key" />
 
     <com.android.camera.settings.ManagedSwitchPreference
         android:defaultValue="false"
@@ -161,11 +168,5 @@
             android:inputType="text"
             android:defaultValue=""
             android:dialogTitle="@string/pref_watermark_custom_text_title" />
-
     </PreferenceCategory>
-    <com.android.camera.settings.ManagedSwitchPreference
-        android:defaultValue="false"
-        android:layout="@layout/settings_switch_layout"
-        android:key="pref_human_bg_blur_enable"
-        android:title="@string/pref_human_bg_blur_enable_title" />
 </PreferenceScreen>

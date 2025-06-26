@@ -249,9 +249,9 @@ public class Storage {
 
             boolean watermarkEnable = mSettingsManager == null ?
                     false : Keys.isWatermarkEnable(mSettingsManager);
-            boolean portraitEnabled = mSettingsManager == null ?
+            boolean aiEnabled = mSettingsManager == null ?
                     false : mSettingsManager.getBoolean(
-                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_PORTRAIT_ENABLED);
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_AI_ENABLED);
             boolean bfcEnabled = mSettingsManager == null ?
                     false : mSettingsManager.getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
@@ -261,13 +261,13 @@ public class Storage {
             boolean docEnhanceEnabled = mSettingsManager == null ?
                     false : mSettingsManager.getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_DOC_ENHANCE_ENABLED);
-            if (watermarkEnable || isHumanBgBlurEnable || portraitEnabled ){
+            if (watermarkEnable || isHumanBgBlurEnable || aiEnabled ){
                 BitmapFactory.Options options = new BitmapFactory.Options();
                 options.inPreferredConfig = Bitmap.Config.HARDWARE;
                 Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, options);
                 Bitmap copy = bitmap.copy(Bitmap.Config.ARGB_8888, true);
 
-                if (portraitEnabled) {
+                if (aiEnabled) {
                     if(bfcEnabled) {
                         copy = addBfc(copy, width, height, orientation);
                     }
@@ -277,12 +277,29 @@ public class Storage {
                     if (docEnhanceEnabled) {
                         copy = addDocEnhance(copy, width, height);
                     }
-                }
-                if (isHumanBgBlurEnable){
-                    int dynamicBlur = SystemProperties.getInt("persist.sys.camera.humanblur.dynamic", 0);
-                    int faceNum = SystemProperties.getInt("persist.sys.camera.humanblur.facenum", 0);
-                    if(dynamicBlur == 1 ){
-                        if(faceNum > 0){
+                    if (isHumanBgBlurEnable) {
+                        int dynamicBlur = SystemProperties.getInt("persist.sys.camera.humanblur.dynamic", 0);
+                        int faceNum = SystemProperties.getInt("persist.sys.camera.humanblur.facenum", 0);
+                        if (dynamicBlur == 1 ) {
+                            if (faceNum > 0) {
+                                long usage = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE;
+                                usage |= HardwareBuffer.USAGE_CPU_WRITE_RARELY;
+                                HardwareBuffer hwBuffer = HardwareBuffer.create(width, height, HardwareBuffer.RGBA_8888,
+                                        1, usage);
+                                Bitmap warp = Bitmap.wrapHardwareBuffer(hwBuffer, ColorSpace.get(Named.SRGB));
+
+                                final int pixSize = copy.getRowBytes() * copy.getHeight();
+                                ByteBuffer byteBuf = ByteBuffer.allocate(pixSize);
+                                copy.copyPixelsToBuffer(byteBuf);
+                                byte[] array = byteBuf.array();
+                                HardwareBuffer hardwareBuffer = warp.getHardwareBuffer();
+                                mHumanBlur = new HumanBlur(AndroidContext.instance().get());
+                                mHumanBlur.init();
+                                mHumanBlur.process(hardwareBuffer,array);
+                                mHumanBlur.deinit();
+                                copy =  warp.copy(Bitmap.Config.ARGB_8888, true);
+                            }
+                        } else {
                             long usage = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE;
                             usage |= HardwareBuffer.USAGE_CPU_WRITE_RARELY;
                             HardwareBuffer hwBuffer = HardwareBuffer.create(width, height, HardwareBuffer.RGBA_8888,
@@ -300,23 +317,6 @@ public class Storage {
                             mHumanBlur.deinit();
                             copy =  warp.copy(Bitmap.Config.ARGB_8888, true);
                         }
-                    }else{
-                        long usage = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE;
-                        usage |= HardwareBuffer.USAGE_CPU_WRITE_RARELY;
-                        HardwareBuffer hwBuffer = HardwareBuffer.create(width, height, HardwareBuffer.RGBA_8888,
-                                1, usage);
-                        Bitmap warp = Bitmap.wrapHardwareBuffer(hwBuffer, ColorSpace.get(Named.SRGB));
-
-                        final int pixSize = copy.getRowBytes() * copy.getHeight();
-                        ByteBuffer byteBuf = ByteBuffer.allocate(pixSize);
-                        copy.copyPixelsToBuffer(byteBuf);
-                        byte[] array = byteBuf.array();
-                        HardwareBuffer hardwareBuffer = warp.getHardwareBuffer();
-                        mHumanBlur = new HumanBlur(AndroidContext.instance().get());
-                        mHumanBlur.init();
-                        mHumanBlur.process(hardwareBuffer,array);
-                        mHumanBlur.deinit();
-                        copy =  warp.copy(Bitmap.Config.ARGB_8888, true);
                     }
                 }
 
