@@ -440,6 +440,10 @@ public class Storage {
     }
 
     private Bitmap addDmr(Bitmap bitmap, int width, int height) {
+        if (width * height < 1920 * 1080) {
+            Log.w(TAG, "dmr size too small, only support >= 1920x1080 now.");
+            return bitmap;
+        }
         Log.d(TAG, "addDmr");
         long usageFlags = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE | HardwareBuffer.USAGE_CPU_WRITE_RARELY;
         ImageReader dmrInReader = ImageReader.newInstance(width, height,

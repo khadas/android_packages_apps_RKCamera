@@ -1116,7 +1116,7 @@
     <string name="pref_smile_shutter_on_title">Smile shutter</string>
     <string name="pref_face_detection_enabled_title">Face detection</string>
     <string name="pref_face_focus_enabled_title">Face focus\/exposure(Hardware support)</string>
-    <string name="pref_dmr_take_picture_title">Demoire for take picture</string>
+    <string name="pref_dmr_take_picture_title">Demoire for take picture(Only 1080p+ resolutions are supported.)</string>
     <string name="pref_pro_mode_title">Pro Mode</string>
     <string name="pro_mode_3dnr">3DNR</string>
     <string name="pro_mode_brightness">Brightness</string>
