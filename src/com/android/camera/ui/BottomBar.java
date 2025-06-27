@@ -583,11 +583,11 @@ public class BottomBar extends FrameLayout {
         Log.i(TAG, "onConfigurationChanged");
         super.onConfigurationChanged(newConfig);
         final boolean isPortrait = (Configuration.ORIENTATION_PORTRAIT == newConfig.orientation);
-        if (isPortrait) {
+        /*if (isPortrait) {
             mButtonsLayout.setOrientation(LinearLayout.HORIZONTAL);
         } else {
             mButtonsLayout.setOrientation(LinearLayout.VERTICAL);
-        }
+        }*/
         requestLayout();
     }
 

@@ -736,7 +736,11 @@ public class ButtonManager implements SettingsManager.OnSettingChangedListener {
      */
     public void enableCameraButton() {
         mIsCameraButtonBlocked = false;
-        enableButton(BUTTON_CAMERA);
+        if (mButtonCamera != null) {
+            enableButton(BUTTON_CAMERA);
+        } else {
+            Log.w(TAG, "Camera button is not initialized.");
+        }
     }
 
     /**
