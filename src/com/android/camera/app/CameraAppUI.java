@@ -1767,14 +1767,14 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         mFaceBeautyToggle = mCameraRootView.findViewById(R.id.face_beauty_options_toggle);
         mStyleToggle = mCameraRootView.findViewById(R.id.style_options_toggle);
         mProModeToggle = mCameraRootView.findViewById(R.id.pro_mode_options_toggle);
-        boolean portraitEnabled = mController.getSettingsManager().getBoolean(
+        boolean aiEnabled = mController.getSettingsManager().getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_AI_ENABLED);
         boolean bfcEnabled = mController.getSettingsManager().getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
         boolean proModeEnabled = mController.getSettingsManager().getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_PRO_MODE_ENABLED);
-        mFaceBeautyToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
-        mStyleToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+        mFaceBeautyToggle.setVisibility(aiEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+        mStyleToggle.setVisibility(aiEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
         mProModeToggle.setVisibility(proModeEnabled ? View.VISIBLE : View.INVISIBLE);
 
         mFaceNoneBtn = mCameraRootView.findViewById(R.id.face_beauty_none);
@@ -2846,9 +2846,9 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
 
         if (key.equals(Keys.KEY_AI_ENABLED) || key.equals(Keys.KEY_BFC_ENABLED) ||
                 key.equals(Keys.KEY_PRO_MODE_ENABLED)) {
-            boolean portraitEnabled = mController.getSettingsManager().getBoolean(
+            boolean aiEnabled = mController.getSettingsManager().getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_AI_ENABLED);
-            if (portraitEnabled) {
+            if (aiEnabled) {
                 SystemProperties.set("sys.rkai.performance.enable", "1");
             } else {
                 SystemProperties.set("sys.rkai.performance.enable", "0");
@@ -2857,10 +2857,10 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
             boolean proModeEnabled = mController.getSettingsManager().getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_PRO_MODE_ENABLED);
-            Log.v(TAG, "onSettingChanged portraitEnabled:" + portraitEnabled +
+            Log.v(TAG, "onSettingChanged aiEnabled:" + aiEnabled +
                     ",bfcEnabled:" + bfcEnabled + ",proModeEnabled:" + proModeEnabled);
-            mFaceBeautyToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
-            mStyleToggle.setVisibility(portraitEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+            mFaceBeautyToggle.setVisibility(aiEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+            mStyleToggle.setVisibility(aiEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
             mProModeToggle.setVisibility(proModeEnabled ? View.VISIBLE : View.INVISIBLE);
         }
     }
