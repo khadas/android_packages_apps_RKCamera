@@ -19,7 +19,7 @@
     xmlns:camera="http://schemas.android.com/apk/res/com.android.camera2"
     android:id="@+id/pro_mode_options"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/mode_options_height"
+    android:layout_height="@dimen/rk_mode_options_size"
     android:layout_gravity="bottom"
     android:visibility="invisible"
     android:background="#00000000" >

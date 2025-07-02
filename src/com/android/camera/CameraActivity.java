@@ -59,6 +59,7 @@ import android.provider.MediaStore;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.CameraPerformanceTracker;
+import android.util.TypedValue;
 import android.view.ContextMenu;
 import android.view.ContextMenu.ContextMenuInfo;
 import android.view.KeyEvent;
@@ -76,6 +77,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.RelativeLayout;
 import android.widget.ShareActionProvider;
 import android.widget.Toast;
 import android.graphics.BitmapFactory;
@@ -2678,6 +2680,23 @@ public class CameraActivity extends QuickActivity
             mLastLayoutOrientation = config.orientation;
             mCurrentModule.onLayoutOrientationChanged(
                     mLastLayoutOrientation == Configuration.ORIENTATION_LANDSCAPE);
+            RelativeLayout.LayoutParams settingsParams = (RelativeLayout.LayoutParams) mSettingsButton.getLayoutParams();
+            if (mLastLayoutOrientation == Configuration.ORIENTATION_PORTRAIT) {
+                settingsParams.removeRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+                settingsParams.addRule(RelativeLayout.ALIGN_PARENT_END);
+                settingsParams.topMargin = (int) getResources().getDimension(R.dimen.rk_settings_back_icon_margin);
+                settingsParams.rightMargin = (int) getResources().getDimension(R.dimen.rk_settings_back_icon_margin);
+                settingsParams.bottomMargin = 0;
+                settingsParams.leftMargin = 0;
+            } else if (mLastLayoutOrientation == Configuration.ORIENTATION_LANDSCAPE){
+                settingsParams.removeRule(RelativeLayout.ALIGN_PARENT_END);
+                settingsParams.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+                settingsParams.topMargin = 0;
+                settingsParams.rightMargin = 0;
+                settingsParams.bottomMargin = (int) getResources().getDimension(R.dimen.rk_settings_back_icon_margin);;
+                settingsParams.leftMargin = (int) getResources().getDimension(R.dimen.rk_settings_back_icon_margin);;
+            }
+            mSettingsButton.setLayoutParams(settingsParams);
         }
     }
 

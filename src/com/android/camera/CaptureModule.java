@@ -2042,6 +2042,8 @@ public class CaptureModule extends CameraModule implements
     private void updatePreviewTransform(int incomingWidth, int incomingHeight,
             boolean forceUpdate) {
         Log.d(TAG, "updatePreviewTransform: " + incomingWidth + " x " + incomingHeight);
+        mRotateDegree = mAppController.getOrientationManager().getDeviceOrientation().getDegrees();
+        Log.d(TAG, "updatePreviewTransform mRotateDegree: " + mRotateDegree);
 
         synchronized (mDimensionLock) {
             int incomingRotation = CameraUtil.getDisplayRotation(mUI.getActivity());
@@ -2294,7 +2296,7 @@ public class CaptureModule extends CameraModule implements
                       Log.d(TAG, "onCameraOpened: " + camera);
                       mCamera = camera;
                       mRotateDegree = mAppController.getOrientationManager().getDeviceOrientation().getDegrees();
-                      Log.d(TAG, "mRotateDegree: " + mRotateDegree);
+                      Log.d(TAG, "onCameraOpened mRotateDegree: " + mRotateDegree);
 
                       // A race condition exists where the camera may be in the process
                       // of opening (blocked), but the activity gets destroyed. If the

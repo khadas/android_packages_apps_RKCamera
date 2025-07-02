@@ -228,4 +228,15 @@
     <dimen name="scene_mode_item_margin">5dp</dimen>
     <dimen name="burst_saving_message_top_margin">40dp</dimen>
     <dimen name="manual_focus_seek_padding">30dp</dimen>
+
+    <dimen name="rk_settings_back_icon_size">48dp</dimen>
+    <dimen name="rk_settings_back_icon_margin">50dp</dimen>
+    <dimen name="rk_mode_options_size">72dp</dimen>
+    <dimen name="rk_face_beauty_toggle_margin_top_left">15dp</dimen>
+    <dimen name="rk_face_beauty_toggle_margin_bottom_right">15dp</dimen>
+    <dimen name="rk_style_toggle_margin_top_left">75dp</dimen>
+    <dimen name="rk_style_toggle_margin_bottom_right">15dp</dimen>
+    <dimen name="rk_pro_mode_toggle_margin_top_left">135dp</dimen>
+    <dimen name="rk_pro_mode_toggle_margin_bottom_right">15dp</dimen>
+    <dimen name="rk_seek_padding">30dp</dimen>
 </resources>

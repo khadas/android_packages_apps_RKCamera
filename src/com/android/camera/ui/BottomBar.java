@@ -31,6 +31,7 @@ import android.view.Display;
 import android.view.MotionEvent;
 import android.view.TouchDelegate;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
@@ -38,10 +39,12 @@ import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
 
 import com.android.camera.CaptureLayoutHelper;
 import com.android.camera.ShutterButton;
 import com.android.camera.debug.Log;
+import com.android.camera.MultiToggleImageButton;
 import com.android.camera.util.ApiHelper;
 import com.android.camera.util.CameraUtil;
 import com.android.camera2.R;
@@ -72,13 +75,20 @@ public class BottomBar extends FrameLayout {
 
     private FrameLayout mCaptureLayout;
     private FrameLayout mCancelLayout;
-    private LinearLayout mButtonsLayout;
+    private LinearLayout mBottomBarLayout;
+    private LinearLayout mBottomBarFirstLayout;
+    private LinearLayout mBottomBarSecondLayout;
+    private LinearLayout mModeSelectorLayout;
+    private RelativeLayout mSwitchLayout;
+    private RelativeLayout mThumbnailLayout;
     private TopRightWeightedLayout mIntentReviewLayout;
 
     private ShutterButton mShutterButton;
     private ImageView mShutterButtonIcon;
     private ImageView mLoadingButtonIcon;
     private ImageButton mCancelButton;
+    private MultiToggleImageButton mButtonFlash;
+    private MultiToggleImageButton mButtonWb;
 
     private int mBackgroundColor;
     private int mBackgroundPressedColor;
@@ -186,7 +196,14 @@ public class BottomBar extends FrameLayout {
                 (FrameLayout) findViewById(R.id.bottombar_cancel);
         mCancelLayout.setVisibility(View.GONE);
 
-        mButtonsLayout = (LinearLayout) findViewById(R.id.bottombar_button_layout);
+        mBottomBarLayout = (LinearLayout) findViewById(R.id.bottombar_layout);
+        mBottomBarFirstLayout = (LinearLayout) findViewById(R.id.bottombar_first_layout);
+        mButtonFlash = (MultiToggleImageButton) findViewById(R.id.flash_toggle_button);
+        mButtonWb = (MultiToggleImageButton) findViewById(R.id.wb_toggle_button);
+        mBottomBarSecondLayout = (LinearLayout) findViewById(R.id.bottombar_second_layout);
+        mModeSelectorLayout = (LinearLayout) findViewById(R.id.bottombar_mode_selector_layout);
+        mSwitchLayout = (RelativeLayout) findViewById(R.id.bottombar_switch_layout);
+        mThumbnailLayout = (RelativeLayout) findViewById(R.id.bottombar_thumbnail_layout);
 
         mIntentReviewLayout =
                 (TopRightWeightedLayout) findViewById(R.id.bottombar_intent_review);
@@ -580,14 +597,64 @@ public class BottomBar extends FrameLayout {
     @Override
     protected void onConfigurationChanged(Configuration newConfig) {
         // TODO Auto-generated method stub
-        Log.i(TAG, "onConfigurationChanged");
         super.onConfigurationChanged(newConfig);
         final boolean isPortrait = (Configuration.ORIENTATION_PORTRAIT == newConfig.orientation);
-        /*if (isPortrait) {
-            mButtonsLayout.setOrientation(LinearLayout.HORIZONTAL);
+        Log.i(TAG, "onConfigurationChanged isPortrait:" + isPortrait);
+        ViewGroup.LayoutParams layoutFirstParams = mBottomBarFirstLayout.getLayoutParams();
+        ViewGroup.LayoutParams layoutFlashParams = mButtonFlash.getLayoutParams();
+        ViewGroup.LayoutParams layoutWbParams = mButtonWb.getLayoutParams();
+        ViewGroup.LayoutParams layoutSecondParams = mBottomBarSecondLayout.getLayoutParams();
+        ViewGroup.LayoutParams layoutSwitchParams = mSwitchLayout.getLayoutParams();
+        ViewGroup.LayoutParams layoutThumbnailParams = mThumbnailLayout.getLayoutParams();
+        ViewGroup.LayoutParams layoutModeSelectorParams = mModeSelectorLayout.getLayoutParams();
+        ViewGroup.LayoutParams layoutCaptureParams = mCaptureLayout.getLayoutParams();
+        if (isPortrait) {
+            mBottomBarLayout.setOrientation(LinearLayout.VERTICAL);
+            mBottomBarFirstLayout.setOrientation(LinearLayout.HORIZONTAL);
+            layoutFirstParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            layoutFirstParams.height = 0;
+            layoutFlashParams.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+            layoutFlashParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            layoutWbParams.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+            layoutWbParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            mBottomBarSecondLayout.setOrientation(LinearLayout.HORIZONTAL);
+            layoutSecondParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            layoutSecondParams.height = 0;
+            layoutSwitchParams.width = 0;
+            layoutSwitchParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            layoutThumbnailParams.width = 0;
+            layoutThumbnailParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            layoutCaptureParams.width = 0;
+            layoutCaptureParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            layoutModeSelectorParams.width = 0;
+            layoutModeSelectorParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
         } else {
-            mButtonsLayout.setOrientation(LinearLayout.VERTICAL);
-        }*/
+            mBottomBarLayout.setOrientation(LinearLayout.HORIZONTAL);
+            mBottomBarFirstLayout.setOrientation(LinearLayout.VERTICAL);
+            layoutFirstParams.width = 0;
+            layoutFirstParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            layoutFlashParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            layoutFlashParams.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            layoutSwitchParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            layoutSwitchParams.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            mBottomBarSecondLayout.setOrientation(LinearLayout.VERTICAL);
+            layoutSecondParams.width = 0;
+            layoutSecondParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            layoutSwitchParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            layoutSwitchParams.height = 0;
+            layoutThumbnailParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            layoutThumbnailParams.height = 0;
+            layoutCaptureParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            layoutCaptureParams.height = 0;
+            layoutModeSelectorParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            layoutModeSelectorParams.height = 0;
+        }
+        mBottomBarFirstLayout.setLayoutParams(layoutFirstParams);
+        mBottomBarSecondLayout.setLayoutParams(layoutSecondParams);
+        mSwitchLayout.setLayoutParams(layoutSwitchParams);
+        mThumbnailLayout.setLayoutParams(layoutThumbnailParams);
+        mCaptureLayout.setLayoutParams(layoutCaptureParams);
+        mModeSelectorLayout.setLayoutParams(layoutModeSelectorParams);
         requestLayout();
     }
 
@@ -596,17 +663,17 @@ public class BottomBar extends FrameLayout {
      * and center the elements based on the new orientation.
      */
     public void checkOrientation(int orientation) {
-        final boolean isHorizontal = LinearLayout.HORIZONTAL == mButtonsLayout.getOrientation();
+        final boolean isHorizontal = LinearLayout.HORIZONTAL == mBottomBarLayout.getOrientation();
         final boolean isPortrait = Configuration.ORIENTATION_PORTRAIT == orientation;
         /*if (isPortrait && !isHorizontal) {
             // Portrait orientation is out of sync, setting to horizontal
             // and reversing children
-            mButtonsLayout.setOrientation(LinearLayout.HORIZONTAL);
+            mBottomBarLayout.setOrientation(LinearLayout.HORIZONTAL);
             requestLayout();
         } else if (!isPortrait && isHorizontal) {
             // Landscape orientation is out of sync, setting to vertical
             // and reversing children
-            mButtonsLayout.setOrientation(LinearLayout.VERTICAL);
+            mBottomBarLayout.setOrientation(LinearLayout.VERTICAL);
             requestLayout();
         }*/
     }

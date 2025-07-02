@@ -4,7 +4,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.android.camera2"
     android:sharedUserId="android.uid.system"
-    android:versionName="rkcamera_v1.0.1" >
+    android:versionName="rkcamera_v1.1.0" >
 
     <uses-sdk
         android:minSdkVersion="19"
@@ -55,7 +55,7 @@
         <activity
             android:name="com.android.camera.CameraActivity"
             android:clearTaskOnLaunch="true"
-            android:configChanges="keyboard|keyboardHidden|navigation|layoutDirection|screenLayout|screenSize|smallestScreenSize"
+            android:configChanges="keyboard|keyboardHidden|navigation|layoutDirection|orientation|screenLayout|screenSize|smallestScreenSize"
             android:label="@string/app_name"
             android:launchMode="singleTask"
             android:taskAffinity="com.android.camera.CameraActivity"

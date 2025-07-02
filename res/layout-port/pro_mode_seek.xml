@@ -17,19 +17,15 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/pro_mode_seekbar_layout"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/mode_options_height"
-    android:paddingLeft="@dimen/manual_focus_seek_padding"
-    android:paddingRight="@dimen/manual_focus_seek_padding"
-    android:orientation="vertical"
+    android:layout_height="@dimen/rk_mode_options_size"
     android:layout_gravity="bottom"
-    android:background="@drawable/ic_manual_focus_tip_horizontal"
     android:gravity="center"
     android:visibility="invisible" >
 
-    <SeekBar
+    <com.android.camera.widget.VerticalSeekBar
         android:id="@+id/pro_mode_brightness_seekbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_weight="1"
         android:minHeight="36dip"
         android:maxHeight="36dip"
@@ -41,10 +37,10 @@
         android:gravity="center"
         android:visibility="invisible" />
 
-    <SeekBar
+    <com.android.camera.widget.VerticalSeekBar
         android:id="@+id/pro_mode_contrast_seekbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_weight="1"
         android:minHeight="36dip"
         android:maxHeight="36dip"
@@ -56,10 +52,10 @@
         android:gravity="center"
         android:visibility="invisible" />
 
-    <SeekBar
+    <com.android.camera.widget.VerticalSeekBar
         android:id="@+id/pro_mode_saturation_seekbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_weight="1"
         android:minHeight="36dip"
         android:maxHeight="36dip"

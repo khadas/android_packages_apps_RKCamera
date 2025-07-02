@@ -36,6 +36,7 @@ import com.android.camera.settings.SettingsManager;
 import com.android.camera.ShutterButton;
 import com.android.camera.debug.Log;
 import com.android.camera.ui.PreviewOverlay;
+import com.android.camera.ui.TopRightWeightedLayout;
 import com.android.camera.ui.TouchCoordinate;
 import com.android.camera.util.CameraUtil;
 import com.android.camera2.R;
@@ -70,6 +71,9 @@ public class ModeOptionsOverlay extends FrameLayout
     private LinearLayout mProModeOptionsToggle;
     private FrameLayout mFaceBeautySeekBarLayout;
     private FrameLayout mProModeSeekBarLayout;
+    private TopRightWeightedLayout mFaceBeautyOptionsButtons;
+    private TopRightWeightedLayout mStyleOptionsButtons;
+    private TopRightWeightedLayout mProModeOptionsButtons;
     // need a reference to fix the rotation on orientation change
     private ImageView mThreeDots;
     private CaptureLayoutHelper mCaptureLayoutHelper = null;
@@ -200,6 +204,9 @@ public class ModeOptionsOverlay extends FrameLayout
                 mStyleOptionsToggle.setVisibility(View.INVISIBLE);
             }
         });
+        mFaceBeautyOptionsButtons = (TopRightWeightedLayout) findViewById(R.id.face_beauty_options_buttons);
+        mStyleOptionsButtons = (TopRightWeightedLayout) findViewById(R.id.style_options_buttons);
+        mProModeOptionsButtons = (TopRightWeightedLayout) findViewById(R.id.pro_mode_options_buttons);
         mModeOptions.setViewToShowHide(mModeOptionsToggle);
         mFaceBeautyOptions.setViewToShowHide(mFaceBeautyOptionsToggle);
         mStyleOptions.setViewToShowHide(mStyleOptionsToggle);
@@ -396,71 +403,115 @@ public class ModeOptionsOverlay extends FrameLayout
      */
     public void checkOrientation(int orientation) {
         final boolean isPortrait = (Configuration.ORIENTATION_PORTRAIT == orientation);
-
-        final int modeOptionsDimension = (int) getResources()
-            .getDimension(R.dimen.mode_options_height);
-
-        FrameLayout.LayoutParams modeOptionsParams
-            = (FrameLayout.LayoutParams) mModeOptions.getLayoutParams();
-        FrameLayout.LayoutParams modeOptionsToggleParams
-            = (FrameLayout.LayoutParams) mModeOptionsToggle.getLayoutParams();
-
-        LinearLayout manualFocusParent = (LinearLayout) mManualFocusBar.getParent();
-        FrameLayout.LayoutParams manualFocusParentParams
-            = (FrameLayout.LayoutParams) manualFocusParent.getLayoutParams();
-        LinearLayout.LayoutParams manulFocusParams
-            = (LinearLayout.LayoutParams) mManualFocusBar.getLayoutParams();
-
-        /*if (isPortrait) {
-            modeOptionsParams.height = modeOptionsDimension;
-            modeOptionsParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
-            modeOptionsParams.gravity = Gravity.BOTTOM;
-
-            modeOptionsToggleParams.gravity = BOTTOM_RIGHT;
-
-            mThreeDots.setImageResource(R.drawable.ic_options_port);
-
-            manualFocusParent.setOrientation(LinearLayout.HORIZONTAL);
-            int left = (int) getResources().getDimension(R.dimen.manual_focus_seek_padding);
-            int top = 0;
-            int right = (int) getResources().getDimension(R.dimen.manual_focus_seek_padding);
-            int bottom = 0;
-            manualFocusParent.setPadding(left, top, right, bottom);
-            manualFocusParent.setBackgroundResource(R.drawable.ic_manual_focus_tip_horizontal);
-            manualFocusParentParams.height = modeOptionsDimension;
-            manualFocusParentParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
-            manualFocusParentParams.gravity = Gravity.BOTTOM;
-
-            manulFocusParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
-            manulFocusParams.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-
-            mManualFocusBar.setBackgroundResource(R.drawable.ic_manual_focus_progress_horizontal);
+        FrameLayout.LayoutParams faceBeautyToggleParams = (FrameLayout.LayoutParams) mFaceBeautyOptionsToggle.getLayoutParams();
+        FrameLayout.LayoutParams faceBeautyOptionsParams = (FrameLayout.LayoutParams) mFaceBeautyOptions.getLayoutParams();
+        FrameLayout.LayoutParams faceBeautySeekBarParams = (FrameLayout.LayoutParams) mFaceBeautySeekBarLayout.getLayoutParams();
+        FrameLayout.LayoutParams styleToggleParams = (FrameLayout.LayoutParams) mStyleOptionsToggle.getLayoutParams();
+        FrameLayout.LayoutParams styleOptionsParams = (FrameLayout.LayoutParams) mStyleOptions.getLayoutParams();
+        FrameLayout.LayoutParams proModeParams = (FrameLayout.LayoutParams) mProModeOptionsToggle.getLayoutParams();
+        FrameLayout.LayoutParams proModeOptionsParams = (FrameLayout.LayoutParams) mProModeOptions.getLayoutParams();
+        FrameLayout.LayoutParams proModeSeekBarParams = (FrameLayout.LayoutParams) mProModeSeekBarLayout.getLayoutParams();
+        if (isPortrait) {
+            //face beauty
+            faceBeautyToggleParams.gravity = Gravity.BOTTOM | Gravity.LEFT;
+            faceBeautyToggleParams.topMargin = 0;
+            faceBeautyToggleParams.rightMargin = 0;
+            faceBeautyToggleParams.bottomMargin = (int) getResources().getDimension(R.dimen.rk_face_beauty_toggle_margin_bottom_right);
+            faceBeautyToggleParams.leftMargin = (int) getResources().getDimension(R.dimen.rk_face_beauty_toggle_margin_top_left);
+            faceBeautyOptionsParams.gravity = Gravity.BOTTOM;
+            faceBeautyOptionsParams.width = FrameLayout.LayoutParams.MATCH_PARENT;
+            faceBeautyOptionsParams.height = (int) getResources().getDimension(R.dimen.rk_mode_options_size);
+            mFaceBeautyOptionsButtons.setOrientation(LinearLayout.HORIZONTAL);
+            faceBeautySeekBarParams.gravity = Gravity.BOTTOM;
+            faceBeautySeekBarParams.width = FrameLayout.LayoutParams.MATCH_PARENT;
+            faceBeautySeekBarParams.height = (int) getResources().getDimension(R.dimen.rk_mode_options_size);
+            mSmoothSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_horizontal));
+            mWhiteningSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_horizontal));
+            mFaceSlimSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_horizontal));
+            mEyeZoomSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_horizontal));
+            mLipStickSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_horizontal));
+            mBlusherSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_horizontal));
+            //style
+            styleToggleParams.gravity = Gravity.BOTTOM | Gravity.LEFT;
+            styleToggleParams.topMargin = 0;
+            styleToggleParams.rightMargin = 0;
+            styleToggleParams.bottomMargin = (int) getResources().getDimension(R.dimen.rk_style_toggle_margin_bottom_right);
+            styleToggleParams.leftMargin = (int) getResources().getDimension(R.dimen.rk_style_toggle_margin_top_left);
+            styleOptionsParams.gravity = Gravity.BOTTOM;
+            styleOptionsParams.width = FrameLayout.LayoutParams.MATCH_PARENT;
+            styleOptionsParams.height = (int) getResources().getDimension(R.dimen.rk_mode_options_size);
+            mStyleOptionsButtons.setOrientation(LinearLayout.HORIZONTAL);
+            //proMode
+            proModeParams.gravity = Gravity.BOTTOM | Gravity.LEFT;
+            proModeParams.topMargin = 0;
+            proModeParams.rightMargin = 0;
+            proModeParams.bottomMargin = (int) getResources().getDimension(R.dimen.rk_pro_mode_toggle_margin_bottom_right);
+            proModeParams.leftMargin = (int) getResources().getDimension(R.dimen.rk_pro_mode_toggle_margin_top_left);
+            proModeOptionsParams.gravity = Gravity.BOTTOM;
+            proModeOptionsParams.width = FrameLayout.LayoutParams.MATCH_PARENT;
+            proModeOptionsParams.height = (int) getResources().getDimension(R.dimen.rk_mode_options_size);
+            mProModeOptionsButtons.setOrientation(LinearLayout.HORIZONTAL);
+            proModeSeekBarParams.gravity = Gravity.BOTTOM;
+            proModeSeekBarParams.width = FrameLayout.LayoutParams.MATCH_PARENT;
+            proModeSeekBarParams.height = (int) getResources().getDimension(R.dimen.rk_mode_options_size);
+            mBrightnessSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_horizontal));
+            mContrastSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_horizontal));
+            mSaturationSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_horizontal));
         } else {
-            modeOptionsParams.width = modeOptionsDimension;
-            modeOptionsParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
-            modeOptionsParams.gravity = Gravity.RIGHT;
-
-            modeOptionsToggleParams.gravity = TOP_RIGHT;
-
-            mThreeDots.setImageResource(R.drawable.ic_options_land);
-
-            manualFocusParent.setOrientation(LinearLayout.VERTICAL);
-            int left = 0;
-            int top = (int) getResources().getDimension(R.dimen.manual_focus_seek_padding);
-            int right = 0;
-            int bottom = (int) getResources().getDimension(R.dimen.manual_focus_seek_padding);
-            manualFocusParent.setPadding(left, top, right, bottom);
-            manualFocusParent.setBackgroundResource(R.drawable.ic_manual_focus_tip_vertical);
-            manualFocusParentParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
-            manualFocusParentParams.width = modeOptionsDimension;
-            manualFocusParentParams.gravity = Gravity.RIGHT;
-
-            manulFocusParams.width = ViewGroup.LayoutParams.WRAP_CONTENT;
-            manulFocusParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
-
-            mManualFocusBar.setBackgroundResource(R.drawable.ic_manual_focus_progress_vertical);
-        }*/
-
+            //face beauty
+            faceBeautyToggleParams.gravity = Gravity.TOP | Gravity.RIGHT;
+            faceBeautyToggleParams.topMargin = (int) getResources().getDimension(R.dimen.rk_face_beauty_toggle_margin_top_left);
+            faceBeautyToggleParams.rightMargin = (int) getResources().getDimension(R.dimen.rk_face_beauty_toggle_margin_bottom_right);
+            faceBeautyToggleParams.bottomMargin = 0;
+            faceBeautyToggleParams.leftMargin = 0;
+            faceBeautyOptionsParams.gravity = Gravity.RIGHT;
+            faceBeautyOptionsParams.width = (int) getResources().getDimension(R.dimen.rk_mode_options_size);
+            faceBeautyOptionsParams.height = FrameLayout.LayoutParams.MATCH_PARENT;
+            mFaceBeautyOptionsButtons.setOrientation(LinearLayout.VERTICAL);
+            faceBeautySeekBarParams.gravity = Gravity.RIGHT;
+            faceBeautySeekBarParams.width = (int) getResources().getDimension(R.dimen.rk_mode_options_size);
+            faceBeautySeekBarParams.height = FrameLayout.LayoutParams.MATCH_PARENT;
+            mSmoothSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_vertical));
+            mWhiteningSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_vertical));
+            mFaceSlimSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_vertical));
+            mEyeZoomSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_vertical));
+            mLipStickSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_vertical));
+            mBlusherSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_vertical));
+            //style
+            styleToggleParams.gravity = Gravity.TOP | Gravity.RIGHT;
+            styleToggleParams.topMargin = (int) getResources().getDimension(R.dimen.rk_style_toggle_margin_top_left);
+            styleToggleParams.rightMargin = (int) getResources().getDimension(R.dimen.rk_style_toggle_margin_bottom_right);
+            styleToggleParams.bottomMargin = 0;
+            styleToggleParams.leftMargin = 0;
+            styleOptionsParams.gravity = Gravity.RIGHT;
+            styleOptionsParams.width = (int) getResources().getDimension(R.dimen.rk_mode_options_size);
+            styleOptionsParams.height = FrameLayout.LayoutParams.MATCH_PARENT;
+            mStyleOptionsButtons.setOrientation(LinearLayout.VERTICAL);
+            //proMode
+            proModeParams.gravity = Gravity.TOP | Gravity.RIGHT;
+            proModeParams.topMargin = (int) getResources().getDimension(R.dimen.rk_pro_mode_toggle_margin_top_left);
+            proModeParams.rightMargin = (int) getResources().getDimension(R.dimen.rk_pro_mode_toggle_margin_bottom_right);
+            proModeParams.bottomMargin = 0;
+            proModeParams.leftMargin = 0;
+            proModeOptionsParams.gravity = Gravity.RIGHT;
+            proModeOptionsParams.width = (int) getResources().getDimension(R.dimen.rk_mode_options_size);
+            proModeOptionsParams.height = FrameLayout.LayoutParams.MATCH_PARENT;
+            mProModeOptionsButtons.setOrientation(LinearLayout.VERTICAL);
+            proModeSeekBarParams.gravity = Gravity.RIGHT;
+            proModeSeekBarParams.width = (int) getResources().getDimension(R.dimen.rk_mode_options_size);
+            proModeSeekBarParams.height = FrameLayout.LayoutParams.MATCH_PARENT;
+            mBrightnessSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_vertical));
+            mContrastSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_vertical));
+            mSaturationSeekBar.setBackground(getResources().getDrawable(R.drawable.ic_manual_focus_progress_vertical));
+        }
+        mFaceBeautyOptionsToggle.setLayoutParams(faceBeautyToggleParams);
+        mFaceBeautyOptions.setLayoutParams(faceBeautyOptionsParams);
+        mFaceBeautySeekBarLayout.setLayoutParams(faceBeautySeekBarParams);
+        mStyleOptionsToggle.setLayoutParams(styleToggleParams);
+        mStyleOptions.setLayoutParams(styleOptionsParams);
+        mProModeOptionsToggle.setLayoutParams(proModeParams);
+        mProModeOptions.setLayoutParams(proModeOptionsParams);
+        mProModeSeekBarLayout.setLayoutParams(proModeSeekBarParams);
         requestLayout();
     }
 
