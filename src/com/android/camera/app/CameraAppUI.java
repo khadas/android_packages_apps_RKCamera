@@ -26,6 +26,8 @@ import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
 import android.hardware.Camera;
 import android.hardware.display.DisplayManager;
+import android.os.Handler;
+import android.os.Message;
 import android.os.SystemProperties;
 import android.util.CameraPerformanceTracker;
 import android.view.GestureDetector;
@@ -721,6 +723,27 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
     private List<String> mModelists;
 
     private boolean mModeSelecting = false;
+    private static final int MSG_BFC_SET_VISIBILITY = 0;
+    private static final int MSG_PRO_MODE_SET_VISIBILITY = 1;
+
+    private Handler mUiHandler = new Handler() {
+        @Override
+        public void handleMessage(Message msg) {
+            switch (msg.what) {
+                case MSG_BFC_SET_VISIBILITY: {
+                    boolean bfcIsVisible = msg.arg1 == 1;
+                    mFaceBeautyToggle.setVisibility(bfcIsVisible ? View.VISIBLE : View.INVISIBLE);
+                    mStyleToggle.setVisibility(bfcIsVisible ? View.VISIBLE : View.INVISIBLE);
+                    break;
+                }
+                case MSG_PRO_MODE_SET_VISIBILITY: {
+                    boolean proModeIsVisible = msg.arg1 == 1;
+                    mProModeToggle.setVisibility(proModeIsVisible ? View.VISIBLE : View.INVISIBLE);
+                    break;
+                }
+            }
+        }
+    };
 
     public CaptureLayoutHelper getCaptureLayoutHelper() {
         return mCaptureLayoutHelper;
@@ -1767,15 +1790,6 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         mFaceBeautyToggle = mCameraRootView.findViewById(R.id.face_beauty_options_toggle);
         mStyleToggle = mCameraRootView.findViewById(R.id.style_options_toggle);
         mProModeToggle = mCameraRootView.findViewById(R.id.pro_mode_options_toggle);
-        boolean aiEnabled = mController.getSettingsManager().getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_AI_ENABLED);
-        boolean bfcEnabled = mController.getSettingsManager().getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
-        boolean proModeEnabled = mController.getSettingsManager().getBoolean(
-                SettingsManager.SCOPE_GLOBAL, Keys.KEY_PRO_MODE_ENABLED);
-        mFaceBeautyToggle.setVisibility(aiEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
-        mStyleToggle.setVisibility(aiEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
-        mProModeToggle.setVisibility(proModeEnabled ? View.VISIBLE : View.INVISIBLE);
 
         mFaceNoneBtn = mCameraRootView.findViewById(R.id.face_beauty_none);
         mFaceNoneBtn.setOnClickListener(new View.OnClickListener() {
@@ -2177,6 +2191,24 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         if (!mDisableAllUserInteractions) {
             mModeOptionsOverlay.setToggleClickable(true);
         }
+
+        boolean aiEnabled = mController.getSettingsManager().getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_AI_ENABLED);
+        boolean bfcEnabled = mController.getSettingsManager().getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
+        boolean proModeEnabled = mController.getSettingsManager().getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_PRO_MODE_ENABLED);
+        int moduleIndex = mController.getCurrentModuleIndex();
+        Message bfcMessage = new Message();
+        bfcMessage.arg1 = (moduleIndex == mController.getAndroidContext().getResources().getInteger(R.integer.camera_mode_photo)) &&
+                aiEnabled && bfcEnabled ? 1 : 0;
+        bfcMessage.what = MSG_BFC_SET_VISIBILITY;
+        mUiHandler.sendMessage(bfcMessage);
+        Message proModeMessage = new Message();
+        proModeMessage.arg1 = (moduleIndex == mController.getAndroidContext().getResources().getInteger(R.integer.camera_mode_photo)) &&
+                proModeEnabled ? 1 : 0;
+        proModeMessage.what = MSG_PRO_MODE_SET_VISIBILITY;
+        mUiHandler.sendMessage(proModeMessage);
     }
 
     /**
@@ -2859,9 +2891,13 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_PRO_MODE_ENABLED);
             Log.v(TAG, "onSettingChanged aiEnabled:" + aiEnabled +
                     ",bfcEnabled:" + bfcEnabled + ",proModeEnabled:" + proModeEnabled);
-            mFaceBeautyToggle.setVisibility(aiEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
-            mStyleToggle.setVisibility(aiEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
-            mProModeToggle.setVisibility(proModeEnabled ? View.VISIBLE : View.INVISIBLE);
+            int moduleIndex = mController.getCurrentModuleIndex();
+            mFaceBeautyToggle.setVisibility((moduleIndex == mController.getAndroidContext().getResources().getInteger(
+                    R.integer.camera_mode_photo)) && aiEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+            mStyleToggle.setVisibility((moduleIndex == mController.getAndroidContext().getResources().getInteger(
+                    R.integer.camera_mode_photo)) && aiEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+            mProModeToggle.setVisibility((moduleIndex == mController.getAndroidContext().getResources().getInteger(
+                    R.integer.camera_mode_photo)) && proModeEnabled ? View.VISIBLE : View.INVISIBLE);
         }
     }
 
