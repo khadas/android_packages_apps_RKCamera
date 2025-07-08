@@ -269,6 +269,7 @@ public class CameraSettingsActivity extends FragmentActivity {
         private String FLASH;
 
         private OneCameraManager mOneCameraManager;
+        private boolean mAiEnabled = false;
 
         @Override
         public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -381,6 +382,8 @@ public class CameraSettingsActivity extends FragmentActivity {
                 listView.setDivider(getResources().getDrawable(R.drawable.settings_white_divider));
             }
 
+            mAiEnabled = mSettingsManager.getBoolean(
+                SettingsManager.SCOPE_GLOBAL, Keys.KEY_AI_ENABLED);
             // Load the camera sizes.
             loadSizes();
             mCaptureQualityListPreference = (ListPreference) findPreference(Keys.KEY_CAPTURE_QUALITY);
@@ -413,7 +416,7 @@ public class CameraSettingsActivity extends FragmentActivity {
             if (backCameraId != -1){
                 setPictureSizeListPreference(mNewCameraBackPictureSizeListPreference, mBackCameraSizes);
                 setVideoQualitiesListPreference(mNewCameraBackVideoSizeListPreference, mVideoQualitiesBack);
-            }else{
+            } else {
                 if (mNewCameraBackPictureSizeListPreference != null){
                     preferenceScreen.removePreference((Preference)mNewCameraBackPictureSizeListPreference);
                 }
@@ -424,7 +427,7 @@ public class CameraSettingsActivity extends FragmentActivity {
             if (frontCameraId !=  -1){
                 setPictureSizeListPreference(mNewCameraFrontPictureSizeListPreference, mFrontCameraSizes);
                 setVideoQualitiesListPreference(mNewCameraFrontVideoSizeListPreference, mVideoQualitiesFront);
-            }else{
+            } else {
                 if (mNewCameraFrontPictureSizeListPreference != null) {
                     preferenceScreen.removePreference((Preference) mNewCameraFrontPictureSizeListPreference);
                 }
@@ -910,6 +913,9 @@ public class CameraSettingsActivity extends FragmentActivity {
             if (backCameraId >= 0) {
                 mBackCameraSizes = CameraPictureSizesCacher.getSizesForCamera(
                         backCameraId, this.getActivity().getApplicationContext());
+                if (mAiEnabled) {
+                    mBackCameraSizes = filterAlignedSizes(mBackCameraSizes);
+                }
                 mVideoQualitiesBack = mPictureSizes.videoQualitiesBack.get();
                 backCameraSupportFaceDetection = CameraPictureSizesCacher.isFaceDetectionSupported(backCameraId,
                         this.getActivity().getApplicationContext());
@@ -920,7 +926,9 @@ public class CameraSettingsActivity extends FragmentActivity {
                 mFrontCameraSizes = CameraPictureSizesCacher.getSizesForCamera(
                         SettingsUtil.getCameraId(mInfos, SettingsUtil.CAMERA_FACING_FRONT),
                         this.getActivity().getApplicationContext());
-
+                if (mAiEnabled) {
+                    mFrontCameraSizes = filterAlignedSizes(mFrontCameraSizes);
+                }
                 mVideoQualitiesFront = mPictureSizes.videoQualitiesFront.get();
                 frontCameraSupportFaceDetection = CameraPictureSizesCacher.isFaceDetectionSupported(frontCameraId,
                         this.getActivity().getApplicationContext());
@@ -929,6 +937,16 @@ public class CameraSettingsActivity extends FragmentActivity {
                 mFaceDetectionSupported = true;
             else
                 mFaceDetectionSupported = false;
+        }
+
+        public List<Size> filterAlignedSizes(List<Size> sizes) {
+            List<Size> alignedSizes = new ArrayList<>();
+            for (Size size : sizes) {
+                if ((size.getWidth() & 0x1F) == 0) {
+                    alignedSizes.add(size);
+                }
+            }
+            return alignedSizes;
         }
 
         /**

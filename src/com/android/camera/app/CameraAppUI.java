@@ -2876,8 +2876,7 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
             }
         }
 
-        if (key.equals(Keys.KEY_AI_ENABLED) || key.equals(Keys.KEY_BFC_ENABLED) ||
-                key.equals(Keys.KEY_PRO_MODE_ENABLED)) {
+        if (key.equals(Keys.KEY_AI_ENABLED)) {
             boolean aiEnabled = mController.getSettingsManager().getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_AI_ENABLED);
             if (aiEnabled) {
@@ -2889,8 +2888,31 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
             boolean proModeEnabled = mController.getSettingsManager().getBoolean(
                     SettingsManager.SCOPE_GLOBAL, Keys.KEY_PRO_MODE_ENABLED);
-            Log.v(TAG, "onSettingChanged aiEnabled:" + aiEnabled +
-                    ",bfcEnabled:" + bfcEnabled + ",proModeEnabled:" + proModeEnabled);
+            int moduleIndex = mController.getCurrentModuleIndex();
+            mFaceBeautyToggle.setVisibility((moduleIndex == mController.getAndroidContext().getResources().getInteger(
+                    R.integer.camera_mode_photo)) && aiEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+            mStyleToggle.setVisibility((moduleIndex == mController.getAndroidContext().getResources().getInteger(
+                    R.integer.camera_mode_photo)) && aiEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);
+            mProModeToggle.setVisibility((moduleIndex == mController.getAndroidContext().getResources().getInteger(
+                    R.integer.camera_mode_photo)) && proModeEnabled ? View.VISIBLE : View.INVISIBLE);
+            Context context = mController.getAndroidContext();
+            Intent intent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+            if (intent != null) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                intent.putExtra("REBOOT", "reboot");
+                context.startActivity(intent);
+            } else {
+                Log.e(TAG, "Could not retrieve launch intent for package: " + context.getPackageName());
+            }
+        }
+
+        if (key.equals(Keys.KEY_BFC_ENABLED) || key.equals(Keys.KEY_PRO_MODE_ENABLED)) {
+            boolean aiEnabled = mController.getSettingsManager().getBoolean(
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_AI_ENABLED);
+            boolean bfcEnabled = mController.getSettingsManager().getBoolean(
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
+            boolean proModeEnabled = mController.getSettingsManager().getBoolean(
+                    SettingsManager.SCOPE_GLOBAL, Keys.KEY_PRO_MODE_ENABLED);
             int moduleIndex = mController.getCurrentModuleIndex();
             mFaceBeautyToggle.setVisibility((moduleIndex == mController.getAndroidContext().getResources().getInteger(
                     R.integer.camera_mode_photo)) && aiEnabled && bfcEnabled ? View.VISIBLE : View.INVISIBLE);

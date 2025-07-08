@@ -240,6 +240,10 @@ JNIEXPORT jobject JNICALL native_proc_bfc(JNIEnv * env, jobject thiz, jlong nati
     jclass clazz = env->GetObjectClass(rkFaceData);
     jfieldID inHardwareBufferField = env->GetFieldID(clazz, "inHardwareBuffer", "Landroid/hardware/HardwareBuffer;");
     int width = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "width", "I"));
+    if ((width  & 0x1F) != 0) {
+        LOGE("width is not 32 aligned");
+        return nullptr;
+    }
     int height = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "height", "I"));
     int deviceOrientation = env->GetIntField(rkFaceData, env->GetFieldID(clazz, "deviceOrientation", "I"));
     rkxcam_img_fmt format = static_cast<rkxcam_img_fmt>(env->GetIntField(rkFaceData, env->GetFieldID(clazz, "format", "I")));

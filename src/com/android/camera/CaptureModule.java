@@ -544,8 +544,12 @@ public class CaptureModule extends CameraModule implements
             try {
                 //Log.d(TAG, "native_proc_bfc start");
                 CompletableFuture<HardwareBuffer> futureBfc = mRkCameraAlgoManager.procBfc(rkBfcData);
+                HardwareBuffer outBuffer = futureBfc.get();
+                if (outBuffer == null) {
+                    return buffer;
+                }
                 //Log.d(TAG, "native_proc_bfc done");
-                return futureBfc.get();
+                return outBuffer;
             } catch (InterruptedException | ExecutionException e) {
                 e.printStackTrace();
                 Log.e(TAG, "procBfc failed");

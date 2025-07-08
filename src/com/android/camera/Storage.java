@@ -421,6 +421,10 @@ public class Storage {
                 try {
                     CompletableFuture<HardwareBuffer> futureBfc = CaptureModule.mRkCameraAlgoManager.procBfc(rkBfcData);
                     bfcOutHardwareBuffer = futureBfc.get();
+                    if (bfcOutHardwareBuffer == null) {
+                        Log.e(TAG, "native_proc_bfc failed");
+                        bfcOutHardwareBuffer = bfcInHardwareBuffer;
+                    }
                 } catch (InterruptedException | ExecutionException e) {
                     e.printStackTrace();
                 }
