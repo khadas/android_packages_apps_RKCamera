@@ -1326,6 +1326,7 @@ public class CaptureModule extends CameraModule implements
             mAppController.getCameraAppUI().showModeOptions();
             mAppController.getCameraAppUI().transitionToCapture();
         }
+        mShutterDone = true;
     }
 
     @Override
