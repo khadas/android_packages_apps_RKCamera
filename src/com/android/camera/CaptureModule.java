@@ -68,6 +68,7 @@ import com.android.camera.burst.BurstFacade;
 import com.android.camera.burst.BurstFacadeFactory;
 import com.android.camera.burst.BurstReadyStateChangeListener;
 import com.android.camera.burst.OrientationLockController;
+import com.android.camera.CaptureModuleUtil;
 import com.android.camera.captureintent.PreviewTransformCalculator;
 import com.android.camera.data.CameraDataUtil;
 import com.android.camera.debug.DebugPropertyHelper;
@@ -500,6 +501,7 @@ public class CaptureModule extends CameraModule implements
     public void getPortraitParameters() {
         mAiEnabled = mSettingsManager.getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_AI_ENABLED);
+        CaptureModuleUtil.MAX_ASPECT_HEIGHT = mAiEnabled ? 960 : 3096;
         mBfcEnabled = mSettingsManager.getBoolean(
                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_BFC_ENABLED);
         mFaceSmooth = mSettingsManager.getInteger(

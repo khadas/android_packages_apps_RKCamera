@@ -34,6 +34,9 @@ import java.util.ArrayList;
 public class CaptureModuleUtil {
     private static final Tag TAG = new Tag("CaptureModuleUtil");
 
+    // TODO(andyhuibers): Don't hardcode this but use device's measurements.
+    public static int MAX_ASPECT_HEIGHT = 3096;
+
     public static int getDeviceNaturalOrientation(Activity context) {
         Configuration config = context.getResources().getConfiguration();
         int rotation = CameraUtil.getDisplayRotation(context);
@@ -65,9 +68,6 @@ public class CaptureModuleUtil {
      */
     public static Size getOptimalPreviewSize(Size[] sizes,
             double targetRatio, Double aspectRatioTolerance, Activity context) {
-        // TODO(andyhuibers): Don't hardcode this but use device's measurements.
-        final int MAX_ASPECT_HEIGHT = 3096;
-
         // Count sizes with height <= 1080p to mimic camera1 api behavior.
         int count = 0;
         for (Size s : sizes) {

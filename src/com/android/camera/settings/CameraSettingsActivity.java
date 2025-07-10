@@ -942,7 +942,7 @@ public class CameraSettingsActivity extends FragmentActivity {
         public List<Size> filterAlignedSizes(List<Size> sizes) {
             List<Size> alignedSizes = new ArrayList<>();
             for (Size size : sizes) {
-                if ((size.getWidth() & 0x1F) == 0) {
+                if ((size.getWidth() & 0x1F) == 0 && size.getHeight() >= 1080) {
                     alignedSizes.add(size);
                 }
             }
