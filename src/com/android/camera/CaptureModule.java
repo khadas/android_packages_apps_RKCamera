@@ -457,6 +457,8 @@ public class CaptureModule extends CameraModule implements
     private PorterDuffXfermode mPorterDuffXfermodeClear;
     private PorterDuffXfermode mPorterDuffXfermodeSRC;
     private RkSmldFrameData rkSmldFrameData = new RkSmldFrameData(0, 0, 0, false);
+    private RkDdFrameData rkDdFrameData = new RkDdFrameData(
+            0, 0, 0, false, new int[]{0, 0, 0, 0}, new int[]{0, 0, 0, 0});
     private int mBufWidth = 0;
     private int mBufHeight = 0;
     private Handler mPreviewOverlayHandler;
@@ -720,8 +722,6 @@ public class CaptureModule extends CameraModule implements
                         if (!mPaused && mCamera != null) {
                             HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
                             int frameIndex = msg.arg1;
-                            RkDdFrameData rkDdFrameData = new RkDdFrameData(
-                                    frameIndex, 0, 0, false, new int[]{0, 0, 0, 0}, new int[]{0, 0, 0, 0});
                             if (mPaint == null) {
                                 mPaint = new Paint();
                                 mPaint.setColor(Color.YELLOW);
@@ -953,7 +953,7 @@ public class CaptureModule extends CameraModule implements
                                                 }
                                                 canvas.drawBitmap(mOverlayBitmap, matrix, null);
 
-                                                if (rkDdFrameData.isDetected()) {
+                                                if (mDocEnhanceEnabled && rkDdFrameData.isDetected()) {
                                                     mPaint.setXfermode(mPorterDuffXfermodeSRC);
                                                     Path path = new Path();
                                                     // 定义梯形的四个顶点
