@@ -136,6 +136,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import android.util.ArraySet;
 
 import javax.annotation.Nonnull;
@@ -858,12 +859,17 @@ public class CaptureModule extends CameraModule implements
                                                 //Log.d(TAG, "procDD start");
                                                 CompletableFuture<RkDdFrameData> futureDD = mRkCameraAlgoManager.procDD(rkDocEnhanceData);
                                                 //Log.d(TAG, "procDD done");
-                                                rkDdFrameData = futureDD.get();
+                                                rkDdFrameData = futureDD.get(100, TimeUnit.MILLISECONDS);
                                                 addRkDdFrameData(rkDdFrameData);
                                             } catch (InterruptedException | ExecutionException e) {
                                                 e.printStackTrace();
                                                 Log.e(TAG, "procDD failed");
+                                            } catch (TimeoutException e) {
+                                                Log.w(TAG, "procDD timeout, skipping...");
+                                                rkDdFrameData = new RkDdFrameData(
+                                                        0, 0, 0, false, new int[]{0, 0, 0, 0}, new int[]{0, 0, 0, 0});
                                             }
+
                                         } else if (mRkCameraAlgoManager.getIsSmileDetInitDone() && mSmileDetEnabled && frameIndex % 3 == 0) {
                                             RkSmileDetData rkSmileDetData = new RkSmileDetData(inHardwareBuffer,
                                                     frameIndex, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
@@ -964,7 +970,7 @@ public class CaptureModule extends CameraModule implements
                                                     path.close();
                                                     Path transformedPath = new Path();
                                                     path.transform(matrix, transformedPath);
-                                                    Log.d(TAG, "drawPath");
+                                                    //Log.d(TAG, "drawPath");
                                                     canvas.drawPath(transformedPath, mPaint);
                                                     path.close();
                                                 }
