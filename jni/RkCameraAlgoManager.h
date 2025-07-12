@@ -276,6 +276,7 @@ class RkSmileDetData {
                 << "  rectY: [" << rectY[0] << ", " << rectY[1] << ", " << rectY[2] << ", " << rectY[3] << "],\n"
                 << "  format: " << format << ",\n"
                 << "  color: " << color << ",\n"
+                << "  devOrientation: " << devOrientation << ",\n"
                 << "}";
             return oss.str();
         }

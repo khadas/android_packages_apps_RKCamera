@@ -99,7 +99,11 @@ cc_prebuilt_library_shared {
 
 cc_library_shared {
     name: "librkcamalgo",
-    srcs: ["RkCameraAlgoJNI.cpp", "RkCameraAlgoManager.cpp"],
+    srcs: [
+        "RkCameraAlgoJNI.cpp",
+        "RkCameraAlgoManager.cpp",
+        "RgaCropScale.cpp"
+    ],
     shared_libs: [
         "libcutils",
         "libutils",
@@ -111,7 +115,8 @@ cc_library_shared {
         "libbinder",
         "libnativewindow",
         "libjnigraphics",
-        "librkxcam"
+        "librkxcam",
+        "librga"
     ],
     cflags: [
         "-O2",
@@ -140,6 +145,9 @@ cc_library_shared {
         "-Wno-format",
         "-Wno-unused-function",
         "-Wno-unused-parameter",
+    ],
+    include_dirs: [
+        "hardware/rockchip/librga",
     ],
     header_libs: ["jni_headers"],
 }
