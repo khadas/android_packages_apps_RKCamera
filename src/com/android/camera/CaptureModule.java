@@ -996,7 +996,7 @@ public class CaptureModule extends CameraModule implements
                             mHumanBgBlurEnabled = mSettingsManager.getBoolean(
                                 SettingsManager.SCOPE_GLOBAL, Keys.KEY_HUMAN_BG_BLUR_ENABLE);
                             if (mHumanBgBlurEnabled && mOverlayView != null && mTextureView != null && mOverSurfaceView != null) {
-                                Log.w(TAG, "MSG_TASK_UPDATE_HUMAN_BLUR_PREVIEW");
+                                //Log.w(TAG, "MSG_TASK_UPDATE_HUMAN_BLUR_PREVIEW");
                                 Message message = new Message();
                                 message.what = MSG_OPEN_OVERLAY_PREVIEW;
                                 mUiHandler.sendMessage(message);
