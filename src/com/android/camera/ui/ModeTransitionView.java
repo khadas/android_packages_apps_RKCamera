@@ -86,6 +86,7 @@ public class ModeTransitionView extends View {
     private CameraAppUI.AnimationFinishedListener mAnimationFinishedListener;
     private float mScrollTrend;
     private Bitmap mBackgroundBitmap;
+    private boolean mShowImageStatus = false;
 
     public ModeTransitionView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -185,6 +186,7 @@ public class ModeTransitionView extends View {
             // different animation effects.
             canvas.drawBitmap(mBackgroundBitmap, 0, 0, null);
             super.onDraw(canvas);
+            mShowImageStatus = true;
             return;
         }
         super.onDraw(canvas);
@@ -591,6 +593,14 @@ public class ModeTransitionView extends View {
         // TODO Auto-generated method stub
         mRotation = rotation;
         postInvalidate();
+    }
+
+    public boolean getShowImageStatus() {
+        return mShowImageStatus;
+    }
+
+    public void setShowImageStatus(boolean showImageStatus) {
+        mShowImageStatus = showImageStatus;
     }
 }
 

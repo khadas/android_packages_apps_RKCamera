@@ -2002,15 +2002,28 @@ public class CaptureModule extends CameraModule implements
                     ButtonManager buttonManager = mAppController.getButtonManager();
                     buttonManager.disableCameraButtonAndBlock();
 
-                    // At the time this callback is fired, the camera id
-                    // has be set to the desired camera.
-                    mSettingsManager.set(SettingsManager.SCOPE_GLOBAL, Keys.KEY_CAMERA_ID,
-                            cameraId);
-
-                    Log.d(TAG, "Start to switch camera. cameraId=" + cameraId);
-                    mCameraFacing = getFacingFromCameraId(cameraId);
-                    mShowErrorAndFinish = !updateCameraCharacteristics();
                     switchCamera();
+
+                    final long startTime = System.currentTimeMillis();
+                    final Handler handler = new Handler(Looper.getMainLooper());
+                    final Runnable checkRunnable = new Runnable() {
+                        @Override
+                        public void run() {
+                            if (mAppController.getCameraAppUI().getShowImageStatus() ||
+                                    System.currentTimeMillis() - startTime >= 100) {
+                                Log.w(TAG, "Timeout: getShowBlurBitmapDone() not true after 100ms");
+                                mSettingsManager.set(SettingsManager.SCOPE_GLOBAL, Keys.KEY_CAMERA_ID, cameraId);
+
+                                Log.d(TAG, "Start to switch camera. cameraId=" + cameraId);
+                                mCameraFacing = getFacingFromCameraId(cameraId);
+                                mShowErrorAndFinish = !updateCameraCharacteristics();
+                                mAppController.getCameraAppUI().setShowImageStatus(false);
+                            } else {
+                                handler.postDelayed(this, 10);
+                            }
+                        }
+                    };
+                    handler.post(checkRunnable);
                 }
             };
         }

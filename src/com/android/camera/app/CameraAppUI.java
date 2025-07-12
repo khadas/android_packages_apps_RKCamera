@@ -1090,6 +1090,14 @@ public class CameraAppUI implements ModeListView.ModeSwitchListener,
         mModeCoverState = COVER_SHOWN;
     }
 
+    public boolean getShowImageStatus() {
+        return mModeTransitionView.getShowImageStatus();
+    }
+
+    public void setShowImageStatus(boolean showImageStatus) {
+        mModeTransitionView.setShowImageStatus(showImageStatus);
+    }
+
     public Bitmap getBitmapBlur(Bitmap bitmap) {
         Bitmap result = Bitmap.createBitmap(bitmap.getWidth(), bitmap.getHeight(), Bitmap.Config.ARGB_8888);
         RenderScript rs = RenderScript.create(mController.getAndroidContext());
