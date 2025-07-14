@@ -802,7 +802,7 @@ public class CaptureModule extends CameraModule implements
                                                 RkFaceData rkFaceData = new RkFaceData(inHardwareBuffer,
                                                     inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), mRotateDegree,
                                                     mFaceSmooth, mFaceWhitening, mFaceSlim, mFaceEyeZoom, mFaceLipStick, mFaceBlusher);
-                                                mOutHardwareBuffer = mRkCameraAlgoManager.procFaceDet(rkFaceData);
+                                                mRkCameraAlgoManager.procFaceDet(rkFaceData);
                                                 if (mOutHardwareBuffer == null) {
                                                     mOutHardwareBuffer = inHardwareBuffer;
                                                 }
@@ -827,7 +827,7 @@ public class CaptureModule extends CameraModule implements
                                             } else {
                                                 RkHandData rkHandData = new RkHandData(inHardwareBuffer,
                                                         inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), mRotateDegree);
-                                                mOutHardwareBuffer = mRkCameraAlgoManager.procHandGst(rkHandData);
+                                                mRkCameraAlgoManager.procHandGst(rkHandData);
                                                 if (mOutHardwareBuffer == null) {
                                                     mOutHardwareBuffer = inHardwareBuffer;
                                                 }

@@ -16,6 +16,10 @@
 
 #include "RkCameraAlgoJNI.h"
 #include <cutils/properties.h>
+#include <im2d_api/im2d.h>
+#include <hardware/hardware_rockchip.h>
+#include "RgaCropScale.h"
+#define MAX_FACE_COUNT 20
 
 using namespace std;
 
@@ -28,14 +32,6 @@ rkxcam_imgbuf_info &mDstBfcBufInfo = mProcBfcParams.stDstImgInfos[0];
 rkxcam_bfc_cfg *mConfigBfc = nullptr;
 rkxcam_bfc_face_att mFaceAttr;
 rkxcam_bfc_style_attr mStyleAttr;
-
-/* AI_HDGST */
-rkxcam_context mContextHandGst = 0;
-rkxcam_init_params mInitHandGstParams;
-rkxcam_proc_params mProcHandGstParams;
-rkxcam_imgbuf_info &mSrcHandGstBufInfo = mProcHandGstParams.stSrcImgInfos[0];
-rkxcam_imgbuf_info &mDstHandGstBufInfo = mProcHandGstParams.stDstImgInfos[0];
-rkxcam_hdgst_cfg *mConfigHandGst = nullptr;
 
 const char *mModelsPath = nullptr;
 android::sp<android::GraphicBuffer> mBfcGraphicBuffer;
@@ -475,8 +471,33 @@ JNIEXPORT jobject JNICALL native_proc_faceDetect(JNIEnv * env, jobject thiz, jlo
     env->SetIntField(rect, fields.rect_right, (configFaceDet->aFaceRect[0].x+configFaceDet->aFaceRect[0].w));
     env->SetIntField(rect, fields.rect_bottom, (configFaceDet->aFaceRect[0].x+configFaceDet->aFaceRect[0].h));
     env->SetObjectField(rkFaceData, fields.faceRect, rect);
+    uint32_t i;
+    im_rect FaceRect[MAX_FACE_COUNT] = {};
 
-    convertNV12ToNV21(rkCameraAlgoManager->mOutVirtualAddress, width, height);
+    if (configFaceDet->nFaceNum > 0) {
+        for (i = 0; i < configFaceDet->nFaceNum; i++) {
+            FaceRect[i].x = configFaceDet->aFaceRect[i].x & (~0x01);
+            FaceRect[i].y = configFaceDet->aFaceRect[i].y & (~0x01);
+            FaceRect[i].width = configFaceDet->aFaceRect[i].w & (~0x01);
+            FaceRect[i].height = configFaceDet->aFaceRect[i].h & (~0x01);
+            LOGD("face[%d][%d %d %d %d]",i,
+                  FaceRect[i].x, FaceRect[i].y,
+                  FaceRect[i].width, FaceRect[i].height);
+        }
+
+        android::rkcamera::RgaCropScale::Params rgaout;
+        rgaout.fd = -1;
+        rgaout.fmt = HAL_PIXEL_FORMAT_YCrCb_NV12;
+        rgaout.vir_addr = (char*)inVirtualAddress;
+        rgaout.width = width;
+        rgaout.height = height;
+        rgaout.offset_x = 0;
+        rgaout.offset_y = 0;
+        rgaout.width_stride = width;
+        rgaout.height_stride = height;
+        android::rkcamera::RgaCropScale::ImDrawRectArray(&rgaout, FaceRect, configFaceDet->nFaceNum);
+    }
+    //convertNV12ToNV21(rkCameraAlgoManager->mOutVirtualAddress, width, height);
 
     if (dump_en && (nProcIdx > dump_start) && (nProcIdx < dump_start + 10)) {
         char filename[128];
@@ -613,11 +634,14 @@ JNIEXPORT jobject JNICALL native_proc_handGesture(JNIEnv * env, jobject thiz, jl
 
     LOGD("rkxcam_proc nProcIdx:%d", nProcIdx);
 
-    ret = rkxcam_proc(rkCameraAlgoManager->mContextHandGst, &procParams);
-    if (ret != 0) {
-        LOGE("Failed to call rkxcam_proc() face %d, Please check the API parameters!\n", ret);
-        return nullptr;
-    }
+    //if (nProcIdx %3 == 0) {
+        ret = rkxcam_proc(rkCameraAlgoManager->mContextHandGst, &procParams);
+        if (ret != 0) {
+            LOGE("Failed to call rkxcam_proc() face %d, Please check the API parameters!\n", ret);
+            return nullptr;
+        }
+    //}
+
     configHandGst = rkCameraAlgoManager->mConfigHandGst;
     if (nProcIdx%0xf == 0) {
         LOGI("Hand num: %d\n", configHandGst->nHandNum);
@@ -648,7 +672,35 @@ JNIEXPORT jobject JNICALL native_proc_handGesture(JNIEnv * env, jobject thiz, jl
         saveNV12ToFile(rkCameraAlgoManager->mOutVirtualAddress, width, height, filename);
     }
 
-    convertNV12ToNV21(rkCameraAlgoManager->mOutVirtualAddress, width, height);
+    uint32_t i;
+    im_rect HandRect[MAX_FACE_COUNT] = {};
+
+    if (configHandGst->nHandNum > 0) {
+        for (i = 0; i < configHandGst->nHandNum; i++) {
+            HandRect[i].x = configHandGst->aHandRect[i].x & (~0x01);
+            HandRect[i].y = configHandGst->aHandRect[i].y & (~0x01);
+            HandRect[i].width = configHandGst->aHandRect[i].w & (~0x01);
+            HandRect[i].height = configHandGst->aHandRect[i].h & (~0x01);
+            LOGD("face[%d][%d %d %d %d]",i,
+                  HandRect[i].x, HandRect[i].y,
+                  HandRect[i].width, HandRect[i].height);
+        }
+
+        android::rkcamera::RgaCropScale::Params rgaout;
+        rgaout.fd = -1;
+        rgaout.fmt = HAL_PIXEL_FORMAT_YCrCb_NV12;
+        rgaout.vir_addr = (char*)inVirtualAddress;
+        rgaout.width = width;
+        rgaout.height = height;
+        rgaout.offset_x = 0;
+        rgaout.offset_y = 0;
+        rgaout.width_stride = width;
+        rgaout.height_stride = height;
+        handNum = 1;
+        android::rkcamera::RgaCropScale::ImDrawRectArray(&rgaout, HandRect, handNum);
+    }
+
+    //convertNV12ToNV21(rkCameraAlgoManager->mOutVirtualAddress, width, height);
     AHardwareBuffer_unlock(inBuffer, nullptr);
 
     env->DeleteLocalRef(rect);
