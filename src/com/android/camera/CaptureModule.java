@@ -19,6 +19,7 @@ package com.android.camera;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -450,6 +451,7 @@ public class CaptureModule extends CameraModule implements
     private Bitmap mOverlayBitmap;
     private int mFrameCount = 0;
     private int mLastFrameCount = 0;
+    private int mRotateOverlayView = 0;
     private int mRotateDegree = 0;
     private boolean mHumanBgBlurEnabled = false;
     private FaceDetector mFaceDetector;
@@ -723,6 +725,7 @@ public class CaptureModule extends CameraModule implements
                         if (!mPaused && mCamera != null) {
                             HardwareBuffer inHardwareBuffer = (HardwareBuffer) msg.obj;
                             int frameIndex = msg.arg1;
+                            mRotateDegree = mAppController.getOrientationManager().getDeviceOrientation().getDegrees();
                             if (mPaint == null) {
                                 mPaint = new Paint();
                                 mPaint.setColor(Color.YELLOW);
@@ -916,7 +919,7 @@ public class CaptureModule extends CameraModule implements
                                                 int viewHeight = mOverlayView.getHeight();
                                                 int bitmapWidth = mOverlayBitmap.getWidth();
                                                 int bitmapHeight = mOverlayBitmap.getHeight();
-                                                if (mRotateDegree == 90 || mRotateDegree == 270) {
+                                                if (mRotateOverlayView % 180 != 0) {
                                                     int temp = bitmapWidth;
                                                     bitmapWidth = bitmapHeight;
                                                     bitmapHeight = temp;
@@ -927,11 +930,11 @@ public class CaptureModule extends CameraModule implements
                                                 matrix.postScale(scale, scale);
                                                 float scaledBitmapWidth = bitmapWidth * scale;
                                                 float scaledBitmapHeight = bitmapHeight * scale;
-                                                matrix.postRotate(mRotateDegree);
+                                                matrix.postRotate(mRotateOverlayView);
                                                 float translateX = 0;
                                                 float translateY = 0;
                                                 RectF previewRect = mAppController.getCameraAppUI().getPreviewRect();
-                                                switch (mRotateDegree) {
+                                                switch (mRotateOverlayView) {
                                                     case 0:
                                                         translateX = previewRect.left;
                                                         translateY = (viewHeight - scaledBitmapHeight) / 2f;;
@@ -951,7 +954,7 @@ public class CaptureModule extends CameraModule implements
                                                 }
                                                 matrix.postTranslate(translateX, translateY);
                                                 if (mCameraFacing != Facing.BACK) {
-                                                    if (mRotateDegree == 90 || mRotateDegree == 270) {
+                                                    if (mRotateOverlayView % 180 != 0) {
                                                         matrix.postScale(1, -1, scaledBitmapWidth / 2f, scaledBitmapHeight / 2f);
                                                     } else {
                                                         matrix.postScale(-1, 1, scaledBitmapWidth / 2f + previewRect.left, scaledBitmapHeight / 2f);
@@ -1010,7 +1013,7 @@ public class CaptureModule extends CameraModule implements
                                         int viewHeight = mOverlayView.getHeight();
                                         int bitmapWidth = mOverlayBitmap.getWidth();
                                         int bitmapHeight = mOverlayBitmap.getHeight();
-                                        if (mRotateDegree == 90 || mRotateDegree == 270) {
+                                        if (mRotateOverlayView % 180 != 0) {
                                             int temp = bitmapWidth;
                                             bitmapWidth = bitmapHeight;
                                             bitmapHeight = temp;
@@ -1021,11 +1024,11 @@ public class CaptureModule extends CameraModule implements
                                         matrix.postScale(scale, scale);
                                         float scaledBitmapWidth = bitmapWidth * scale;
                                         float scaledBitmapHeight = bitmapHeight * scale;
-                                        matrix.postRotate(mRotateDegree);
+                                        matrix.postRotate(mRotateOverlayView);
                                         float translateX = 0;
                                         float translateY = 0;
                                         RectF previewRect = mAppController.getCameraAppUI().getPreviewRect();
-                                        switch (mRotateDegree) {
+                                        switch (mRotateOverlayView) {
                                             case 0:
                                                 translateX = previewRect.left;
                                                 translateY = (viewHeight - scaledBitmapHeight) / 2f;;
@@ -1045,7 +1048,7 @@ public class CaptureModule extends CameraModule implements
                                         }
                                         matrix.postTranslate(translateX, translateY);
                                         if (mCameraFacing != Facing.BACK) {
-                                            if (mRotateDegree == 90 || mRotateDegree == 270) {
+                                            if (mRotateOverlayView % 180 != 0) {
                                                 matrix.postScale(1, -1, scaledBitmapWidth / 2f, scaledBitmapHeight / 2f);
                                             } else {
                                                 matrix.postScale(-1, 1, scaledBitmapWidth / 2f + previewRect.left, scaledBitmapHeight / 2f);
@@ -2086,8 +2089,6 @@ public class CaptureModule extends CameraModule implements
     private void updatePreviewTransform(int incomingWidth, int incomingHeight,
             boolean forceUpdate) {
         Log.d(TAG, "updatePreviewTransform: " + incomingWidth + " x " + incomingHeight);
-        mRotateDegree = mAppController.getOrientationManager().getDeviceOrientation().getDegrees();
-        Log.d(TAG, "updatePreviewTransform mRotateDegree: " + mRotateDegree);
 
         synchronized (mDimensionLock) {
             int incomingRotation = CameraUtil.getDisplayRotation(mUI.getActivity());
@@ -2098,6 +2099,7 @@ public class CaptureModule extends CameraModule implements
             }
             // Update display rotation and dimensions
             mDisplayRotation = incomingRotation;
+            mRotateOverlayView = (360 - mDisplayRotation) % 360;
             mScreenWidth = incomingWidth;
             mScreenHeight = incomingHeight;
             updatePreviewBufferDimension();
@@ -2339,8 +2341,6 @@ public class CaptureModule extends CameraModule implements
                   public void onCameraOpened(@Nonnull final OneCamera camera) {
                       Log.d(TAG, "onCameraOpened: " + camera);
                       mCamera = camera;
-                      mRotateDegree = mAppController.getOrientationManager().getDeviceOrientation().getDegrees();
-                      Log.d(TAG, "onCameraOpened mRotateDegree: " + mRotateDegree);
 
                       // A race condition exists where the camera may be in the process
                       // of opening (blocked), but the activity gets destroyed. If the
