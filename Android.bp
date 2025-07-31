@@ -5,10 +5,32 @@ package {
     ],
 }
 
+// compile Go module
+bootstrap_go_package {
+    name: "rkcamera_module_compile_defaults",
+    pkgPath: "android/soong/packages/apps/RKCamera",
+    srcs: ["rkcamera_module_compile.go"],
+    deps: [
+            "blueprint",
+            "blueprint-pathtools",
+            "soong",
+            "soong-android",
+            "soong-cc",
+            "soong-genrule",
+    ],
+    pluginFor: ["soong_build"],
+}
+
+// Declare custom module type
+rkcamera_module_compile_defaults {
+    name: "rkcamera_module_compile_flags",
+}
+
 android_app {
     name: "RKCamera",
     overrides: ["Camera2"],
 
+    defaults: ["rkcamera_module_compile_flags"], // Conditional compilation logic
     static_libs: [
         "androidx-constraintlayout_constraintlayout",
         "androidx.legacy_legacy-support-v13",
