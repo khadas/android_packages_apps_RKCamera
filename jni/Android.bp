@@ -76,18 +76,27 @@ cc_library_shared {
     header_libs: ["jni_headers"],
 }
 
-cc_prebuilt_library_shared {
+bootstrap_go_package {
+    name: "soong-librkxcam",
+    pkgPath: "android/soong/librkxcam",
+    deps: [
+        "blueprint",
+        "blueprint-pathtools",
+        "soong",
+        "soong-android",
+        "soong-cc",
+        "soong-genrule",
+    ],
+    srcs: [
+          "rkxcam.go",
+    ],
+    pluginFor: ["soong_build"],
+}
+
+cc_librkxcam_prebuilt_library_shared {
     name: "librkxcam",
     compile_multilib: "both",
     sdk_version: "current",
-    arch: {
-        arm64: {
-            srcs: ["libs/arm64-v8a/librkxcam.so"],
-        },
-        arm: {
-            srcs: ["libs/armeabi-v7a/librkxcam.so"],
-        },
-    },
     export_include_dirs: [
         "include",
     ],
