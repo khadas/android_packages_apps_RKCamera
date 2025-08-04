@@ -18,6 +18,7 @@ package com.android.camera.util;
 
 import android.content.Context;
 import android.util.Log;
+import android.os.SystemProperties;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -31,10 +32,12 @@ public class AssetUtil {
 
     public static boolean copyAssetFolder(Context context, String assetPath, File destDir) {
         try {
-            // If the destination directory does not exist, copy the entire folder
+            String boardPlatform = SystemProperties.get("ro.board.platform", "");
+            Log.d(TAG, "boardPlatform: " + boardPlatform);
+
+            // Create the destination directory if it does not exist
             if (!destDir.exists()) {
-                Log.d(TAG, "Destination directory does not exist, copying entire folder...");
-                return copyEntireAssetFolder(context, assetPath, destDir);
+                destDir.mkdirs();
             }
 
             String[] assetFiles = context.getAssets().list(assetPath);
@@ -46,22 +49,18 @@ public class AssetUtil {
             boolean needCopy = false;
 
             for (String file : assetFiles) {
-                String currentAssetPath = assetPath.isEmpty() ? file : assetPath + "/" + file;
-                String[] subFiles = context.getAssets().list(currentAssetPath);
+                if (file.contains(boardPlatform)) {
+                    String currentAssetPath = assetPath.isEmpty() ? file : assetPath + "/" + file;
+                    String[] subFiles = context.getAssets().list(currentAssetPath);
 
-                if (subFiles == null || subFiles.length == 0) {
-                    // If it's a file, check if it needs to be copied
-                    File destFile = new File(destDir, file);
-                    if (needCopyFile(context, currentAssetPath, destFile)) {
-                        Log.d(TAG, "File needs to be copied: " + file);
-                        copyAssetFile(context, currentAssetPath, destDir, file);
-                        needCopy = true;
-                    }
-                } else {
-                    // If it's a directory, recursively process the subdirectory
-                    File subDestDir = new File(destDir, file);
-                    if (copyAssetFolder(context, currentAssetPath, subDestDir)) {
-                        needCopy = true;
+                    if (subFiles == null || subFiles.length == 0) {
+                        // If it's a file, check if it needs to be copied
+                        File destFile = new File(destDir, file);
+                        if (needCopyFile(context, currentAssetPath, destFile)) {
+                            Log.d(TAG, "File needs to be copied: " + file);
+                            copyAssetFile(context, currentAssetPath, destDir, file);
+                            needCopy = true;
+                        }
                     }
                 }
             }
@@ -75,40 +74,6 @@ public class AssetUtil {
             return needCopy;
         } catch (Exception e) {
             Log.e(TAG, "copyAssetFolder error: " + e.getMessage());
-            return false;
-        }
-    }
-
-    private static boolean copyEntireAssetFolder(Context context, String assetPath, File destDir) {
-        try {
-            // Create the destination directory if it does not exist
-            if (!destDir.exists()) {
-                destDir.mkdirs();
-            }
-
-            String[] files = context.getAssets().list(assetPath);
-            if (files == null || files.length == 0) {
-                Log.d(TAG, "No files found in assets path: " + assetPath);
-                return false;
-            }
-
-            for (String file : files) {
-                String currentAssetPath = assetPath.isEmpty() ? file : assetPath + "/" + file;
-                String[] subFiles = context.getAssets().list(currentAssetPath);
-
-                if (subFiles == null || subFiles.length == 0) {
-                    // If it's a file, copy it
-                    copyAssetFile(context, currentAssetPath, destDir, file);
-                } else {
-                    // If it's a directory, recursively copy the subdirectory
-                    copyEntireAssetFolder(context, currentAssetPath, new File(destDir, file));
-                }
-            }
-
-            Log.d(TAG, "Entire assets folder copied: " + assetPath + " -> " + destDir.getPath());
-            return true;
-        } catch (Exception e) {
-            Log.e(TAG, "copyEntireAssetFolder error: " + e.getMessage());
             return false;
         }
     }

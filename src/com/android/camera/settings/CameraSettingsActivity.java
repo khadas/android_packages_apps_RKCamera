@@ -253,6 +253,15 @@ public class CameraSettingsActivity extends FragmentActivity {
         private ManagedSwitchPreference mLocation;
         private ManagedSwitchPreference mPreviewFullSize;
         private ManagedSwitchPreference mFaceDetection;
+        private Preference mAiPreference;
+        private Preference mBfcPreference;
+        private Preference mHandGstPreference;
+        private Preference mSmileDetPreference;
+        private Preference mFaceDetPreference;
+        private Preference mFaceFocusPreference;
+        private Preference mDmrPreference;
+        private Preference mDocEnhancePreference;
+        private Preference mHumanBgBlurPreference;
         private ListPreference mCaptureQualityListPreference;
         private ListPreference mCountDownListPreference;
         private ListPreference mNewCameraBackPictureSizeListPreference;
@@ -307,21 +316,19 @@ public class CameraSettingsActivity extends FragmentActivity {
                     .getString(R.string.pref_media_save_path_external_sd);
             FLASH = getActivity().getResources()
                     .getString(R.string.pref_media_save_path_flash);
-            
+
             addPreferencesFromResource(R.xml.camera_settings_preferences);
             mSettingsManager = CameraServicesImpl.instance().getSettingsManager();
 
-            Preference humanBgBlurEnable = findPreference(Keys.KEY_HUMAN_BG_BLUR_ENABLE);
-            String socModel = SystemProperties.get("ro.board.platform");
-            Log.d(TAG, "socModel: " + socModel);
-            if ("rk3576".equals(socModel)) {
-                Log.d(TAG, "humanBgBlurEnable enable " );
-            }else if ("rk3588".equals(socModel)) {
-                Log.d(TAG, "humanBgBlurEnable enable " );
-            }else{
-                humanBgBlurEnable.getParent().removePreference(humanBgBlurEnable);
-                Log.d(TAG, "humanBgBlurEnable remove " );
-            }
+            mAiPreference = findPreference(Keys.KEY_AI_ENABLED);
+            mBfcPreference = findPreference(Keys.KEY_BFC_ENABLED);
+            mHandGstPreference = findPreference(Keys.KEY_OK_TAKE_PICTURE);
+            mSmileDetPreference = findPreference(Keys.KEY_SMILE_SHUTTER_ON);
+            mFaceDetPreference = findPreference(Keys.KEY_FACE_DETECTION_ENABLED);
+            mFaceFocusPreference = findPreference(Keys.KEY_FACE_FOCUS_ENABLED);
+            mDmrPreference = findPreference(Keys.KEY_DMR_TAKE_PICTURE);
+            mDocEnhancePreference = findPreference(Keys.KEY_DOC_ENHANCE_ENABLED);
+            mHumanBgBlurPreference = findPreference(Keys.KEY_HUMAN_BG_BLUR_ENABLE);
 
             // Put in the summaries for the currently set values.
             /*final PreferenceScreen resolutionScreen =
@@ -445,19 +452,35 @@ public class CameraSettingsActivity extends FragmentActivity {
                 }
             });
 
-            mPortraitModulePreferences = new ArrayList<>();
-            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_bfc_enable_key"));
-            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_ok_take_picture"));
-            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_smile_shutter_on_key"));
-            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_face_detection_enabled_key"));
-            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_face_focus_enabled_key"));
-            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_dmr_take_picture"));
-            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_doc_enhance_enabled_key"));
-            mPortraitModulePreferences.add((ManagedSwitchPreference) findPreference("pref_human_bg_blur_enable"));
-
-            for (ManagedSwitchPreference preference : mPortraitModulePreferences) {
-                preference.setOnPreferenceChangeListener(mPortraitModuleChangeListener);
+            String socModel = SystemProperties.get("ro.board.platform");
+            Log.d(TAG, "socModel: " + socModel);
+            if ("rk3576".equals(socModel) || "rk3588".equals(socModel)) {
+                Log.d(TAG, "AI Mode enable");
+                mPortraitModulePreferences = new ArrayList<>();
+                mPortraitModulePreferences.add((ManagedSwitchPreference) mBfcPreference);
+                mPortraitModulePreferences.add((ManagedSwitchPreference) mHandGstPreference);
+                mPortraitModulePreferences.add((ManagedSwitchPreference) mSmileDetPreference);
+                mPortraitModulePreferences.add((ManagedSwitchPreference) mFaceDetPreference);
+                mPortraitModulePreferences.add((ManagedSwitchPreference) mFaceFocusPreference);
+                mPortraitModulePreferences.add((ManagedSwitchPreference) mDmrPreference);
+                mPortraitModulePreferences.add((ManagedSwitchPreference) mDocEnhancePreference);
+                mPortraitModulePreferences.add((ManagedSwitchPreference) mHumanBgBlurPreference);
+                for (ManagedSwitchPreference preference : mPortraitModulePreferences) {
+                    preference.setOnPreferenceChangeListener(mPortraitModuleChangeListener);
+                }
+            } else {
+                preferenceScreen.removePreference(mAiPreference);
+                preferenceScreen.removePreference(mBfcPreference);
+                preferenceScreen.removePreference(mHandGstPreference);
+                preferenceScreen.removePreference(mSmileDetPreference);
+                preferenceScreen.removePreference(mFaceDetPreference);
+                preferenceScreen.removePreference(mFaceFocusPreference);
+                preferenceScreen.removePreference(mDmrPreference);
+                preferenceScreen.removePreference(mDocEnhancePreference);
+                preferenceScreen.removePreference(mHumanBgBlurPreference);
+                Log.d(TAG, "AI Mode remove");
             }
+
             // Send loaded sizes to additional preferences.
            /* CameraSettingsActivityHelper.onSizesLoaded(this, mPictureSizes.backCameraSizes,
                     new ListPreferenceFiller() {
