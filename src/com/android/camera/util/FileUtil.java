@@ -19,6 +19,11 @@ package com.android.camera.util;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.regex.Pattern;
+import java.util.regex.Matcher;
+import com.android.camera.util.Size;
 
 /**
  * Common file operations.
@@ -71,4 +76,36 @@ public class FileUtil {
         return data;
     }
 
+    public static List<Size> getResolutionsFromFile(File directory, String keyword) {
+        List<Size> resolutions = new ArrayList<>();
+
+        if (directory.exists() && directory.isDirectory()) {
+            File[] files = directory.listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    String fileName = file.getName();
+                    if (fileName.contains(keyword)) {
+                        List<Size> fileResolutions = extractResolutions(fileName);
+                        resolutions.addAll(fileResolutions);
+                    }
+                }
+            }
+        }
+
+        return resolutions;
+    }
+
+    private static List<Size> extractResolutions(String fileName) {
+        List<Size> resolutions = new ArrayList<>();
+        Pattern pattern = Pattern.compile("(\\d+)x(\\d+)");
+        Matcher matcher = pattern.matcher(fileName);
+
+        while (matcher.find()) {
+            int width = Integer.parseInt(matcher.group(1));
+            int height = Integer.parseInt(matcher.group(2));
+            resolutions.add(new Size(width, height));
+        }
+
+        return resolutions;
+    }
 }

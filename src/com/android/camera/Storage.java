@@ -58,6 +58,7 @@ import com.android.camera.model.RkFaceData;
 import com.android.camera.settings.Keys;
 import com.android.camera.settings.SettingsManager;
 import com.android.camera.util.AndroidContext;
+import com.android.camera.util.FileUtil;
 import com.android.camera.util.Size;
 import com.google.common.base.Optional;
 
@@ -71,6 +72,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.List;
 import java.util.UUID;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -444,8 +446,16 @@ public class Storage {
     }
 
     private Bitmap addDmr(Bitmap bitmap, int width, int height) {
-        if (width * height < 1920 * 1080) {
-            Log.w(TAG, "dmr size too small, only support >= 1920x1080 now.");
+        File modelsFile = new File(AndroidContext.instance().get().getFilesDir(), "models");
+        List<Size> resolutions = FileUtil.getResolutionsFromFile(modelsFile, "demoire");
+        boolean matched = false;
+        for (Size size : resolutions) {
+            if (size.getWidth() == width && size.getHeight() == height) {
+                matched = true;
+            }
+        }
+        if (!matched) {
+            Log.w(TAG, "Size is not in the list of resolutions supported by DMR now.");
             return bitmap;
         }
         Log.d(TAG, "addDmr");
