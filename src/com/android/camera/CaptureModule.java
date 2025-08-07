@@ -829,7 +829,8 @@ public class CaptureModule extends CameraModule implements
                                                 mBufHeight = inHardwareBuffer.getHeight();
                                             } else {
                                                 RkHandData rkHandData = new RkHandData(inHardwareBuffer,
-                                                        inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(), mRotateDegree);
+                                                        inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
+                                                        mCameraFacing != Facing.BACK ? mRotateDegree : (360 - mRotateDegree) % 360);
                                                 mRkCameraAlgoManager.procHandGst(rkHandData);
                                                 if (mOutHardwareBuffer == null) {
                                                     mOutHardwareBuffer = inHardwareBuffer;
@@ -877,7 +878,7 @@ public class CaptureModule extends CameraModule implements
                                             RkSmileDetData rkSmileDetData = new RkSmileDetData(inHardwareBuffer,
                                                     frameIndex, inHardwareBuffer.getWidth(), inHardwareBuffer.getHeight(),
                                                     RkDocEnhanceData.RKXCAM_IMG_FMT_NV12, RkDocEnhanceData.RKXCAM_CLR_SPC_YUV_709_FULL,
-                                                    mRotateDegree);
+                                                    mCameraFacing != Facing.BACK ? mRotateDegree : (360 - mRotateDegree) % 360);
                                             try {
                                                 //Log.d(TAG, "procSmileDet start");
                                                 CompletableFuture<RkSmldFrameData> futureSmld = mRkCameraAlgoManager.procSmileDet(rkSmileDetData);
